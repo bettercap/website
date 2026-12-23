@@ -10,8 +10,9 @@ import { YouTube } from "astro-embed";
 This module handles **Bluetooth Low Energy** (BLE) devices.
 It provides device discovery, services enumeration, and characteristic writing for unauthenticated devices.
 
-:::caution
-This module is not supported on Microsoft Windows and Apple macOS [due to this bug](https://github.com/bettercap/bettercap/issues/74).
+:::note
+This module is supported on **Linux**, **Apple macOS** and **Microsoft Windows**.
+It is not available on the BSD systems.
 
 :::
 
@@ -46,10 +47,11 @@ Writes to the characteristic with the given `UUID`.
 
 | Parameter         | Default    | Description                                                                                      |
 | ----------------- | ---------- | ------------------------------------------------------------------------------------------------ |
-| `ble.device`      | `-1`       | Index of the HCI device to use, -1 to autodetect.                                                |
+| `ble.device`      | `-1`       | Index of the HCI device to use, -1 to select the default one (ignored on macOS). On Linux the adapter is autodetected. |
 | `ble.show.filter` |            | Defines a regular expression filter for `ble.show`.                                              |
+| `ble.show.exclude` |           | Hides rows in `ble.show` whose fields match this regular expression, even when the filter matches. |
 | `ble.show.limit`  | `0`        | If greater than zero, defines limit for `ble.show`.                                              |
-| `ble.show.sort`   | `rssi asc` | Defines sorting field (`rssi`, `mac`, or `seen`) and direction (`asc` or `desc`) for `ble.show`. |
+| `ble.show.sort`   | `rssi desc` | Defines sorting field (`rssi`, `mac`, or `seen`) and direction (`asc` or `desc`) for `ble.show`. By default the closest devices are listed first. |
 | `ble.timeout`     | `5`        | Connection timeout in seconds.                                                                   |
 | `ble.ttl`         | `30`       | Seconds of inactivity for a device to be pruned.                                                 |
 

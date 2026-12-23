@@ -40,7 +40,8 @@ Includes mDNS, UPnP, open ports, etc.
 
 | Parameter         | Default  | Description                                                                                                 |
 | ----------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
-| `net.show.filter` |          | Defines a regular expression filter for `net.show`.                                                         |
+| `net.show.filter`  |          | Defines a regular expression filter for `net.show`.
+| `net.show.exclude` |          | Hides rows in `net.show` whose fields match this regular expression, even when the filter matches.                                                         |
 | `net.show.limit`  | `0`      | If greater than zero, defines limit for `net.show`.                                                         |
 | `net.show.meta`   | `false`  | If true, the net.show command will show all metadata collected about each endpoint.                         |
 | `net.show.sort`   | `ip asc` | Defines sorting field (`ip`, `mac`, `seen`, `sent`, `rcvd`) and direction (`asc` or `desc`) for `net.show`. |

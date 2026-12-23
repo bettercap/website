@@ -6,7 +6,9 @@ BetterCAP provides security researchers, red teamers and reverse engineers with 
 
 Network capabilities include passive and active IP host probing, ARP/DNS/DHCPv6/NDP spoofers for MITM attacks on IPv4 and IPv6 networks, proxies at packet, TCP and HTTP/HTTPS levels with JavaScript plugin support, a network sniffer for credential harvesting and protocol fuzzing, and a fast port scanner.
 
-BetterCAP also provides CAN-bus support for reading, injecting, fuzzing, and OBD2 parsing. It features a REST API with websocket event notifications and an easy to use web user interface.
+BetterCAP also provides CAN-bus support for reading, injecting, fuzzing, and OBD2 parsing. It features a REST API with websocket event notifications, an easy to use web user interface, and an MCP server that lets AI agents run bettercap commands.
+
+Since version 2.43.0, bettercap can drive supported USB WiFi adapters directly over USB (userland drivers), which brings WiFi monitor mode and frame injection to macOS and Windows. It can also host a rogue access point (KARMA/MANA, captive portal, WPA2/WPA3/enterprise harvesting), run the MediaTek SAEnguine attack suite, and bruteforce WiFi authentication. The Bluetooth Low Energy module is supported on Linux, macOS and Windows.
 
 ## Supported Platforms
 

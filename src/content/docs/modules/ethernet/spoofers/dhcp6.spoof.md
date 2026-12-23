@@ -26,7 +26,7 @@ Stop the DHCPv6 spoofer in the background.
 
 | Parameter             | Default                                                          | Description                                      |
 | --------------------- | ---------------------------------------------------------------- | ------------------------------------------------ |
-| `dhcp6.spoof.domains` | `microsoft.com, goole.com, facebook.com, apple.com, twitter.com` | Comma separated values of domain names to spoof. |
+| `dhcp6.spoof.domains` | `microsoft.com, google.com, facebook.com, apple.com, twitter.com` | Comma separated values of domain names to spoof. |
 
 ## Examples
 

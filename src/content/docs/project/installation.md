@@ -15,7 +15,7 @@ You'll need these dependencies on your system:
 
 - pkg-config
 - libpcap
-- libusb-1.0-0 (required by the [HID module](/modules/hid/))
+- libusb-1.0-0 (required by the [HID module](/modules/hid/) and by the [USB WiFi radios](/modules/wifi/#usb-radios))
 - libnetfilter-queue (on Linux only, required by the [packet.proxy module](/modules/ethernet/proxies/packetproxy/))
 
 ## Using pre-built binaries
@@ -26,6 +26,8 @@ Currently available for:
 - Darwin arm64
 - Linux amd64
 - Windows amd64
+
+Each release is a zip file with the binary, its SHA-256 checksum and a `firmware-notices` folder with the licenses of the WiFi firmware embedded in the binary.
 
 ## Using Go
 
@@ -71,7 +73,7 @@ brew install bettercap
 
 Before compiling, ensure:
 
-- **[Go >= 1.8](https://golang.org/doc/install)** is correctly configured
+- **[Go >= 1.25](https://golang.org/doc/install)** is correctly configured
 - `$GOPATH` is defined and `$GOPATH/bin` is in `$PATH`
 - For limited hardware (Raspberry Pi Zero), consider [increasing swap size](https://www.bitpi.co/2015/02/11/how-to-change-raspberry-pis-swapfile-size-on-rasbian/)
 
@@ -79,7 +81,7 @@ You'll also need to install the dependencies:
 
 - build-essential
 - libpcap-dev
-- libusb-1.0-0-dev (required by the [HID module](/modules/hid/))
+- libusb-1.0-0-dev (required by the [HID module](/modules/hid/) and by the [USB WiFi radios](/modules/wifi/#usb-radios))
 - libnetfilter-queue-dev (on Linux only, required by the [packet.proxy module](/modules/ethernet/proxies/packetproxy/))
 
 Then compile and install to `/usr/local/bin/bettercap`:

@@ -75,6 +75,28 @@ if (resp.Error) {
 }
 ```
 
+control a USB radio selected with `wifi.interface` (see the [WiFi module](/modules/wifi/#usb-radios)):
+
+```js
+var frame = wifiRadioRead(); // wait up to five seconds for the next captured frame
+if (frame) {
+  log(frame.radio + " received " + (frame.hex.length / 2) + " bytes at " + frame.frequency_mhz + " MHz");
+}
+
+wifiRadioChannel(6); // tune the radio to a channel, or read it with wifiRadioChannel()
+wifiRadioTxPower("auto"); // set the TX power in dBm, or restore the factory power with "auto"
+wifiRadioWrite("d09e..." /* raw 802.11 frame as hexadecimal bytes */);
+```
+
+The functions mirror the `wifi.radio.*` commands:
+
+| Function                             | Description                                                                                         |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `wifiRadioRead()`                   | Return the next captured frame as an object with `hex`, `radio`, `frequency_mhz`, signal and noise, or `null`. |
+| `wifiRadioWrite(hex)`                | Transmit the given bytes as one raw 802.11 frame, without radiotap header or FCS.                   |
+| `wifiRadioChannel([channel])`       | Show the tuned channel, or tune to a supported channel.                                             |
+| `wifiRadioTxPower([dbm\|auto])`     | Show the TX power mode, set a fixed power or restore the factory-calibrated one.                    |
+
 Check the [scripts repository](http://github.com/bettercap/scripts) for example scripts.
 
 :::note

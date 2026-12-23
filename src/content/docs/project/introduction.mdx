@@ -22,8 +22,11 @@ Perform reconnaissance and attacks on:
 
 ## Main Features
 
-- **WiFi** networks scanning, [deauthentication attack](https://www.evilsocket.net/2018/07/28/Project-PITA-Writeup-build-a-mini-mass-deauther-using-bettercap-and-a-Raspberry-Pi-Zero-W/), [clientless PMKID association attack](https://www.evilsocket.net/2019/02/13/Pwning-WiFi-networks-with-bettercap-and-the-PMKID-client-less-attack/) and automatic WPA/WPA2 client handshakes capture.
-- **Bluetooth Low Energy** devices scanning, characteristics enumeration, reading and writing.
+- **WiFi** networks scanning, [deauthentication attack](https://www.evilsocket.net/2018/07/28/Project-PITA-Writeup-build-a-mini-mass-deauther-using-bettercap-and-a-Raspberry-Pi-Zero-W/), [clientless PMKID association attack](https://www.evilsocket.net/2019/02/13/Pwning-WiFi-networks-with-bettercap-and-the-PMKID-client-less-attack/) and automatic WPA/WPA2/WPA3 client handshakes capture.
+- **Rogue access point** (KARMA/MANA) with DHCP, NAT forwarding, captive portal and WPA2, WPA3 and enterprise credential harvesting, plus MediaTek SAEnguine attacks and WiFi authentication bruteforcing.
+- **Userland USB WiFi radios**: supported USB adapters are driven directly over USB, which brings monitor mode and frame injection to macOS and Windows.
+- **Bluetooth Low Energy** devices scanning, characteristics enumeration, reading and writing on Linux, macOS and Windows.
+- A [Model Context Protocol](/modules/mcp/) server so that AI agents can run bettercap commands and read session events.
 - 2.4Ghz wireless devices scanning and **MouseJacking** attacks with over-the-air HID frames injection (with DuckyScript support).
 - Passive and active IP network hosts probing and recon.
 - **ARP, DNS, DHCPv6 and NDP spoofers** for MITM attacks on IPv4 and IPv6 based networks.
