@@ -4,7 +4,6 @@ description: Explore local service discovery with Bettercap. Learn how DNS-SD, m
 sidebar:
   label: zerogod
   order: 3
-  badge: New
 ---
 
 This module is a DNS-SD / mDNS / Bonjour / Zeroconf module for device discovery, service spoofing, and impersonation.
