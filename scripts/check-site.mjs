@@ -60,6 +60,10 @@ for (const file of readdirSync("dist", { recursive: true })) {
   if (h1 !== 1 || meta.get("robots")?.includes("noindex")) errors.push(`${path} check H1 and robots`);
   if (!page || page.description !== description || (path !== "/" && !page.breadcrumb?.itemListElement?.length)) errors.push(`${path} invalid page schema`);
   const author = page?.author;
+  const address = author?.address;
+  if (address?.["@type"] !== "PostalAddress" || !address.addressLocality || !/^[A-Z]{2}$/.test(address.addressCountry)) {
+    errors.push(`${path} missing project city or two-letter country code`);
+  }
   if (page?.["@type"]?.includes("TechArticle") &&
       (!author?.name || !author.description?.trim() || !author.url || !author.sameAs?.length || !author["@type"])) {
     errors.push(`${path} missing article author or profile`);
