@@ -14,11 +14,19 @@ const repository = "https://github.com/bettercap/bettercap";
 const image = new URL("social.png", root).href;
 const site = { "@id": root + "#website" };
 const app = { "@id": root + "#software" };
+const creator = {
+  "@type": "Person",
+  name: "Simone Margaritelli",
+  url: "https://www.evilsocket.net/",
+  sameAs: ["https://github.com/evilsocket"],
+};
 const publisher = {
   "@type": "Organization",
   "@id": root + "#organization",
   name: project.name,
   description: "The Bettercap project maintains the open-source network security toolkit and its official documentation.",
+  foundingDate: "2015",
+  founder: creator,
   address: {
     "@type": "PostalAddress",
     addressLocality: "Rome",
@@ -55,7 +63,7 @@ const graph = home ? [
     applicationCategory: "SecurityApplication",
     operatingSystem: ["Linux", "macOS", "Windows", "Android", "BSD"],
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    author: { "@type": "Person", name: "Simone Margaritelli", url: "https://www.evilsocket.net/", sameAs: ["https://github.com/evilsocket"] },
+    author: creator,
   },
 ] : [page];
 const schema = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c");
