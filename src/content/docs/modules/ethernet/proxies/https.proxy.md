@@ -31,6 +31,7 @@ Stop the **HTTPS proxy** server.
 | `https.port`                                 | `443`                                        | HTTPS port to redirect when the proxy is activated.                                                     |
 | `https.proxy.address`                        | `<interface address>`                        | Address to bind the HTTPS proxy to.                                                                     |
 | `https.proxy.blacklist`                      |                                              | Comma separated list of hostnames to skip while proxying (wildcard expressions can be used).            |
+| `https.proxy.cve_2026_114015`                | `false`                                      | Serve a CVE-2026-114015 malformed leaf followed by the real origin chain. Works only against unpatched Apple TLS stacks; ignores the CA settings. |
 | `https.proxy.certificate`                    | `~/.bettercap-ca.cert.pem`                   | HTTPS proxy certification authority TLS certificate file.                                               |
 | `https.proxy.certificate.bits`               | `4096`                                       | Number of bits of the RSA private key of the generated HTTPS certificate authority.                     |
 | `https.proxy.certificate.commonname`         | `Go Daddy Secure Certificate Authority - G2` | Common Name field of the generated HTTPS certificate authority.                                         |
@@ -44,6 +45,10 @@ Stop the **HTTPS proxy** server.
 | `https.proxy.script`                         |                                              | Path of a proxy module script.                                                                          |
 | `https.proxy.sslstrip`                       | `false`                                      | Enable or disable SSL stripping.                                                                        |
 | `https.proxy.whitelist`                      |                                              | Comma separated list of hostnames to proxy if the blacklist is used (wildcard expressions can be used). |
+
+:::caution
+`https.proxy.cve_2026_114015` is a vulnerability-reproduction/test mode for CVE-2026-114015. Instead of signing a leaf with the proxy CA, it serves a malformed leaf certificate (valid attacker SPKI without the outer signature fields) followed by the real origin certificate chain. Only unpatched Apple TLS stacks that silently skip unparseable certificates will accept it; patched Apple releases and strict TLS clients reject the handshake. Use it only on devices and networks you own or are explicitly authorized to test.
+:::
 
 ## Modules
 
