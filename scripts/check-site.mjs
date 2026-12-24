@@ -61,7 +61,7 @@ for (const file of readdirSync("dist", { recursive: true })) {
   if (!page || page.description !== description || (path !== "/" && !page.breadcrumb?.itemListElement?.length)) errors.push(`${path} invalid page schema`);
   const author = page?.author;
   if (page?.["@type"]?.includes("TechArticle") &&
-      (!author?.name || !author.url || !author.sameAs?.length || !author["@type"])) {
+      (!author?.name || !author.description?.trim() || !author.url || !author.sameAs?.length || !author["@type"])) {
     errors.push(`${path} missing article author or profile`);
   }
   if (meta.get("og:image") !== origin + "/social.png" || meta.get("og:image") !== meta.get("twitter:image")) errors.push(`${path} check preview image`);
