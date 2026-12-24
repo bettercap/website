@@ -1,11 +1,18 @@
 ---
-title: WiFi
-description: The WiFi modules use a WiFi interface supporting monitor mode and packet injection, either managed by the operating system or a supported USB adapter driven directly by bettercap, in order to scan the 802.11 spectrum, perform deauthentication attacks on connected client stations, perform RSN PMKID based clientless attacks on vulnerable access points, automatically sniff and save key material either from complete WPA/WPA2 handshakes or PMKID packets, host a rogue access point, bruteforce authentication and perform MediaTek SAEnguine attacks
+title: Wi-Fi analysis, monitor mode and USB radios
+description: Compare Bettercap Wi-Fi support on Linux, macOS and Windows. Find monitor mode requirements, supported USB chipsets, firmware and module settings.
 sidebar:
+  label: Wi-Fi
   order: 3
 ---
 
-The WiFi modules use a WiFi interface supporting monitor mode and packet injection in order to:
+Bettercap analyzes 802.11 traffic using a system interface or a supported USB radio. Start with the [adapter compatibility guide](/project/wifi-compatibility/) to compare Linux, macOS and Windows. The [platform table](#interfaces-and-platform-support) lists requirements for each feature.
+
+:::note[Release coverage]
+The WPS and raw frame sections include development changes made after [v2.43.0](https://github.com/bettercap/bettercap/releases/tag/v2.43.0). Check the [installed release](/modules/core/update/) before relying on these sections.
+:::
+
+The Wi-Fi module can:
 
 - scan the [802.11 spectrum](https://en.wikipedia.org/wiki/IEEE_802.11)
 - perform deauthentication attacks on connected client stations
@@ -91,28 +98,7 @@ sudo bettercap -iface en0 -eval "set wifi.interface usb0; wifi.recon on; wifi.sh
 
 ### Supported adapters
 
-Every driver captures in monitor mode on 20 MHz channels and hops between channels. The RT3070 (`148f:3070`) is the reference adapter the stack was developed against.
-
-| Driver      | Chips                                                                                     | Bands                         | Firmware                                                     |
-| ----------- | ----------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------ |
-| `run`       | Ralink RT2870, RT3070, RT3572                                                             | 2.4 GHz, 5 GHz on RT3572      | embedded                                                     |
-| `run`       | Ralink RT5370, RT5372, RT5572                                                             | 2.4 GHz, 5 GHz on RT5572      | embedded                                                     |
-| `rt2500usb` | Ralink RT2570                                                                             | 2.4 GHz                       | none                                                         |
-| `rt73usb`   | Ralink RT2571W, RT2671                                                                    | 2.4 GHz                       | `rt73.bin`                                                   |
-| `rtl8187`   | Realtek RTL8187L, RTL8187B                                                                | 2.4 GHz                       | none                                                         |
-| `mt76`      | MediaTek MT7601U                                                                          | 2.4 GHz                       | `mediatek/mt7601u.bin`                                       |
-| `mt76`      | MediaTek MT7610U, MT7630, MT7650                                                          | 2.4 and 5 GHz                 | `mediatek/mt7610e.bin` or `mediatek/mt7610u.bin`             |
-| `mt76`      | MediaTek MT7612U                                                                          | 2.4 and 5 GHz                 | `mediatek/mt7662_rom_patch.bin` and `mediatek/mt7662.bin`    |
-| `mt7663u`   | MediaTek MT7663U                                                                          | 2.4 and 5 GHz                 | `mediatek/mt7663pr2h_rebb.bin` and `mediatek/mt7663_n9_rebb.bin` |
-| `mt792x`    | MediaTek MT7921AU                                                                         | 2.4 and 5 GHz                 | `WIFI_MT7961_patch_mcu_1_2_hdr.bin` and `WIFI_RAM_CODE_MT7961_1.bin` |
-| `mt792x`    | MediaTek MT7925AU                                                                         | 2.4 and 5 GHz                 | `WIFI_MT7925_PATCH_MCU_1_1_hdr.bin` and `WIFI_RAM_CODE_MT7925_1_1.bin` |
-| `ar9271`    | Atheros AR9271                                                                             | 2.4 GHz                       | `ath9k_htc/htc_9271-1.4.0.fw`                                |
-| `ar7010`    | Atheros AR7010 with AR9280 or AR9287                                                      | 2.4 and 5 GHz                 | `ath9k_htc/htc_7010-1.4.0.fw` or `htc_7010.fw`               |
-| `rtl8812au` | Realtek RTL8188EUS, RTL8188FTV, RTL8192CU, RTL8188CU, RTL8192EU, RTL8192FU                | 2.4 GHz                       | embedded                                                     |
-| `rtl8812au` | Realtek RTL8812AU, RTL8821AU, RTL8814AU                                                   | 2.4 and 5 GHz                 | embedded                                                     |
-| `rtw88`     | Realtek RTL8821CU, RTL8822BU, RTL8822CU                                                   | 2.4 and 5 GHz                 | embedded                                                     |
-| `rtw89`     | Realtek RTL8922AU                                                                         | 2.4 and 5 GHz                 | embedded                                                     |
-| `rtl8852`   | Realtek RTL8852AU, RTL8852BU                                                              | 2.4 and 5 GHz                 | `rtw8852a_fw.bin` or `rtw8852b_fw-1.bin`                      |
+The [USB chipset and firmware table](/project/wifi-compatibility/#supported-adapters) lists supported radios by driver and band. Compare the chipset and hardware revision before relying on a retail model name.
 
 ### Radio commands
 
@@ -524,7 +510,7 @@ Steer a client to the rogue access point with 802.11v BSS Transition Management 
 | `wifi.rogue.ack_shadow`             | `ibss`                                                                                                                  | How to acknowledge client frames: `ibss` (ad-hoc shadow interface, widest driver support), `ap` (infrastructure frames only, needed by some iOS versions) or `none` (no acknowledgements, association may fail).        |
 | `wifi.rogue.shadow_ssid`            |                                                                                                                         | SSID used by the acknowledgement shadow interface on the air.                                                                                                                                                        |
 
-The rogue access point generates these events, see [events.stream](/modules/core/events.stream/): `wifi.rogue.client.ip`, `wifi.rogue.cred`, `wifi.rogue.enterprise.identity`, `wifi.rogue.enterprise.bypass`, `wifi.rogue.passpoint.query` and `wifi.rogue.wpa3.success`.
+The rogue access point generates these events, see [events.stream](/modules/core/eventsstream/): `wifi.rogue.client.ip`, `wifi.rogue.cred`, `wifi.rogue.enterprise.identity`, `wifi.rogue.enterprise.bypass`, `wifi.rogue.passpoint.query` and `wifi.rogue.wpa3.success`.
 
 ### Rogue access point examples
 
@@ -680,7 +666,7 @@ wifi.rogue.btm DE:AD:BE:EF:00:01
 
 #### React to what the clients do
 
-Use [events.on](/modules/core/events.stream/) to run a command when something happens. Print the list of connected clients each time a client gets an IP address, and stop the rogue access point as soon as a WPA3 password is found:
+Use [events.on](/modules/core/eventsstream/) to run a command when something happens. Print the list of connected clients each time a client gets an IP address, and stop the rogue access point as soon as a WPA3 password is found:
 
 ```bash
 events.on wifi.rogue.client.ip "wifi.rogue show"

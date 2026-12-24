@@ -1,7 +1,8 @@
 ---
-title: zerogod
-description: This module is a DNS-SD / mDNS / Bonjour / Zeroconf module for device discovery, service spoofing, and impersonation.
+title: Bonjour, Zeroconf and mDNS discovery (zerogod)
+description: Explore local service discovery with Bettercap. Learn how DNS-SD, multicast DNS and Bonjour relate to the devices in your inventory.
 sidebar:
+  label: zerogod
   order: 3
   badge: New
 ---
@@ -9,6 +10,8 @@ sidebar:
 This module is a DNS-SD / mDNS / Bonjour / Zeroconf module for device discovery, service spoofing, and impersonation.
 
 It allows you to **scan the local network for mDNS services**, **impersonate discovered services**, and **advertise custom services**.
+
+DNS Service Discovery (DNS-SD) describes how clients find service instances. Multicast DNS (mDNS) resolves local names without a central DNS server. Bonjour is a widely used implementation. See [service publishing](/modules/ethernet/servers/mdnsserver/) for announcements and [network inventory](/modules/ethernet/) for host records.
 
 ## Commands
 

@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build",
+    "build": "astro build && npm run check",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "check": "node scripts/check-site.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",
@@ -18,5 +19,8 @@
     "sharp": "0.35.5",
     "starlight-auto-sidebar": "0.4.1",
     "starlight-fullview-mode": "0.2.6"
+  },
+  "devDependencies": {
+    "parse5": "8.1.1"
   }
 }

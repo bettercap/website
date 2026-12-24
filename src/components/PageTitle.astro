@@ -1,0 +1,22 @@
+---
+import PageTitle from "@astrojs/starlight/components/PageTitle.astro";
+import { breadcrumbs } from "../navigation";
+const { entry } = Astro.locals.starlightRoute;
+const trail = breadcrumbs(Astro.url.pathname, entry.data.sidebar?.label || entry.data.title);
+---
+{entry.id !== "404" && (
+  <nav aria-label="Breadcrumb" data-pagefind-ignore>
+    {trail.map(({ path, name }, index) => (
+      index === trail.length - 1
+        ? <span aria-current="page">{name}</span>
+        : <a href={path}>{name}</a>
+    ))}
+  </nav>
+)}
+<PageTitle />
+<style>
+  nav { display: flex; flex-wrap: wrap; gap: .45rem; font-size: var(--sl-text-sm); }
+  a { color: var(--sl-color-text-accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a::after { content: "/"; margin-inline-start: .45rem; color: var(--sl-color-gray-3); }
+</style>

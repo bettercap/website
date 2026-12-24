@@ -1,12 +1,13 @@
 ---
-title: HID on 2.4Ghz
-description: This module, which is a port of Bastille's mousejack attack, performs scanning and frames injection for HID devices on the 2.4Ghz spectrum, using Nordic Semiconductor nRF24LU1+ based USB dongles and Bastille's RFStorm firmware.
+title: 2.4 GHz wireless HID and MouseJack research
+description: Understand the scope of Bettercap wireless HID support, its relationship to the original MouseJack research and how it differs from Bluetooth LE.
 sidebar:
+  label: Wireless HID
   order: 4
 ---
 
 This module is a port of [Bastille's mousejack attack](https://www.mousejack.com/).
-It performs **scanning** and **frames injection** for HID devices on the **2.4Ghz spectrum**.
+It performs **scanning** and **frames injection** for HID devices on the **2.4 GHz spectrum**.
 Uses Nordic Semiconductor nRF24LU1+ based USB dongles with [RFStorm firmware](https://github.com/BastilleResearch/nrf-research-firmware).
 
 The module works with **RFStorm-supported devices**:
@@ -46,6 +47,8 @@ The attack is known to support detection and [DuckyScript](https://github.com/ha
 - Logitech K320 Wireless Keyboard
 - Dell KM636 Wireless Mouse and Keyboard
 - AmazonBasics MG-0975 Wireless Mouse
+
+The scope is limited to compatible wireless receivers. A peripheral using the 2.4 GHz band may use [Bluetooth Low Energy](/modules/ble/) or a proprietary protocol. Check the manufacturer's receiver model and firmware advisories before drawing conclusions about exposure.
 
 ## Commands
 

@@ -1,6 +1,8 @@
 ---
-title: dns.spoof
-description: Replies to DNS queries with spoofed responses.
+title: DNS spoofing and name resolution (dns.spoof)
+description: Understand DNS spoofing, why resolver answers can differ and how this Bettercap module differs from the DNS proxy.
+sidebar:
+  label: dns.spoof
 ---
 
 Replies to **DNS queries** with **spoofed responses**.
@@ -10,6 +12,8 @@ To receive DNS queries from other hosts and spoof domain names, activate either:
 - [arp.spoof](/modules/ethernet/spoofers/arpspoof/)
 - [dhcp6.spoof](/modules/ethernet/spoofers/dhcp6spoof/)
 :::
+
+Split DNS, cached records and geographic routing can all produce different answers. Compare the expected records with the approved resolver. See [DNS validation](/modules/ethernet/spoofers/introduction/#available-spoofing-modules) and the separate [DNS proxy](/modules/ethernet/proxies/dnsproxy/).
 
 ## Commands
 

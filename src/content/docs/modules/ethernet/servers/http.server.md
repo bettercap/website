@@ -1,9 +1,13 @@
 ---
-title: http.server
-description: A simple HTTP server, used to serve files and scripts across the network.
+title: HTTP file server (http.server)
+description: Review local file hosting in Bettercap, the document root and listener settings, and when to choose HTTPS for a test environment.
+sidebar:
+  label: http.server
 ---
 
 A simple HTTP server, used to serve files and scripts across the network.
+
+The document root defaults to the current directory. Keep private files outside it. HTTP sends data in clear text. See [HTTPS file serving](/modules/ethernet/servers/httpsserver/) and the [server directory](/modules/ethernet/servers/introduction/).
 
 ## Commands
 

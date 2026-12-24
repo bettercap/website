@@ -1,48 +1,34 @@
 ---
-title: Ethernet Spoofers
-description: Spoofing modules used to perform Man-in-the-Middle attacks.
+title: ARP, DNS, NDP and DHCPv6 spoofing explained
+description: Compare IPv4, IPv6 and DNS spoofing in Bettercap. Learn which network settings can change, what defenders can observe and which controls help.
 sidebar:
   label: Introduction
   order: 1
 ---
 
-**Spoofing modules** enable **Man-in-the-Middle (MITM) attacks** on local networks.
+Bettercap documents four forms of network spoofing for authorized security assessments. They affect different parts of a host's network configuration. Understanding the difference helps defenders narrow down an unexpected change.
 
-## What is a MITM Attack?
+## What is a MITM attack?
 
-A **man-in-the-middle attack** (MITM) intercepts communication between two parties.
-The attacker secretly relays and can alter messages.
-Both parties believe they are communicating directly with each other.
+A man-in-the-middle (MITM), also called an on-path attacker, is an intermediary between communicating systems. The ability to observe packets does not imply access to encrypted content. Proper endpoint authentication and certificate validation help protect application data.
 
-### How It Works
+### How it works
 
-The attack follows a simple pattern:
+Address resolution identifies local neighbors. Router discovery determines a route. Name resolution maps a service name to an address. Incorrect information at any one of these layers can affect connectivity.
 
-1. **Position**: The attacker places themselves between victim and destination
-2. **Intercept**: All traffic flows through the attacker's machine
-3. **Relay**: Messages are forwarded, optionally modified
+### Network MITM example
 
-### Network MITM Example
+![Network diagram showing an intermediary between a client and its gateway](/img/mitm.jpg)
 
-When you connect to a network, the **router** forwards your packets to their destination.
+An unexpected gateway mapping warrants investigation. Check planned failovers and changes to network equipment before treating a change as malicious.
 
-In a MITM attack, we **spoof** the router's address.
-The network then considers our device as the router.
+## Available spoofing modules
 
-![mitm](/img/mitm.jpg)
+| Protocol | What to investigate | Defensive control |
+| --- | --- | --- |
+| [ARP spoofing](/modules/ethernet/spoofers/arpspoof/) | An IPv4 gateway suddenly maps to a different MAC address | Review switch bindings and dynamic ARP inspection |
+| [NDP spoofing](/modules/ethernet/spoofers/ndpspoof/) | Unexpected IPv6 neighbors or default routers | Review router inventory and [RA Guard](https://www.rfc-editor.org/rfc/rfc6105.html) for router advertisements |
+| [DNS spoofing](/modules/ethernet/spoofers/dnsspoof/) | Resolver answers disagree with authorized records | Use trusted resolvers and [DNSSEC validation](https://www.rfc-editor.org/rfc/rfc4033.html) for signed zones |
+| [DHCPv6 spoofing](/modules/ethernet/spoofers/dhcp6spoof/) | New DHCPv6 servers or unapproved DNS configuration | Audit trusted server ports and [DHCPv6-Shield](https://www.rfc-editor.org/rfc/rfc7610.html) |
 
-Once positioned, all network traffic flows through your computer.
-This enables:
-
-- **[Sniffing](/modules/ethernet/netsniff/)**: Capture emails, passwords, cookies
-- **[Proxying](/modules/ethernet/proxies/introduction/)**: Intercept and modify HTTP/HTTPS requests
-- **Injection**: Replace content, kill connections, redirect traffic
-
-## Available Spoofing Modules
-
-| Module | Protocol | Description |
-|--------|----------|-------------|
-| **[arp.spoof](/modules/ethernet/spoofers/arpspoof/)** | ARP/IPv4 | Spoof ARP replies to intercept IPv4 traffic |
-| **[ndp.spoof](/modules/ethernet/spoofers/ndpspoof/)** | NDP/IPv6 | Spoof neighbor advertisements for IPv6 networks |
-| **[dns.spoof](/modules/ethernet/spoofers/dnsspoof/)** | DNS | Reply to DNS queries with spoofed responses |
-| **[dhcp6.spoof](/modules/ethernet/spoofers/dhcp6spoof/)** | DHCPv6 | Attack Windows hosts via DHCPv6 responses |
+Compare [LAN inventory](/modules/ethernet/) with [session events](/modules/core/eventsstream/) over time. One inconsistent observation alone cannot establish the cause.

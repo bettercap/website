@@ -1,12 +1,24 @@
 ---
-title: Scripting
-description: bettercap has a builtin JavaScript engine based on Otto that you can use to interact with the session and automate tasks.
+title: JavaScript scripting and plugins
+description: Compare Bettercap session scripts, caplet files and protocol plugins. Browse the built-in JavaScript functions and their return values.
 sidebar:
+  label: Scripting
   order: 3
 ---
 
 bettercap has a builtin **JavaScript engine** [based on Otto](https://github.com/robertkrimen/otto).
 Use it to interact with the session and automate tasks.
+
+## Choosing an extension
+
+- A [caplet](/modules/core/caplets/) groups session commands in a reusable file.
+- A session script adds JavaScript logic and can respond to [session events](/modules/core/eventsstream/).
+- A [proxy plugin](/modules/ethernet/proxies/introduction/) uses callbacks defined by a specific protocol module.
+- A separate application can use the [REST API](/modules/core/apirest/) without embedding its logic in a session.
+
+Only load scripts and caplets from trusted sources. They run with the privileges of the Bettercap process.
+
+## Session scripts
 
 Session scripts can be loaded using the `-script FILENAME` command line argument:
 

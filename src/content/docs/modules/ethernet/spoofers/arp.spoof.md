@@ -1,10 +1,14 @@
 ---
-title: arp.spoof
-description: This module keeps spoofing selected hosts on the network using crafted ARP packets in order to perform a MITM attack.
+title: ARP spoofing and IPv4 security (arp.spoof)
+description: Understand ARP spoofing on IPv4 networks, signs of unexpected gateway address changes and the role of ARP inspection in managed networks.
+sidebar:
+  label: arp.spoof
 ---
 
 This module spoofs selected hosts on the network using **crafted ARP packets**.
-It enables [MITM attacks](/modules/ethernet/spoofers/introduction/#what-is-a-mitm-attack) by redirecting traffic through your machine.
+Changes in local address resolution can indicate a [man-in-the-middle attack](/modules/ethernet/spoofers/introduction/#what-is-a-mitm-attack).
+
+[ARP](https://www.rfc-editor.org/rfc/rfc826.html) maps IPv4 addresses to local link addresses. Investigate unexpected changes in the gateway mapping against switch records and planned failovers. See [ARP inspection and other defenses](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
 
 ## Commands
 

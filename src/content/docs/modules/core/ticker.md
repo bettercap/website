@@ -1,9 +1,11 @@
 ---
-title: ticker
-description: The ticker module can be used to execute a given set of commands periodically in the interactive session.
+title: Scheduled session tasks (ticker)
+description: Review how Bettercap schedules recurring commands during a session and how time-based tasks differ from event notifications.
+sidebar:
+  label: ticker
 ---
 
-The **ticker module** executes a given set of commands periodically in the interactive session.
+The **ticker module** runs session commands at regular intervals. For changes reported by a module, see [session events](/modules/core/eventsstream/). For conditional logic, see [JavaScript scripts](/usage/scripting/).
 
 ## Commands
 

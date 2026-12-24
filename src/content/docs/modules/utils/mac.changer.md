@@ -1,9 +1,13 @@
 ---
-title: mac.changer
-description: Change the selected interface mac address.
+title: Network interface MAC settings (mac.changer)
+description: Understand the scope of a local MAC address change in Bettercap, interface limitations and how to check the resulting network inventory.
+sidebar:
+  label: mac.changer
 ---
 
 Change the selected interface mac address.
+
+The change applies to the selected local interface and depends on operating system and driver support. Stopping the module restores the original address. Check the [network inventory](/modules/ethernet/) for older entries that may still refer to the previous identity.
 
 ## Commands
 

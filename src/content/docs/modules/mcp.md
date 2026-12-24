@@ -1,7 +1,8 @@
 ---
-title: MCP
-description: This module exposes the bettercap session to AI agents over the Model Context Protocol (MCP), so that a model can run any bettercap command, list the available ones and read session events.
+title: Model Context Protocol server (MCP)
+description: Compare HTTP and stdio for the Bettercap MCP server. Review session permissions, authentication and differences from the REST API.
 sidebar:
+  label: MCP
   order: 6
 ---
 
@@ -14,6 +15,8 @@ Anything that can talk to the MCP endpoint can run **any** bettercap command wit
 The HTTP transport binds to `127.0.0.1` and has **no authentication** unless `mcp.token` is set.
 
 :::
+
+Compare the [REST API](/modules/core/apirest/) and [web interface](/usage/web_ui/) if a client only needs visibility into a session. The [interface guide](/project/introduction/#choose-an-interface) summarizes the scope of each integration.
 
 ## Commands
 

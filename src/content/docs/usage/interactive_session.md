@@ -1,13 +1,16 @@
 ---
-title: Interactive Session
-description: Once the tool started, you'll be presented with an interactive session a la Metasploit where you'll be able to run commands, enable or disable modules, get or set parameters and so on.
+title: Interactive sessions and caplets
+description: Explore the Bettercap command line, session settings and caplet files. Find the available options and links to the module references.
 sidebar:
+  label: Interactive Session
   order: 2
 ---
 
 Once the tool starts with `sudo bettercap`, you'll see an **interactive session** (Metasploit-style).
 Here you can run commands, enable or disable modules, and get or set parameters.
 See [command line arguments](#command-line-arguments) for all options.
+
+For repeated tasks, see [caplet management](/modules/core/caplets/) and the [ticker](/modules/core/ticker/). The [event stream](/modules/core/eventsstream/) reports session changes, and the [API](/modules/core/apirest/) exposes session data to applications.
 
 :::tip
 Each command can either be executed singularly, or concatenated by the `;` operator, for instance, instead of typing:

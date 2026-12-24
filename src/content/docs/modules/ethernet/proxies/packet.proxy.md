@@ -1,14 +1,18 @@
 ---
-title: packet.proxy
-description: A module that relies on NFQUEUEs in order to actively filter packets, using Go native plugins.
+title: Linux packet filtering with NFQUEUE (packet.proxy)
+description: Review Linux NFQUEUE support, native Go plugins and platform requirements for the Bettercap packet proxy.
+sidebar:
+  label: packet.proxy
 ---
 
-A module that relies on [NFQUEUEs](https://home.regit.org/netfilter-en/using-nfqueue-and-libnetfilter_queue/) in order to actively filter packets, using [Go native plugins](https://golang.org/pkg/plugin/) (plugins for this module can be found [in this repository](https://github.com/bettercap/packet.proxy-plugins)).
+Bettercap uses Linux [NFQUEUE](https://home.regit.org/netfilter-en/using-nfqueue-and-libnetfilter_queue/) for packet filtering. Extensions use [native Go plugins](https://pkg.go.dev/plugin). The project maintains a [packet plugin repository](https://github.com/bettercap/packet.proxy-plugins).
 
 :::caution
 This module is only supported on GNU/Linux.
 
 :::
+
+For a comparison with JavaScript-based extensions, see the [proxy directory](/modules/ethernet/proxies/introduction/). The Linux dependencies are listed under [installation](/project/installation/#dependencies).
 
 ## Commands
 

@@ -1,20 +1,19 @@
 ---
-title: api.rest
-description: A RESTful API server to orchestrate and interact with the current interactive session, starts on HTTP and unauthenticated by default, can be switched to HTTPS and basic auth by using the proper parameters.
+title: REST API and WebSocket events (api.rest)
+description: Integrate Bettercap with a local application. Review authentication, TLS settings, session routes, event delivery and example JSON responses.
+sidebar:
+  label: api.rest
 ---
 
-:::note
-The default credentials are:
+The Bettercap REST API exposes the current session to local applications, including the [web UI](/usage/web_ui/). It returns JSON and supports [session events](/modules/core/eventsstream/) over HTTP or WebSocket. See the [interface comparison](/project/introduction/#choose-an-interface) for other integration options.
 
-- **Username**: `user`
-- **Password**: `pass`
+## Authentication and transport
 
+In [v2.43.0](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest.go), the API defaults to loopback HTTP with **Basic authentication**. The initial username is `user` and the password is `pass`. The [authentication check](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest_controller.go) requires both settings to be nonempty for authentication to remain enabled.
+
+:::caution
+Keep the API local, change the default credentials and protect the configuration. Basic authentication alone does not encrypt traffic. TLS requires both the certificate and key settings.
 :::
-
-A **RESTful API server** for orchestrating and interacting with the current interactive session.
-
-By default, it starts on **HTTP** and is **unauthenticated**.
-You can switch to **HTTPS** and enable **basic auth** using the proper parameters.
 
 ## Commands
 
@@ -50,14 +49,14 @@ Stop **replaying** the recorded session.
 | ----------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------- |
 | `api.rest.address`                        | `127.0.0.1`              | Address to bind the API REST server to.                                                             |
 | `api.rest.alloworigin`                    | `*`                      | Value of the Access-Control-Allow-Origin header of the API server.                                  |
-| `api.rest.certificate`                    |                          | API TLS certificate (will be auto generated if not existing), fill to enable HTTPS.                 |
+| `api.rest.certificate`                    |                          | API TLS certificate path. HTTPS requires both a certificate path and a key path.                    |
 | `api.rest.certificate.bits`               | `4096`                   | Number of bits of the RSA private key of the generated HTTPS certificate.                           |
 | `api.rest.certificate.commonname`         | `bettercap`              | Common Name field of the generated HTTPS certificate.                                               |
 | `api.rest.certificate.country`            | `US`                     | Country field of the generated HTTPS certificate.                                                   |
 | `api.rest.certificate.locality`           |                          | Locality field of the generated HTTPS certificate.                                                  |
 | `api.rest.certificate.organization`       | `bettercap devteam`      | Organization field of the generated HTTPS certificate.                                              |
 | `api.rest.certificate.organizationalunit` | `https://bettercap.org/` | Organizational Unit field of the generated HTTPS certificate.                                       |
-| `api.rest.key`                            |                          | API TLS key (will be auto generated if not existing), fill to enable HTTPS.                         |
+| `api.rest.key`                            |                          | API TLS key path. HTTPS requires both a certificate path and a key path.                            |
 | `api.rest.password`                       | `pass`                   | API HTTP basic auth password.                                                                       |
 | `api.rest.port`                           | `8081`                   | Port to bind the API REST server to.                                                                |
 | `api.rest.record.clock`                   | `1`                      | Number of seconds to wait while recording with api.rest.record between one sample and the next one. |
@@ -66,8 +65,14 @@ Stop **replaying** the recorded session.
 
 ## Routes
 
-Clients can authenticate using **HTTP basic authentication**.
-These are the available API routes:
+| Resource | What it represents |
+| --- | --- |
+| `/api/session` | Session state and command interface |
+| `/api/session/*` | Individual views such as modules, interface information and LAN inventory |
+| `/api/events` | Event history over HTTP by default, or a WebSocket stream when configured |
+| `/api/file` | Host file access requiring particular care with permissions |
+
+Example payloads illustrate the response shape. Values from a recorded session can differ from current defaults.
 
 ### `GET /api/file?name=FILENAME`
 

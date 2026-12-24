@@ -1,9 +1,13 @@
 ---
-title: https.server
-description: A simple HTTPS server, used to serve files and scripts across the network.
+title: HTTPS file server (https.server)
+description: Review Bettercap HTTPS file serving, TLS certificate settings, the document root and how the HTTPS server differs from a proxy.
+sidebar:
+  label: https.server
 ---
 
 A simple HTTPS server, used to serve files and scripts across the network.
+
+The certificate identifies the server to clients. Protect the private key and keep it outside the served directory. A file server hosts local content, while the [HTTPS proxy](/modules/ethernet/proxies/httpsproxy/) handles connections between endpoints.
 
 ## Commands
 

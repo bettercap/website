@@ -1,11 +1,15 @@
 ---
-title: tcp.proxy
-description: A TCP transparent proxy that can be scripted using JavaScript modules.
+title: TCP proxy and JavaScript extensions (tcp.proxy)
+description: Compare the Bettercap TCP proxy with application-level HTTP and HTTPS proxies and review support for JavaScript extensions.
+sidebar:
+  label: tcp.proxy
 ---
 
 A TCP transparent proxy that can be scripted using JavaScript modules. If used together with a [spoofer](/modules/ethernet/spoofers/introduction/), all TCP traffic to a given address and port will be redirected to it and it will automatically handle port redirections as needed.
 
 The optional `tcp.tunnel` parameter can be used to redirect the traffic from `tcp.address` to `tcp.tunnel.address`.
+
+TCP represents a stream of bytes. Message boundaries depend on the application protocol. See [HTTP message handling](/modules/ethernet/proxies/httpproxy/) and [JavaScript extensions](/usage/scripting/).
 
 ## Commands
 

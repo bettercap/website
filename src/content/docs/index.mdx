@@ -1,32 +1,62 @@
 ---
-title: bettercap
-description: The Swiss Army knife for WiFi, Bluetooth Low Energy, wireless HID hijacking, CAN-bus and IPv4 and IPv6 networks reconnaissance and MITM attacks.
+title: Open-source network and wireless security toolkit
+description: Bettercap is an open-source toolkit for analyzing Wi-Fi, Bluetooth Low Energy, wireless HID, CAN bus and IP networks from the CLI, web UI or API.
 template: splash
+head:
+  - tag: title
+    content: Bettercap — Open-source network and wireless security toolkit
+  - tag: meta
+    attrs:
+      property: og:type
+      content: website
+  - tag: meta
+    attrs:
+      property: og:title
+      content: Bettercap — Open-source network and wireless security toolkit
 hero:
-  tagline: The Swiss Army knife for WiFi, Bluetooth Low Energy, wireless HID hijacking, CAN-bus and IPv4 and IPv6 networks reconnaissance and MITM attacks.
+  title: bettercap
+  tagline: The open-source Swiss Army knife for Wi-Fi, Bluetooth Low Energy, wireless HID, CAN bus and IPv4/IPv6 network security.
   image:
     file: /public/logo.png
   actions:
-    - text: Project introduction
-      link: /project/introduction
+    - text: Install bettercap
+      link: /project/installation/
+      icon: download
+    - text: Browse modules
+      link: /project/introduction/
       icon: right-arrow
-    - text: Join the community
-      link: https://discord.gg/btZpkp45gQ
-      icon: discord
       variant: minimal
 ---
 
 import { Card, CardGrid } from "@astrojs/starlight/components";
+import { release } from "../../release";
+
+## Choose a network or device
+
+<CardGrid>
+  <Card title="Wi-Fi" icon="link-alt">
+    Explore [Wi-Fi analysis and monitor mode](/modules/wifi/) and check [adapter compatibility](/project/wifi-compatibility/) for Linux, macOS and Windows.
+  </Card>
+  <Card title="Bluetooth and HID" icon="laptop">
+    Explore [Bluetooth LE services and characteristics](/modules/ble/) or check the scope of [2.4 GHz wireless HID](/modules/hid/) research.
+  </Card>
+  <Card title="CAN bus" icon="setting">
+    Interpret [vehicle network data](/modules/canbus/) with SocketCAN, DBC signal definitions and the built-in OBD-II decoder.
+  </Card>
+  <Card title="IPv4 and IPv6" icon="code-branch">
+    Browse [Ethernet modules](/modules/ethernet/), [packet analysis](/modules/ethernet/netsniff/) and [network spoofing concepts](/modules/ethernet/spoofers/introduction/).
+  </Card>
+</CardGrid>
 
 ## Next steps
 
-<CardGrid stagger>
-  <Card title="Install bettercap" icon="download">
-    Follow the [installation guide](/project/installation/) to set up bettercap
-    on your machine.
-  </Card>
-  <Card title="Project Introduction" icon="open-book">
-    Get started with bettercap by reading the [project
-    introduction](/project/introduction).
-  </Card>
-</CardGrid>
+- **Explore** the [web interface](/usage/web_ui/) or [interactive console](/usage/interactive_session/).
+- **Automate** routine tasks with [caplets](/modules/core/caplets/) and [JavaScript](/usage/scripting/).
+- **Integrate** with the [REST API and WebSocket events](/modules/core/apirest/) or the [MCP server](/modules/mcp/).
+- **Compare** [network proxies](/modules/ethernet/proxies/introduction/) and [built-in servers](/modules/ethernet/servers/introduction/).
+
+## Release and community
+
+Check the <a href={release.url}>v{release.version} release notes</a> and the [Wi-Fi platform table](/modules/wifi/#interfaces-and-platform-support) for feature availability.
+
+[All releases](https://github.com/bettercap/bettercap/releases) · [Contribute](/project/contributing/) · [Join the community](https://discord.gg/btZpkp45gQ)

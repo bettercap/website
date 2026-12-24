@@ -1,12 +1,16 @@
 ---
-title: http.proxy
-description: A full featured HTTP transparent proxy that can be scripted using JavaScript modules.
+title: HTTP proxy and JavaScript extensions (http.proxy)
+description: Read about the Bettercap HTTP proxy, request and response hooks, and how HTTP handling differs from HTTPS and raw TCP.
+sidebar:
+  label: http.proxy
 ---
 
 A **transparent HTTP proxy** with **JavaScript scripting** support.
 
 When used with a [spoofer](/modules/ethernet/spoofers/introduction/), all **HTTP traffic** redirects to this proxy.
 Port redirections are handled automatically.
+
+See [JavaScript extensions](/usage/scripting/) for the runtime and [HTTPS proxy support](/modules/ethernet/proxies/httpsproxy/) for the additional TLS trust requirements.
 
 ## Commands
 

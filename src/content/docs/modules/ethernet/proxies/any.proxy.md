@@ -1,9 +1,13 @@
 ---
-title: any.proxy
-description: A simple firewall redirection to any custom proxy.
+title: Custom proxy routing (any.proxy)
+description: Understand the role of an external proxy in Bettercap and compare its responsibilities with the built-in protocol proxies.
+sidebar:
+  label: any.proxy
 ---
 
 A simple firewall redirection to any custom proxy.
+
+This module delegates protocol handling to an external listener. That listener determines logging, authentication and supported formats. Compare the [built-in proxy modules](/modules/ethernet/proxies/introduction/).
 
 ## Commands
 

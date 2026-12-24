@@ -1,6 +1,8 @@
 ---
-title: dns.proxy
-description: A full featured DNS proxy that can manipulate DNS traffic in real-time.
+title: DNS proxy and DNS over TLS (dns.proxy)
+description: Review supported DNS transports, scripting and certificate settings in the Bettercap DNS proxy and compare it with local service discovery.
+sidebar:
+  label: dns.proxy
 ---
 
 A full featured DNS proxy that can manipulate DNS traffic in real-time.
@@ -9,6 +11,8 @@ It can be used for DNS spoofing, redirection, logging, or injection of custom DN
 It supports **UDP**, **TCP**, and **TCP-TLS** protocols, with automatic generation of a self-signed certificate if needed.
 
 Additionally, `dns.proxy` can be scripted using JavaScript modules, similarly to `http.proxy` and `https.proxy`, to manipulate requests and responses dynamically.
+
+A DNS proxy processes resolver traffic. [Multicast DNS](/modules/ethernet/servers/mdnsserver/) publishes local service information. See [proxy protocols](/modules/ethernet/proxies/introduction/) for the extension model.
 
 ## Commands
 

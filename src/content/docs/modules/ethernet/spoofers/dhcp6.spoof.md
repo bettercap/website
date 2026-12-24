@@ -1,16 +1,20 @@
 ---
-title: dhcp6.spoof
-description: This module's purpose is attacking Microsoft Windows hosts by replying to DHCPv6 messages and providing the target with a link-local IPv6 address and setting the attacker host as default DNS server.
+title: DHCPv6 spoofing and DNS security (dhcp6.spoof)
+description: Learn how unexpected DHCPv6 configuration affects DNS settings and which changes defenders should investigate on dual-stack networks.
+sidebar:
+  label: dhcp6.spoof
 ---
 
 This module attacks **Windows hosts** via DHCPv6.
 It replies to DHCPv6 messages with a link-local IPv6 address.
-The attacker becomes the default DNS server ([details](https://blog.fox-it.com/2018/01/11/mitm6-compromising-ipv4-networks-via-ipv6/)).
+An affected client can adopt an unexpected DNS server ([details](https://blog.fox-it.com/2018/01/11/mitm6-compromising-ipv4-networks-via-ipv6/)).
 
 :::note
-This module must be used together with [dns.spoof](/modules/ethernet/spoofers/dnsspoof) module in order to be effective.
+This module must be used together with [dns.spoof](/modules/ethernet/spoofers/dnsspoof/) module in order to be effective.
 
 :::
+
+A dual-stack device can receive DNS configuration over IPv6 while retaining a working IPv4 connection. Check resolver changes and server identity against the approved configuration. See [DHCPv6 and router controls](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
 
 ## Commands
 

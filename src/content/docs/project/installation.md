@@ -1,13 +1,28 @@
 ---
-title: Installation
-description: bettercap supports GNU/Linux, BSD, Android, Apple macOS and the Microsoft Windows operating systems - depending if you want to install the latest stable release or the bleeding edge from the [GitHub repository](https://github.com/bettercap/bettercap), you have several choices.
+title: Installation for Linux, macOS, Windows and Android
+description: Install Bettercap from prebuilt binaries, Homebrew, Go, Docker or source. Check dependencies, BSD support and hardware requirements by platform.
 sidebar:
+  label: Installation
   order: 3
 ---
 
 **bettercap** supports **GNU/Linux**, **BSD**, **Android**, **Apple macOS**, and **Microsoft Windows**.
 
 You can install the latest stable release or the bleeding edge from the [GitHub repository](https://github.com/bettercap/bettercap).
+
+Check the [latest stable release](https://github.com/bettercap/bettercap/releases/latest) against your [installed version](/modules/core/update/). Package managers and distribution repositories may carry an earlier build. Use the release assets for a specific version and architecture.
+
+## Platform and hardware support
+
+| Environment | What to check before installing |
+| --- | --- |
+| Linux | The [packet proxy](/modules/ethernet/proxies/packetproxy/) needs NFQUEUE. Check the kernel driver or supported USB chipset for Wi-Fi. |
+| macOS and Windows | Compare [built-in and USB radio support](/project/wifi-compatibility/) before choosing an adapter. |
+| BSD | FreeBSD and OpenBSD support local routing and ARP tables. Review the [BSD build notes](https://github.com/bettercap/bettercap#bsd-build-support) for restrictions on BLE, firewall and Wi-Fi features. |
+| Android | The [Android build instructions](#compiling-on-android) require a rooted device. |
+| Docker | A container cannot assume direct access to host radios or serial devices. |
+
+After installation, choose the [web UI](/usage/web_ui/) or [interactive session](/usage/interactive_session/).
 
 ## Dependencies
 

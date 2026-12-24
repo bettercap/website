@@ -1,0 +1,65 @@
+---
+import { release } from "../release";
+import Head from "@astrojs/starlight/components/Head.astro";
+import { breadcrumbs, directories } from "../navigation";
+
+const { entry, lastUpdated } = Astro.locals.starlightRoute;
+const { title, description, sidebar } = entry.data;
+const root = Astro.site!.href;
+const path = Astro.url.pathname;
+const url = new URL(path, root).href;
+const home = path === "/";
+const repository = "https://github.com/bettercap/bettercap";
+const image = new URL("social.png", root).href;
+const site = { "@id": root + "#website" };
+const app = { "@id": root + "#software" };
+const page = {
+  "@type": home ? "WebPage" : directories.has(path) ? "CollectionPage" : ["WebPage", "TechArticle"],
+  "@id": url + "#page",
+  url, name: title, headline: title, description, image,
+  dateModified: lastUpdated?.toISOString(),
+  isPartOf: site,
+  about: app,
+  breadcrumb: home ? undefined : {
+    "@type": "BreadcrumbList",
+    itemListElement: breadcrumbs(path, sidebar?.label || title).map(({ path, name }, i) => ({
+      "@type": "ListItem", position: i + 1, name, item: new URL(path, root).href,
+    })),
+  },
+};
+const graph = home ? [
+  page,
+  { ...site, "@type": "WebSite", name: "bettercap", url: root, about: app },
+  {
+    ...app, "@type": ["SoftwareApplication", "SoftwareSourceCode"],
+    name: "bettercap", alternateName: "BetterCAP", description, url: root,
+    programmingLanguage: "Go", codeRepository: repository, sameAs: [repository],
+    softwareVersion: release.version, releaseNotes: release.url, downloadUrl: release.url,
+    applicationCategory: "SecurityApplication",
+    operatingSystem: ["Linux", "macOS", "Windows", "Android", "BSD"],
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    author: { "@type": "Person", name: "Simone Margaritelli", url: "https://www.evilsocket.net/", sameAs: ["https://github.com/evilsocket"] },
+  },
+] : [page];
+const schema = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c");
+---
+<Head />
+<script is:inline defer src="https://evilsocket.net/a.js"></script>
+<script is:inline>
+  document.addEventListener("DOMContentLoaded", () => {
+    window.A?.init?.({
+      action: "none",
+      statsEndpoint: "https://nobot-stats.evilsocket.workers.dev/log",
+    });
+  }, { once: true });
+</script>
+{entry.id === "404" ? <meta name="robots" content="noindex" /> : (
+  <>
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="bettercap — network and wireless security toolkit" />
+    <meta name="twitter:image" content={image} />
+    <script type="application/ld+json" set:html={schema} />
+  </>
+)}

@@ -1,9 +1,13 @@
 ---
-title: ndp.spoof (IPv6)
-description: This module performs IPv6 neighbor spoofing by sending crafted neighbor and router advertisement packets.
+title: IPv6 Neighbor Discovery spoofing (ndp.spoof)
+description: Understand IPv6 Neighbor Discovery, unexpected router advertisements and how NDP differs from DHCPv6 and IPv4 ARP.
+sidebar:
+  label: ndp.spoof
 ---
 
 This module performs [IPv6 neighbor spoofing](https://packetlife.net/blog/2009/feb/2/ipv6-neighbor-spoofing/) by sending crafted neighbor and router advertisement packets.
+
+[Neighbor Discovery](https://www.rfc-editor.org/rfc/rfc4861.html) handles IPv6 neighbor and router discovery. Check unexpected router advertisements against the list of authorized routers. Compare [NDP and DHCPv6 controls](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
 
 ## Commands
 

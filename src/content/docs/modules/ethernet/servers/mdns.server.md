@@ -1,9 +1,13 @@
 ---
-title: mdns.server
-description: A mDNS server module to create multicast services or spoof existing ones.
+title: Multicast DNS service publishing (mdns.server)
+description: Understand how Bettercap describes local services with multicast DNS. Review the hostname, service type, port and TXT records.
+sidebar:
+  label: mdns.server
 ---
 
-A mDNS server module to create multicast services or spoof existing ones.
+The Bettercap multicast DNS (mDNS) server advertises services on the local link.
+
+An announcement identifies a service type, a hostname and a port. TXT records can describe additional attributes. Avoid private information in these fields. See [Bonjour and DNS-SD discovery](/modules/ethernet/zerogod/) for the client perspective.
 
 ## Commands
 

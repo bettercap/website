@@ -1,9 +1,13 @@
 ---
-title: gps
-description: This module can be used to obtain GPS coordinates from any receiver which exposes a serial interface.
+title: GPS receivers and location data (gps)
+description: Review how Bettercap reads coordinates from a serial GPS receiver, what a location represents and how to protect location data in reports.
+sidebar:
+  label: gps
 ---
 
 This module can be used to obtain GPS coordinates from any receiver which exposes a serial interface.
+
+Coordinates describe the receiver's position at the time of the fix. They do not establish another device's precise location. Redact coordinates and timestamps from [shared reports](/project/contributing/) when they could reveal private locations.
 
 ## Commands
 

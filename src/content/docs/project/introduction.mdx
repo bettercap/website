@@ -1,67 +1,42 @@
 ---
-title: bettercap Overview
-description: bettercap is a powerful, easily extensible and portable framework written in Go which aims to offer to security researchers, red teamers and reverse engineers an easy to use, **all-in-one solution** with all the features they might possibly need for performing reconnaissance and attacking WiFi networks, Bluetooth Low Energy devices, wireless HID devices, CAN-bus and IPv4/IPv6 networks
+title: Capabilities and platform support
+description: Choose a Bettercap module by protocol, platform or integration. Compare wireless, automotive and IP network support, session tools and APIs.
 sidebar:
   label: Introduction
   order: 1
 ---
 
-import { Tweet } from "astro-embed";
-
 ## Overview
 
-**bettercap** is a powerful, extensible framework written in Go.
-It offers security researchers, red teamers, and reverse engineers an **all-in-one solution**.
+Bettercap is an open-source network security toolkit written in Go. The same session can present device observations in the console, the web interface and applications that use the API. Use it only on equipment and networks you own or have permission to assess.
 
-Perform reconnaissance and attacks on:
-- [WiFi](/modules/wifi/) networks
-- [Bluetooth Low Energy](/modules/ble/) devices
-- Wireless [HID](/modules/hid/) devices
-- [CAN-bus](/modules/canbus/)
-- [IPv4/IPv6](/modules/ethernet/netprobe) networks
+## Main features
 
-## Main Features
+| Area | What the documentation covers |
+| --- | --- |
+| [Wi-Fi](/modules/wifi/) | 802.11 analysis, monitor mode, radio capabilities and capture formats |
+| [Bluetooth Low Energy](/modules/ble/) | BLE discovery, GATT services and device characteristics |
+| [Wireless HID](/modules/hid/) | 2.4 GHz peripherals and the scope of MouseJack research |
+| [CAN bus](/modules/canbus/) | SocketCAN and UDP transports, DBC signal decoding and OBD-II parameters |
+| [IPv4 and IPv6](/modules/ethernet/) | LAN inventory, [network graphs](/modules/core/graph/), [packet capture](/modules/ethernet/netsniff/) and [local services](/modules/ethernet/zerogod/) |
+| Network security | [ARP, DNS, NDP and DHCPv6 spoofing](/modules/ethernet/spoofers/introduction/), [proxy support](/modules/ethernet/proxies/introduction/) and [test servers](/modules/ethernet/servers/introduction/) |
+| Location | [Serial GPS receivers and location privacy](/modules/utils/gps/) |
 
-- **WiFi** networks scanning, [deauthentication attack](https://www.evilsocket.net/2018/07/28/Project-PITA-Writeup-build-a-mini-mass-deauther-using-bettercap-and-a-Raspberry-Pi-Zero-W/), [clientless PMKID association attack](https://www.evilsocket.net/2019/02/13/Pwning-WiFi-networks-with-bettercap-and-the-PMKID-client-less-attack/) and automatic WPA/WPA2/WPA3 client handshakes capture.
-- **Rogue access point** (KARMA/MANA) with DHCP, NAT forwarding, captive portal and WPA2, WPA3 and enterprise credential harvesting, plus MediaTek SAEnguine attacks and WiFi authentication bruteforcing.
-- **Userland USB WiFi radios**: supported USB adapters are driven directly over USB, which brings monitor mode and frame injection to macOS and Windows.
-- **Bluetooth Low Energy** devices scanning, characteristics enumeration, reading and writing on Linux, macOS and Windows.
-- A [Model Context Protocol](/modules/mcp/) server so that AI agents can run bettercap commands and read session events.
-- 2.4Ghz wireless devices scanning and **MouseJacking** attacks with over-the-air HID frames injection (with DuckyScript support).
-- Passive and active IP network hosts probing and recon.
-- **ARP, DNS, DHCPv6 and NDP spoofers** for MITM attacks on IPv4 and IPv6 based networks.
-- **Proxies at packet level, TCP level and HTTP/HTTPS** application level fully scriptable with easy to implement **javascript plugins**.
-- A powerful **network sniffer** for **credentials harvesting** which can also be used as a **network protocol fuzzer**.
-- A very fast port scanner.
-- CAN-bus support for reading, injecting, **fuzzing**, loading custom DBC and builtin OBD2 PIDs parser.
-- A powerful [REST API](/modules/core/apirest/) with support for asynchronous events notification on websocket to orchestrate your attacks easily.
-- An easy to use [web user interface](/usage/web_ui).
-- More!
+## Supported platforms
 
-<Tweet id="https://twitter.com/Zimmer_Security/status/1095712903993405442" />
+[Installation options](/project/installation/) cover Linux, macOS, Windows, BSD and Android. Each module has its own hardware and operating system requirements. For example, BLE supports Linux, macOS and Windows, while the [packet proxy](/modules/ethernet/proxies/packetproxy/) requires Linux.
 
-## Supported Platforms
+See the [Wi-Fi compatibility guide](/project/wifi-compatibility/) for the differences between built-in interfaces and USB radios. Check the [installed release](/modules/core/update/) before comparing your build with the documentation. Distribution packages can lag behind [upstream releases](https://github.com/bettercap/bettercap/releases).
 
-- [Linux](/project/installation/#using-docker)
-- [macOS](/project/installation/#using-homebrew)
-- [Windows](/project/installation/#using-docker)
-- [Android](/project/installation/#compiling-on-android)
-- [Docker](/project/installation/#using-docker)
+## Choose an interface
 
-## About the 1.x Legacy Version
+| Interface | Best suited to | Access considerations |
+| --- | --- | --- |
+| [Interactive console](/usage/interactive_session/) | Inspecting a session locally | Runs with the permissions of the process |
+| [Web UI](/usage/web_ui/) | Browsing events and visualizing devices | Uses the [UI settings](/modules/core/ui/) and REST API |
+| [REST API](/modules/core/apirest/) | Integrating session data with a local application | Review authentication and TLS settings |
+| [WebSocket events](/modules/core/apirest/#routes) | Receiving a continuous feed of [session events](/modules/core/eventsstream/) | Shares the API's trust boundary |
+| [Model Context Protocol](/modules/mcp/) | Integrating a trusted MCP client | Grants broad session access, including commands |
+| [IRC integration](/modules/core/c2/) | Reviewing existing IRC-based deployments | Treat control channels as privileged |
 
-The first version (up to 1.6.2) was implemented in Ruby.
-It only offered basic MITM, sniffing, and proxying capabilities.
-Version 2.x is a complete reimplementation using [Go](https://golang.org/).
-
-This ground-up rewrite offered several advantages:
-
-- **Single binary** distribution with minimal dependencies for **any OS and architecture**
-- 1.x proxies [bottlenecked the network](https://en.wikipedia.org/wiki/Global_interpreter_lock) during MITM attacks. The new version adds almost **no overhead**.
-- Previous **performance limitations** made many 2.x features impossible to implement properly.
-
-**Versions prior to 2.x are deprecated**.
-Support has been dropped in favor of the new implementation.
-
-An archived copy of the legacy documentation is [available here](/legacy/).
-**Upgrading is strongly recommended**.
+For reusable session instructions, compare [caplets](/modules/core/caplets/), [JavaScript scripts](/usage/scripting/) and [scheduled tasks](/modules/core/ticker/).

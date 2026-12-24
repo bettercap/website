@@ -1,11 +1,28 @@
 ---
-title: CAN-bus
-description: This module supports scanning, injecting and fuzzing CAN-bus frames via socketcan compatible adapters.
+title: CAN bus analysis with SocketCAN, DBC and OBD-II
+description: Explore CAN bus data in Bettercap. Compare SocketCAN and UDP input, interpret signals with DBC files and decode supported OBD-II parameters.
 sidebar:
+  label: CAN bus
   order: 5
 ---
 
-This module supports scanning, injecting and fuzzing CAN-bus frames via socketcan compatible adapters.
+Bettercap analyzes Controller Area Network (CAN) data from a SocketCAN interface, a UDP transport or an existing candump log. A transport supplies frames. A decoder gives their contents meaning.
+
+## Input and decoding options
+
+| Input or format | What it provides | Limit |
+| --- | --- | --- |
+| SocketCAN | Frames from a Linux CAN interface | Requires a compatible interface and OS support |
+| UDP | CAN data carried over a network socket | The sender and receiver must agree on the frame format |
+| candump log | Recorded frames for offline analysis | Only the traffic saved in the recording is available |
+| DBC file | Signal names, bit positions, scaling and units | Definitions must match the vehicle or device and its revision |
+| OBD-II (OBD2) | Built-in decoding of supported diagnostic parameter IDs (PIDs) | Manufacturer-specific signals may need separate definitions |
+
+## Reading a decoded signal
+
+Imagine a synthetic DBC signal named **CabinTemperature** with a scale of 0.5 °C per count and an offset of −40 °C. A raw value of 126 represents **23 °C** because 126 × 0.5 − 40 = 23. A different DBC can assign the very same bits to a different signal.
+
+For a repeatable comparison, record the Bettercap version, the log source and the DBC revision alongside the result. Use recorded or simulated traffic for analysis and remove identifying information before [submitting an example](/project/contributing/).
 
 ## Commands
 

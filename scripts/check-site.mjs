@@ -1,0 +1,74 @@
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { parse } from "parse5";
+
+const read = (file) => readFileSync(`dist/${file}`, "utf8");
+const origin = "https://" + read("CNAME").trim();
+const pages = new Map();
+const links = [];
+const incoming = new Set();
+const titles = new Set();
+const descriptions = new Set();
+const errors = [];
+const index = read("llms.txt");
+const locations = (file) => Array.from(read(file).matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
+const sitemap = new Set(locations("sitemap-index.xml").flatMap((url) => locations(new URL(url).pathname)));
+
+for (const file of readdirSync("dist", { recursive: true })) {
+  if (!/(^|[\\/])index\.html$/.test(file)) continue;
+  const path = "/" + file.slice(0, -"index.html".length).replaceAll("\\", "/");
+  const url = origin + path;
+  const ids = new Set();
+  const meta = new Map();
+  let title, canonical, page, h1 = 0;
+  function walk(node, body = false) {
+    const { tagName, childNodes = [], attrs = [] } = node;
+    const attr = Object.fromEntries(attrs.map(({ name, value }) => [name, value]));
+    if (attr.id) ids.add(attr.id);
+    if (tagName === "title" && node.parentNode.tagName === "head") title = childNodes[0]?.value;
+    if (tagName === "h1") h1++;
+    if (tagName === "link" && attr.rel === "canonical") canonical = attr.href;
+    if (tagName === "meta") meta.set(attr.name || attr.property, attr.content);
+    if (tagName === "script" && attr.type === "application/ld+json") {
+      const graph = JSON.parse(childNodes[0].value)["@graph"];
+      page = graph?.find((entry) => entry["@id"] === url + "#page");
+    }
+    if ((tagName === "main" && path === "/") || attr.class?.split(" ").includes("sl-markdown-content")) body = true;
+    if (tagName === "footer") body = false;
+    if (tagName === "a" && attr.href) {
+      const dest = new URL(attr.href, url);
+      if (dest.origin === origin) {
+        links.push({ path, dest });
+        if (body && dest.pathname !== path) incoming.add(dest.pathname);
+      }
+    }
+    for (const child of childNodes) walk(child, body);
+  }
+  walk(parse(read(file)));
+  pages.set(path, ids);
+  const description = meta.get("description");
+  if (canonical !== url || meta.get("og:url") !== url) errors.push(`${path} canonical mismatch`);
+  if (!title || titles.has(title)) errors.push(`${path} missing or duplicate title`);
+  if (!description || descriptions.has(description)) errors.push(`${path} missing or duplicate description`);
+  titles.add(title);
+  descriptions.add(description);
+  if (h1 !== 1 || meta.get("robots")?.includes("noindex")) errors.push(`${path} check H1 and robots`);
+  if (!page || page.description !== description || (path !== "/" && !page.breadcrumb?.itemListElement?.length)) errors.push(`${path} invalid page schema`);
+  if (meta.get("og:image") !== origin + "/social.png" || meta.get("og:image") !== meta.get("twitter:image")) errors.push(`${path} check preview image`);
+  if (!sitemap.has(url) || !index.includes(`](${url})`)) errors.push(`${path} missing from sitemap or llms.txt`);
+}
+
+for (const { path, dest } of links) {
+  const ids = pages.get(dest.pathname);
+  if (!ids && !statSync("dist" + dest.pathname, { throwIfNoEntry: false })?.isFile()) {
+    errors.push(`${path} links to missing or noncanonical ${dest.pathname}`);
+  } else if (ids && dest.hash && !ids.has(decodeURIComponent(dest.hash.slice(1)))) {
+    errors.push(`${path} links to missing ${dest.pathname}${dest.hash}`);
+  }
+}
+for (const path of pages.keys()) {
+  if (path.startsWith("/modules/") && !incoming.has(path)) errors.push(`${path} needs a contextual link`);
+}
+if (!pages.has("/modules/ethernet/")) errors.push("Missing Ethernet landing page linked by the project README");
+if (sitemap.size !== pages.size || !existsSync("dist/social.png")) errors.push("Check sitemap size and social preview");
+if (errors.length) throw new Error([...new Set(errors)].join("\n"));
+console.log(`Verified ${pages.size} pages and ${links.length} internal links, including navigation and fragments.`);

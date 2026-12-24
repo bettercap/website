@@ -1,12 +1,18 @@
 ---
-title: Ethernet Servers
-description: A set of server modules for serving files on a network and intercepting credentials via rogue services.
+title: Built-in network servers by protocol
+description: Compare HTTP and HTTPS file serving, multicast DNS service announcements and the MySQL client safety lab in Bettercap.
 sidebar:
   label: Introduction
   order: 1
 ---
 
-A set of **servers** for:
+Bettercap can serve files, announce local network services and simulate a database server in an isolated client safety lab. Choose a server when Bettercap is the endpoint. See the [proxy comparison](/modules/ethernet/proxies/introduction/) for connections between other endpoints.
 
-- **Serving files** on a network
-- **Intercepting credentials** via rogue services
+| Module | Purpose | What to check |
+| --- | --- | --- |
+| [HTTP server](/modules/ethernet/servers/httpserver/) | Serve local files over HTTP | Document root, bind address and visibility of files |
+| [HTTPS server](/modules/ethernet/servers/httpsserver/) | Serve local files over TLS | Certificate trust, private key storage and document root |
+| [Multicast DNS server](/modules/ethernet/servers/mdnsserver/) | Advertise a local service | Hostname, service type, port and TXT records |
+| [MySQL test server](/modules/ethernet/servers/mysqlserver/) | Evaluate client behavior in an isolated environment | Client restrictions on local file access |
+
+Keep lab services isolated and use synthetic files. Announcements can be visible to other devices on the same link. See [local service discovery](/modules/ethernet/zerogod/) and [network inventory](/modules/ethernet/).

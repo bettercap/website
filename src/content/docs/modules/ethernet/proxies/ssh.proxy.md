@@ -1,13 +1,16 @@
 ---
-title: ssh.proxy
-description: A SSH MITM proxy that intercepts SSH connections, logs authentication credentials and all plaintext session traffic, and forwards transparently to the real destination.
+title: SSH proxy and host key verification (ssh.proxy)
+description: Understand the SSH proxy trust boundary, host key changes and handling of sensitive session data during authorized lab assessments.
+sidebar:
+  label: ssh.proxy
 ---
 
-A **SSH man-in-the-middle proxy** that transparently intercepts SSH connections.
-It presents its own host key to the client, captures plaintext credentials (password and public-key authentication attempts), logs all session data (commands, output), and forwards traffic to the real SSH destination.
+The Bettercap SSH proxy presents its own host key and creates a separate connection to the destination. Its session logs can include authentication data, commands and output. A public key authentication attempt does not disclose the client’s private key.
 
 When used with a [spoofer](/modules/ethernet/spoofers/introduction/), all SSH traffic on the target port is redirected to this proxy automatically.
 On Linux the original destination is resolved via `SO_ORIGINAL_DST`; on macOS via the `pf` state table.
+
+An unexpected host key change warrants independent verification with the server owner. Treat logs as sensitive, restrict access and follow a retention policy. See the [proxy comparison](/modules/ethernet/proxies/introduction/) for protocol differences.
 
 ## Commands
 

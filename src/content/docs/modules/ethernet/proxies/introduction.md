@@ -1,14 +1,25 @@
 ---
-title: Ethernet Proxies
-description: A set of modules you can use to intercept traffic at the packet, TCP or HTTP/HTTPS level while performing a MITM attack.
+title: Network proxies by protocol and extension type
+description: Compare the seven Bettercap proxy modules by protocol, extension language, environment and certificate requirements.
 sidebar:
   label: Introduction
   order: 1
 ---
 
-A set of modules for intercepting traffic during a [MITM attack](/modules/ethernet/spoofers/introduction/).
-Supports **packet**, **TCP**, and **HTTP/HTTPS** level interception.
+Bettercap has seven proxy modules. They differ in what they understand about the data, where processing happens and which extensions they accept. A [server](/modules/ethernet/servers/introduction/) is an endpoint, while a proxy sits between endpoints.
 
-Each proxy can be extended in two ways:
-- **Go plugins**: For high-performance needs
-- **JavaScript plugins**: Using the [Otto builtin engine](https://github.com/robertkrimen/otto)
+| Module | Scope | Extension or constraint |
+| --- | --- | --- |
+| [HTTP](/modules/ethernet/proxies/httpproxy/) | HTTP messages | JavaScript request and response hooks |
+| [HTTPS](/modules/ethernet/proxies/httpsproxy/) | HTTP over TLS | JavaScript hooks and a separate certificate trust boundary |
+| [DNS](/modules/ethernet/proxies/dnsproxy/) | DNS messages | JavaScript hooks for DNS over UDP, TCP or TLS |
+| [TCP](/modules/ethernet/proxies/tcpproxy/) | TCP streams | JavaScript processes stream data without HTTP semantics |
+| [SSH](/modules/ethernet/proxies/sshproxy/) | SSH sessions | Host key verification and sensitive session data require particular care |
+| [Packet](/modules/ethernet/proxies/packetproxy/) | Individual network packets | Native Go plugins and Linux NFQUEUE |
+| [Custom proxy](/modules/ethernet/proxies/anyproxy/) | External listener | The external software determines protocol support |
+
+## Choosing an extension
+
+The [JavaScript guide](/usage/scripting/) describes Bettercap's embedded runtime. Each proxy defines its own callbacks. The packet module uses [compiled Go plugins](https://github.com/bettercap/packet.proxy-plugins) and requires Linux.
+
+For observation without a proxy, see [packet capture](/modules/ethernet/netsniff/) and the [network analysis overview](/modules/ethernet/).

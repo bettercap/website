@@ -1,9 +1,15 @@
 ---
-title: https.proxy
-description: A full featured HTTPS transparent proxy that can be scripted using JavaScript modules.
+title: HTTPS proxy and TLS trust (https.proxy)
+description: Review how the Bettercap HTTPS proxy handles TLS certificates, client trust and JavaScript extensions in an authorized test environment.
+sidebar:
+  label: https.proxy
 ---
 
 A **transparent HTTPS proxy** with **JavaScript scripting** support.
+
+:::note[Release coverage]
+The malformed certificate section describes development work after [v2.43.0](https://github.com/bettercap/bettercap/releases/tag/v2.43.0). Check the [installed release](/modules/core/update/) when comparing certificate behavior.
+:::
 
 When used with a [spoofer](/modules/ethernet/spoofers/introduction/), all **HTTPS traffic** redirects to this proxy.
 Port redirections are handled automatically.
@@ -13,6 +19,8 @@ When proxying a new **TLS connection**, bettercap fetches the original certifica
 It then re-signs the full chain on the fly using its own **CA**.
 
 :::
+
+Clients independently validate certificates. Treat trust failures as meaningful and keep test certificates confined to managed lab environments. Compare [HTTP support](/modules/ethernet/proxies/httpproxy/) and the [JavaScript runtime](/usage/scripting/).
 
 ## Commands
 

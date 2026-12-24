@@ -1,20 +1,30 @@
 ---
-title: Bluetooth Low Energy
-description: This module is responsible for Bluetooth Low Energy devices discovery, services enumeration and characteristic writing for unauthenticated devices.
+title: Bluetooth Low Energy discovery and GATT services
+description: Bettercap discovers Bluetooth Low Energy devices and lists GATT services and characteristics on Linux, macOS and Windows. Check platform and access limits.
 sidebar:
+  label: BLE
   order: 2
 ---
 
 import { YouTube } from "astro-embed";
 
-This module handles **Bluetooth Low Energy** (BLE) devices.
-It provides device discovery, services enumeration, and characteristic writing for unauthenticated devices.
+Bettercap supports Bluetooth Low Energy (BLE) discovery and Generic Attribute Profile (GATT) service inspection on **Linux, macOS and Windows**. The BLE module is unavailable on BSD. Proprietary [2.4 GHz HID peripherals](/modules/hid/) use a separate radio protocol.
 
-:::note
-This module is supported on **Linux**, **Apple macOS** and **Microsoft Windows**.
-It is not available on the BSD systems.
+## Discovery and GATT services
 
-:::
+| Stage | What Bettercap can report | What can limit the result |
+| --- | --- | --- |
+| Discovery | Advertised devices, identifiers and signal strength | The device must be advertising and within range |
+| Service enumeration | GATT services and their characteristics | A connection may be required and some services restrict access |
+| Characteristic access | Values exposed by the peripheral | The device's permissions and platform security policy apply |
+
+An advertisement is evidence of a nearby device. It does not show that the device accepts a connection or permits access to every characteristic.
+
+### Reading a service listing
+
+In a sample battery sensor, **Battery Service** groups related information. The **Battery Level** characteristic holds a value such as 76%. A service identifier describes the group, while the characteristic identifier describes the individual measurement. The [Bluetooth SIG assigned numbers](https://www.bluetooth.com/specifications/assigned-numbers/) identify standardized services and characteristics. Vendor-specific identifiers need documentation from the manufacturer.
+
+See [platform installation](/project/installation/) and the [session event stream](/modules/core/eventsstream/) for related references.
 
 ## Commands
 
