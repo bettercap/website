@@ -5,7 +5,7 @@ sidebar:
   label: http.proxy
 ---
 
-A **transparent HTTP proxy** with **JavaScript scripting** support.
+Bettercap’s **http.proxy** is a transparent HTTP proxy with JavaScript support. HTTP messages can contain private information, so use synthetic data for debugging.
 
 When used with a [spoofer](/modules/ethernet/spoofers/introduction/), all **HTTP traffic** redirects to this proxy.
 Port redirections are handled automatically.

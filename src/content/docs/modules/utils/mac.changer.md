@@ -5,9 +5,7 @@ sidebar:
   label: mac.changer
 ---
 
-Change the selected interface mac address.
-
-The change affects the selected local interface. Support depends on the system and driver.
+Bettercap’s **mac.changer** module manages the MAC address of a local network interface. Support depends on the operating system and driver.
 
 Stopping the module restores the original address. Check the [network inventory](/modules/ethernet/) for older entries that still show the previous address.
 

@@ -6,11 +6,13 @@ sidebar:
   order: 0
 ---
 
-Bettercap shows local devices in a host list. It also records packets and session events.
+## Connected devices
+
+Bettercap lists devices it has seen on your local network. The list can include devices that have since disconnected.
 
 A host record describes a device seen on the network. A service announcement tells you what that device offers.
 
-A device may go offline after it sends an announcement. Check the time of the last event before relying on a record.
+Check the time of the last event before relying on a record.
 
 ## Network inventory
 

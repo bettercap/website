@@ -48,7 +48,7 @@ Each release archive includes the binary and a SHA-256 checksum. The `firmware-n
 
 ## Using Go
 
-Provided you have [Go](https://go.dev) installed:
+If you already have the [Go toolchain](https://go.dev), install Bettercap with the following command.
 
 ```bash
 go install github.com/bettercap/bettercap/v2@latest

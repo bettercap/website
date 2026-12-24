@@ -12,6 +12,10 @@ Bettercap is an open-source network security toolkit written in Go. The console,
 
 Use Bettercap only on devices and networks you own or have permission to assess.
 
+## Getting started
+
+Start with the [first session guide](/project/getting-started/) to read sample records and choose a task. The [installation guide](/project/installation/) covers the software and platform requirements.
+
 ## Main features
 
 | Area | What the documentation covers |
@@ -23,6 +27,18 @@ Use Bettercap only on devices and networks you own or have permission to assess.
 | [IPv4 and IPv6](/modules/ethernet/) | LAN inventory, [network graphs](/modules/core/graph/), [packet capture](/modules/ethernet/netsniff/) and [local services](/modules/ethernet/zerogod/) |
 | Network security | [ARP, DNS, NDP and DHCPv6 spoofing](/modules/ethernet/spoofers/introduction/), [proxy support](/modules/ethernet/proxies/introduction/) and [test servers](/modules/ethernet/servers/introduction/) |
 | Location | [Serial GPS receivers and location privacy](/modules/utils/gps/) |
+
+## Feature matrix
+
+This comparison covers [Bettercap v2.43.0](https://github.com/bettercap/bettercap/releases/tag/v2.43.0). Each reference links to the relevant implementation or release documentation.
+
+| Question | Data source | Result | Important limit |
+| --- | --- | --- | --- |
+| Will my Wi-Fi radio work? | [USB driver list](/project/wifi-compatibility/#supported-adapters) | Chipset, bands and firmware | Retail names can span several hardware revisions |
+| What does my Bluetooth sensor expose? | [BLE platform adapters](/modules/ble/#platform-support) | Advertisements and available GATT services | Device permissions affect access |
+| What does a CAN frame mean? | [CAN decoder selection](/modules/canbus/#how-bettercap-selects-a-decoder) | Named signals or supported diagnostic data | A mismatched definition can produce plausible values |
+| How are devices related? | [Graph events](/modules/core/graph/#reading-a-network-map) | DOT diagrams or JSON relationships | Observations cover only the session’s available data |
+| Can my application follow changes? | [Session interfaces](/modules/core/apirest/#choosing-an-integration) | JSON snapshots or a WebSocket event stream | Plan for gaps when a client disconnects |
 
 ## Supported platforms
 

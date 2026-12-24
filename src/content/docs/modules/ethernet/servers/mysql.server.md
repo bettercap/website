@@ -5,7 +5,7 @@ sidebar:
   label: mysql.server (rogue)
 ---
 
-This module simulates an untrusted MySQL server to assess how a client handles local file requests. Exposure depends on client settings and file system permissions.
+Bettercap’s **mysql.server** module simulates an untrusted MySQL server to assess how a client handles local file requests. Exposure depends on client settings and file system permissions.
 
 Use only isolated test clients and sample data. Review [MySQL’s guidance on local files](https://dev.mysql.com/doc/refman/8.4/en/load-data-local-security.html) for client restrictions and server identity checks.
 

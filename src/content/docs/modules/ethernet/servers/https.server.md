@@ -5,7 +5,7 @@ sidebar:
   label: https.server
 ---
 
-A simple HTTPS server, used to serve files and scripts across the network.
+The Bettercap **https.server** module serves files from a local directory over HTTPS.
 
 The certificate identifies the server to clients. Protect the private key and keep it outside the served directory.
 

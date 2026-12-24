@@ -5,7 +5,9 @@ sidebar:
   label: tcp.proxy
 ---
 
-A TCP transparent proxy that can be scripted using JavaScript modules. If used together with a [spoofer](/modules/ethernet/spoofers/introduction/), all TCP traffic to a given address and port will be redirected to it and it will automatically handle port redirections as needed.
+Bettercap’s **tcp.proxy** module processes TCP byte streams and supports JavaScript extensions.
+
+If used together with a [spoofer](/modules/ethernet/spoofers/introduction/), all TCP traffic to a given address and port will be redirected to it and it will automatically handle port redirections as needed.
 
 The optional `tcp.tunnel` parameter can be used to redirect the traffic from `tcp.address` to `tcp.tunnel.address`.
 

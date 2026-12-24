@@ -5,7 +5,7 @@ sidebar:
   label: dns.spoof
 ---
 
-Replies to **DNS queries** with **spoofed responses**.
+Bettercap’s **dns.spoof** module models false DNS answers in an authorized test environment. A DNS answer can change which server a client contacts for a name.
 
 :::note
 To receive DNS queries from other hosts and spoof domain names, activate either:

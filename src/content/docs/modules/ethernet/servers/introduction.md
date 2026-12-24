@@ -10,6 +10,8 @@ Bettercap can host files, announce local services and test how a database client
 
 A server is an endpoint. See the [proxy comparison](/modules/ethernet/proxies/introduction/) for connections between other endpoints.
 
+## Compare local servers
+
 | Module | Purpose | What to check |
 | --- | --- | --- |
 | [HTTP server](/modules/ethernet/servers/httpserver/) | Serve local files over HTTP | Document root, bind address and visibility of files |

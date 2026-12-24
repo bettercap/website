@@ -5,7 +5,9 @@ sidebar:
   label: ndp.spoof
 ---
 
-This module performs [IPv6 neighbor spoofing](https://packetlife.net/blog/2009/feb/2/ipv6-neighbor-spoofing/) by sending crafted neighbor and router advertisement packets.
+Bettercap’s **ndp.spoof** module models misleading IPv6 neighbor and router advertisements. A neighbor advertisement describes a local address binding.
+
+A router advertisement carries information about routers and network prefixes. The two messages have different roles when diagnosing a connectivity change.
 
 [Neighbor Discovery](https://www.rfc-editor.org/rfc/rfc4861.html) handles IPv6 neighbor and router discovery. Check unexpected router advertisements against the list of authorized routers.
 

@@ -17,7 +17,7 @@ The HTTP transport binds to `127.0.0.1` and has **no authentication** unless `mc
 
 :::
 
-For session data, compare the [REST API](/modules/core/apirest/) and [web interface](/usage/web_ui/).
+For session data, compare [snapshots, streams and file exports](/modules/core/apirest/#choosing-an-integration) with the [web interface](/usage/web_ui/).
 
 The [interface guide](/project/introduction/#choose-an-interface) explains how access differs between clients.
 

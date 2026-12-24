@@ -6,6 +6,10 @@ sidebar:
   order: 1
 ---
 
+## Web dashboard
+
+The Bettercap web dashboard shows devices and session events in your browser. The [interactive console](/usage/interactive_session/) offers a text view of the same session.
+
 <img src="https://raw.githubusercontent.com/bettercap/media/master/ui-events.png" alt="Bettercap web UI showing the events panel with a list of network events captured during a session" />
 
 *The events panel shows a timeline of observations from the current session.* See the [event stream](/modules/core/eventsstream/) for event names and [network graphs](/modules/core/graph/) for relationships between devices.

@@ -5,7 +5,7 @@ sidebar:
   label: https.proxy
 ---
 
-A **transparent HTTPS proxy** with **JavaScript scripting** support.
+Bettercap’s **https.proxy** is a transparent HTTPS proxy with JavaScript support. Certificate trust is a key difference from the HTTP proxy.
 
 :::note[Release coverage]
 The malformed certificate section covers changes made after [release 2.43.0](https://github.com/bettercap/bettercap/releases/tag/v2.43.0). Check the [installed release](/modules/core/update/) when comparing certificate behavior.

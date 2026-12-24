@@ -10,6 +10,8 @@ Bettercap has seven proxy modules. Compare them by protocol, platform and suppor
 
 A [server](/modules/ethernet/servers/introduction/) is an endpoint. A proxy sits between endpoints.
 
+## Compare network proxies
+
 | Module | Scope | Extension or constraint |
 | --- | --- | --- |
 | [HTTP](/modules/ethernet/proxies/httpproxy/) | HTTP messages | JavaScript request and response hooks |

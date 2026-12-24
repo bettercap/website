@@ -5,7 +5,7 @@ sidebar:
   label: any.proxy
 ---
 
-A simple firewall redirection to any custom proxy.
+Bettercap’s **any.proxy** module connects a session to a separate proxy service.
 
 An external proxy handles the data. Its settings control which formats it accepts, how users sign in and what it logs.
 

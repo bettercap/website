@@ -9,6 +9,32 @@ The Bettercap REST API gives local apps access to the current session. The [web 
 
 The API returns JSON and supports [session events](/modules/core/eventsstream/) over HTTP or WebSocket. See the [interface comparison](/project/introduction/#choose-an-interface) for other options.
 
+## Choosing an integration
+
+Choose the smallest interface that meets your application's needs. The links below point to the Bettercap v2.43.0 implementation.
+
+| Need | Interface | What the client receives |
+| --- | --- | --- |
+| Display current state | [HTTP session snapshot](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest_controller.go#L100-L134) | JSON describing the session at request time |
+| Review recent activity | [HTTP event history](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest_controller.go#L255-L319) | A list of retained events, optionally limited in size |
+| Keep a timeline up to date | [WebSocket events](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest_ws.go#L51-L78) | Buffered events followed by live events on the connection |
+| Read an exported network map | [Graph JSON](/modules/core/graph/#export-formats) | Nodes and links in a file, with no live session access |
+| Integrate a trusted agent | [MCP over stdio or HTTP](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/mcp/mcp.go) | Access to session tools with the privileges of the Bettercap process |
+
+### Snapshot or stream?
+
+A device count is a snapshot. A chart of when devices appeared needs a timeline. A later snapshot cannot tell you every change that occurred while a client was offline.
+
+In v2.43.0 the WebSocket writer sends the buffered history, clears the session event buffer and then listens for new events. A second reader may therefore see a different history.
+
+Treat the stream as a live feed. If the connection drops, mark the gap in your timeline and refresh the current state.
+
+### Access boundaries
+
+A status panel that only displays data can still hold credentials with broader privileges. Avoid embedding Bettercap credentials in a public page.
+
+For a static report, use a reviewed export. Before connecting any agent, review the [MCP security warning](/modules/mcp/).
+
 ## Authentication and transport
 
 The [documented release](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest.go) defaults to loopback HTTP with **Basic authentication**.

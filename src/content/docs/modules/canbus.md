@@ -20,6 +20,20 @@ The transport supplies the frames. A decoder turns the bytes in each frame into 
 | DBC file | Signal names, bit positions, scaling and units | Definitions must match the vehicle or device and its revision |
 | OBD-II (OBD2) | Built-in decoding of supported diagnostic parameter IDs (PIDs) | Manufacturer-specific signals may need separate definitions |
 
+## How Bettercap selects a decoder
+
+A CAN identifier tells the decoder which message definition to look up. It does not specify the physical unit of a signal.
+
+In [Bettercap v2.43.0](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/can/can_recon.go#L76-L88) the decoder checks each frame in this order.
+
+1. The [DBC reader](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/can/can_dbc.go) looks for the frame ID in the loaded database. A match supplies message and signal definitions.
+2. If the DBC lookup fails, the [OBD-II decoder](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/can/can_obd2.go) checks supported diagnostic frames when enabled.
+3. If neither decoder recognizes the frame, its identifier and bytes still carry information. Their physical meaning remains unknown.
+
+A matching DBC definition takes precedence. An incorrect database can therefore label a frame even when its signals belong to another vehicle.
+
+See the [Linux SocketCAN reference](https://docs.kernel.org/networking/can.html) for the distinction between the network interface and the frame data it carries.
+
 ## Reading a decoded signal
 
 Consider a synthetic DBC signal called **CabinTemperature**. Each count adds half a degree Celsius to a starting value of −40 °C.

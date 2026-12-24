@@ -14,7 +14,7 @@ export const GET: APIRoute = async () => {
       <text x="75" y="394" font-size="41" fill="#e1e6f4">Network and wireless security</text>
       <text x="75" y="524" font-size="31" fill="#a5baff">Wi-Fi  ·  BLE  ·  HID  ·  CAN bus  ·  IPv4  ·  IPv6</text>
     </g>
-    <image x="826" y="196" width="297" height="236" xlink:href="data:image/png;base64,${logo}"/>
+    <image x="756" y="171" width="384" height="288" xlink:href="data:image/png;base64,${logo}"/>
   </svg>`;
   const png = await sharp(Buffer.from(card)).png().toBuffer();
   return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png" } });

@@ -5,7 +5,8 @@ sidebar:
   label: dhcp6.spoof
 ---
 
-This module models an unexpected DHCPv6 reply on a Windows network.
+Bettercap’s **dhcp6.spoof** module models an unexpected DHCPv6 reply on a Windows network. The [DNS server option](https://www.rfc-editor.org/rfc/rfc3646.html#section-3) lists recursive resolvers for the client.
+
 An affected client can adopt an unexpected DNS server ([details](https://blog.fox-it.com/2018/01/11/mitm6-compromising-ipv4-networks-via-ipv6/)).
 
 :::note

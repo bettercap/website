@@ -6,8 +6,9 @@ sidebar:
   order: 4
 ---
 
-A **network packet sniffer** and **fuzzer** module.
-Supports both [BPF syntax](http://biot.com/capstats/bpf.html) and regular expressions for filtering.
+Bettercap’s **net.sniff** module supports packet analysis, while **net.fuzz** covers protocol testing. Packet captures can contain sensitive personal data.
+
+Filters support [BPF syntax](https://www.tcpdump.org/manpages/pcap-filter.7.html) and regular expressions.
 
 It can also **dissect major protocols** to harvest credentials.
 

@@ -12,7 +12,22 @@ Bettercap finds Bluetooth Low Energy (BLE) devices on **Linux, macOS and Windows
 
 The BLE module is unavailable on BSD. Proprietary [wireless HID devices](/modules/hid/) use a separate radio protocol.
 
+## Platform support
+
+The [Bettercap v2.43.0 BLE module](https://github.com/bettercap/bettercap/tree/v2.43.0/modules/ble) handles adapter selection differently on each platform.
+
+| Platform | Bluetooth interface | How Bettercap selects the adapter |
+| --- | --- | --- |
+| [Linux](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/ble/ble_platform_linux.go) | BlueZ over D-Bus | The default picks the lowest available HCI index. An explicit index selects that adapter. |
+| [macOS](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/ble/ble_platform_darwin.go) | Core Bluetooth | The operating system manages a single adapter. The device index is ignored. |
+| [Windows](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/ble/ble_platform_windows.go) | Windows Runtime | The operating system supplies the default adapter and ignores the device index. |
+| [FreeBSD, OpenBSD and NetBSD](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/ble/ble_unsupported.go) | Unavailable | This release provides no BLE implementation for these targets. |
+
+A platform entry describes software support. The adapter, system permissions and peripheral still determine what a session can show.
+
 ## Discovery and GATT services
+
+Bettercap can serve as a command-line BLE GATT browser. Services describe functions, and characteristics hold individual values.
 
 | Stage | What Bettercap can report | What can limit the result |
 | --- | --- | --- |
@@ -28,8 +43,8 @@ A battery sensor can group several readings under **Battery Service**. Its **Bat
 
 | Field | Example | What it tells you |
 | --- | --- | --- |
-| Service | Battery Service | Which group the reading belongs to |
-| Characteristic | Battery Level | What the sensor measures |
+| Service | Battery Service (0x180F) | Which group the reading belongs to |
+| Characteristic | Battery Level (0x2A19) | What the sensor measures |
 | Value | 76% | The reported charge at the time of the reading |
 
 The [Bluetooth SIG assigned numbers](https://www.bluetooth.com/specifications/assigned-numbers/) identify standard services and characteristics. For custom identifiers, check the device maker’s documentation.
@@ -73,7 +88,7 @@ Writes to the characteristic with the given `UUID`.
 
 | Parameter         | Default    | Description                                                                                      |
 | ----------------- | ---------- | ------------------------------------------------------------------------------------------------ |
-| `ble.device`      | `-1`       | Index of the HCI device to use, -1 to select the default one (ignored on macOS). On Linux the adapter is autodetected. |
+| `ble.device`      | `-1`       | Linux HCI index. The default selects the first available adapter. macOS and Windows ignore this setting. |
 | `ble.show.filter` |            | Defines a regular expression filter for `ble.show`.                                              |
 | `ble.show.exclude` |           | Hides rows in `ble.show` whose fields match this regular expression, even when the filter matches. |
 | `ble.show.limit`  | `0`        | If greater than zero, defines limit for `ble.show`.                                              |

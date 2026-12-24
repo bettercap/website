@@ -6,7 +6,7 @@ sidebar:
   order: 5
 ---
 
-A module to perform **SYN port scanning**.
+The Bettercap **syn.scan** module reports observed TCP port states in an authorized assessment. An open port alone says little about application health or security.
 
 Open ports populate the `tcp-ports` meta field of endpoints.
 

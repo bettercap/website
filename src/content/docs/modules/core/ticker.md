@@ -5,7 +5,7 @@ sidebar:
   label: ticker
 ---
 
-The **ticker module** runs session commands at regular intervals.
+The Bettercap **ticker** module runs session commands at regular intervals. A timer follows the clock even if the session has no new events.
 
 See [session events](/modules/core/eventsstream/) for changes reported by a module. Use [JavaScript scripts](/usage/scripting/) for conditional logic.
 

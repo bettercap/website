@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-This module periodically reads the system **ARP table** to detect new hosts on the network.
+## LAN hosts in the ARP table
+
+Bettercap periodically checks the system **ARP table** for new LAN hosts.
 
 The table contains IPv4 neighbors known to the operating system. Entries may expire or remain after a device disconnects.
 

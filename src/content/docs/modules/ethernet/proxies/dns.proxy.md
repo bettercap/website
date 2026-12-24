@@ -5,7 +5,7 @@ sidebar:
   label: dns.proxy
 ---
 
-A full featured DNS proxy that can manipulate DNS traffic in real-time.
+The Bettercap **dns.proxy** module processes DNS queries and replies in real time.
 It can be used for DNS spoofing, redirection, logging, or injection of custom DNS responses.
 
 It supports **UDP**, **TCP**, and **TCP-TLS** protocols, with automatic generation of a self-signed certificate if needed.

@@ -5,7 +5,7 @@ sidebar:
   label: gps
 ---
 
-This module can be used to obtain GPS coordinates from any receiver which exposes a serial interface.
+The Bettercap **GPS** module reads location data from a GPS receiver over a serial connection.
 
 Coordinates describe the receiver's position at the time of the fix. They do not establish another device's precise location.
 

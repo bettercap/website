@@ -5,7 +5,7 @@ sidebar:
   label: http.server
 ---
 
-A simple HTTP server, used to serve files and scripts across the network.
+Bettercap’s **http.server** module serves files from a local directory over HTTP.
 
 By default, the server shares the current directory. Keep private files outside it.
 

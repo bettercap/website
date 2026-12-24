@@ -6,7 +6,8 @@ sidebar:
   order: 1
 ---
 
-Sends **probe packets** to each IP in the current subnet.
+Bettercap’s **net.probe** module provides active device discovery for an authorized local network. A missing response alone cannot establish that a device is offline.
+
 The [host list](/modules/ethernet/netrecon/) reflects the neighbors known to the system.
 
 Active discovery generates network traffic. Passive discovery relies on existing observations.

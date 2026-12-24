@@ -17,7 +17,7 @@ hero:
   title: bettercap
   tagline: The open-source Swiss Army knife for Wi-Fi, Bluetooth Low Energy, wireless HID, CAN bus and IPv4/IPv6 network security.
   image:
-    file: /public/logo.png
+    html: '<img src="/mascot.webp" alt="Bettercap mascot" width="720" height="540" fetchpriority="high" style="width:100%;height:auto" />'
   actions:
     - text: Install bettercap
       link: /project/installation/
@@ -33,6 +33,10 @@ import { release } from "../../release";
 
 ## Choose a network or device
 
+Bettercap is an open-source toolkit for network analysis. Its web interface, command line and REST API share the same session.
+
+New to Bettercap? [Read a sample device list and choose your first task](/project/getting-started/).
+
 <CardGrid>
   <Card title="Wi-Fi" icon="link-alt">
     Explore [Wi-Fi analysis and monitor mode](/modules/wifi/) and check [adapter compatibility](/project/wifi-compatibility/) for Linux, macOS and Windows.
@@ -44,7 +48,7 @@ import { release } from "../../release";
     Interpret [vehicle network data](/modules/canbus/) with SocketCAN, DBC signal definitions and the built-in OBD-II decoder.
   </Card>
   <Card title="IPv4 and IPv6" icon="code-branch">
-    Browse [Ethernet modules](/modules/ethernet/), [packet analysis](/modules/ethernet/netsniff/) and [network spoofing concepts](/modules/ethernet/spoofers/introduction/).
+    Compare [connected devices](/modules/ethernet/), [network maps](/modules/core/graph/), [packet analysis](/modules/ethernet/netsniff/) and [spoofing defenses](/modules/ethernet/spoofers/introduction/).
   </Card>
 </CardGrid>
 

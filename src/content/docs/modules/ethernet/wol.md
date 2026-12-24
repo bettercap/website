@@ -6,7 +6,7 @@ sidebar:
   order: 6
 ---
 
-A module to send [Wake On LAN](https://en.wikipedia.org/wiki/Wake-on-LAN) packets in broadcast or to a specific MAC.
+Bettercap’s **wol** module sends a [Wake-on-LAN](https://learn.microsoft.com/en-us/troubleshoot/windows-client/deployment/wake-on-lan-feature) request to wake a compatible computer on your network.
 
 Wake-on-LAN requires compatible power settings, firmware and network hardware. Sending a wake request does not confirm startup.
 

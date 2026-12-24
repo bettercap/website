@@ -5,8 +5,7 @@ sidebar:
   label: events.stream
 ---
 
-This module is [enabled by default](/usage/interactive_session/#-autostart-modules).
-It reports **events** (logs, new hosts, etc) from other modules.
+The Bettercap **events.stream** module displays session events such as log entries and new devices. It is [enabled by default](/usage/interactive_session/#-autostart-modules).
 
 You can also use it to execute commands when specific events occur.
 

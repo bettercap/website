@@ -19,7 +19,7 @@ for (const file of readdirSync("dist", { recursive: true })) {
   const url = origin + path;
   const ids = new Set();
   const meta = new Map();
-  let title, canonical, page, h1 = 0;
+  let title, canonical, page, firstParagraph, h1 = 0;
   function walk(node, body = false) {
     const { tagName, childNodes = [], attrs = [] } = node;
     const attr = Object.fromEntries(attrs.map(({ name, value }) => [name, value]));
@@ -34,6 +34,7 @@ for (const file of readdirSync("dist", { recursive: true })) {
     }
     if ((tagName === "main" && path === "/") || attr.class?.split(" ").includes("sl-markdown-content")) body = true;
     if (tagName === "footer") body = false;
+    if (body && tagName === "p") firstParagraph ??= node;
     if (tagName === "a" && attr.href) {
       const dest = new URL(attr.href, url);
       if (dest.origin === origin) {
@@ -44,6 +45,13 @@ for (const file of readdirSync("dist", { recursive: true })) {
     for (const child of childNodes) walk(child, body);
   }
   walk(parse(read(file)));
+  if (path.startsWith("/modules/")) {
+    // A reader may see the opening paragraph without the surrounding site navigation.
+    const text = (node) => node.value ?? (node.childNodes ?? []).map(text).join("");
+    if (!firstParagraph || !/\bbettercap\b/i.test(text(firstParagraph))) {
+      errors.push(`${path} introduce Bettercap in the opening paragraph`);
+    }
+  }
   pages.set(path, ids);
   const description = meta.get("description");
   if (canonical !== url || meta.get("og:url") !== url) errors.push(`${path} canonical mismatch`);
@@ -87,6 +95,9 @@ if (!pages.has("/modules/ethernet/")) errors.push("Missing Ethernet landing page
 if (!index.includes("## Contact\n") || !index.includes("https://github.com/bettercap/website/issues")) {
   errors.push("Missing llms.txt contact information");
 }
-if (sitemap.size !== pages.size || !existsSync("dist/social.png")) errors.push("Check sitemap size and social preview");
+if (sitemap.size !== pages.size) errors.push("Check sitemap size");
+for (const asset of ["social.png", "logo.png", "logo_full.png", "favicon.png", "mascot.webp"]) {
+  if (!existsSync(`dist/${asset}`)) errors.push(`Missing brand asset: ${asset}`);
+}
 if (errors.length) throw new Error([...new Set(errors)].join("\n"));
 console.log(`Verified ${pages.size} pages and ${links.length} internal links, including navigation and fragments.`);
