@@ -75,27 +75,36 @@ if (resp.Error) {
 }
 ```
 
-control a USB radio selected with `wifi.interface` (see the [WiFi module](/modules/wifi/#usb-radios)):
+read and write raw 802.11 frames with the radio that `wifi.recon` has opened, a USB radio or a kernel interface. Recon must be running:
 
 ```js
-var frame = wifiRadioRead(); // wait up to five seconds for the next captured frame
+// Wait up to 5 seconds for the next captured frame. A frame is returned once
+// it contains the given hexadecimal pattern (here the SSID "Test"); omit the
+// arguments for the next frame of any kind.
+var frame = wifiRadioRead(5, "54657374");
 if (frame) {
-  log(frame.radio + " received " + (frame.hex.length / 2) + " bytes at " + frame.frequency_mhz + " MHz");
+  // frame.hex holds the raw 802.11 frame, frame.decoded the parsed header.
+  log(frame.radio + " " + frame.decoded.subtype + " at " + frame.frequency_mhz + " MHz: " + frame.hex);
 }
 
-wifiRadioChannel(6); // tune the radio to a channel, or read it with wifiRadioChannel()
-wifiRadioTxPower("auto"); // set the TX power in dBm, or restore the factory power with "auto"
-wifiRadioWrite("d09e..." /* raw 802.11 frame as hexadecimal bytes */);
+// Write a raw 802.11 frame, given as hexadecimal bytes without radiotap or FCS.
+// Check wifi.radio.info or the frame's radio capabilities first: the radio must
+// be able to inject frames.
+var ack = wifiRadioWrite("d4000000aabbccddeeff");
+log("wrote " + ack.written + " bytes on " + ack.radio);
+
+wifiRadioChannel(6); // USB radios only: tune the radio to a channel
+wifiRadioTxPower("auto"); // USB radios only: restore the factory-calibrated TX power
 ```
 
-The functions mirror the `wifi.radio.*` commands:
+The same raw frames can be read and written with the `wifi.radio.read` and `wifi.radio.write` commands in an interactive session or through the [MCP module](/modules/mcp/).
 
 | Function                             | Description                                                                                         |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `wifiRadioRead()`                   | Return the next captured frame as an object with `hex`, `radio`, `frequency_mhz`, signal and noise, or `null`. |
-| `wifiRadioWrite(hex)`                | Transmit the given bytes as one raw 802.11 frame, without radiotap header or FCS.                   |
-| `wifiRadioChannel([channel])`       | Show the tuned channel, or tune to a supported channel.                                             |
-| `wifiRadioTxPower([dbm\|auto])`     | Show the TX power mode, set a fixed power or restore the factory-calibrated one.                    |
+| `wifiRadioRead([timeout], [filter])` | Wait for the next captured frame, at most `timeout` seconds (default 5), optionally only for one containing the hexadecimal byte pattern `filter`. Returns the same object as `wifi.radio.read` (the frame in `hex`, radio metadata and `decoded`), or null (with an error in the log) on timeout. |
+| `wifiRadioWrite(hex)`                | Transmit the given bytes as one raw 802.11 frame, without radiotap header or FCS. Returns the acknowledgement with `radio`, the number of `written` bytes and `tx_success` on USB radios. |
+| `wifiRadioChannel([channel])`       | USB radios only: show the tuned channel, or tune to a supported channel.                            |
+| `wifiRadioTxPower([dbm\|auto])`     | USB radios only: show the TX power mode, set a fixed power or restore the factory-calibrated one.  |
 
 Check the [scripts repository](http://github.com/bettercap/scripts) for example scripts.
 

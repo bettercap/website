@@ -115,7 +115,7 @@ Every driver captures in monitor mode on 20 MHz channels and hops between channe
 
 ### Radio commands
 
-`wifi.radio.show` lists the connected adapters and works at any time. The other commands act on the adapter that recon has opened.
+`wifi.radio.show` lists the connected adapters and works at any time. The other commands act on the radio that recon has opened: a USB radio, or the kernel interface when `wifi.interface` is not a USB selector. `wifi.radio.info`, `wifi.radio.read` and `wifi.radio.write` work on both kinds of radio; `wifi.radio.read` and `wifi.radio.write` require `wifi.recon on` and do not work while `wifi.rogue`, `wifi.bruteforce` or `wifi.saenguine` owns the interface.
 
 #### `wifi.radio.show`
 
@@ -123,19 +123,51 @@ List the supported USB adapters that are connected, with their `wifi.interface` 
 
 #### `wifi.radio.info`
 
-Show the factory MAC address, the tuned channel, the supported channels and the driver capabilities of the active adapter as JSON.
+Show the factory MAC address, the tuned channel, the supported channels and the driver capabilities of the active radio as JSON. On a kernel interface it works once `wifi.recon on` has opened the interface; `raw_tx` tells you whether it can inject frames.
 
 #### `wifi.radio.channel [CHANNEL]`
 
-Show the tuned channel, or tune to a supported channel and pin recon to it.
+Show the tuned channel, or tune to a supported channel and pin recon to it. USB radios only.
 
 #### `wifi.radio.txpower [DBM|auto]`
 
-Show the TX power mode, set a fixed power in dBm, or restore the factory calibrated power with `auto`.
+Show the TX power mode, set a fixed power in dBm, or restore the factory calibrated power with `auto`. USB radios only.
 
-#### `wifi.radio.read`
+#### `wifi.radio.read [TIMEOUT] [HEX_FILTER]`
 
-Wait up to five seconds for the next captured frame and print it as JSON. The object has a `hex` field with the 802.11 bytes, the `radio` selector, a UTC timestamp, `frequency_mhz`, the signal and noise in dBm, the rate in Mbit/s and the `short_preamble`, `l2_padding` and `bad_fcs` flags. When `l2_padding` is true, `hex` includes the alignment bytes that the hardware inserts between the 802.11 header and its payload.
+Wait for the next captured frame and print it as JSON. Works on any radio while recon is running, and sees every frame the radio captures, including malformed frames and frames with a bad checksum.
+
+`TIMEOUT` is how many seconds to wait, a number between 0 and 600; the default is 5. When it times out the command fails with a `waiting for a frame` error. `HEX_FILTER` waits only for a frame that contains the given bytes, written as hexadecimal, for example `54657374` for a frame carrying the string `Test`. Without a filter the next frame is returned.
+
+The JSON object has:
+
+| Field            | Description                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------- |
+| `radio`          | Name of the radio the frame was captured on.                                                      |
+| `timestamp`      | UTC time of the capture, in RFC 3339 format.                                                      |
+| `hex`            | The full 802.11 frame as hexadecimal bytes, without radiotap header or FCS.                       |
+| `length`         | Size of the frame in bytes.                                                                       |
+| `channel`        | Channel number of the frequency the frame was captured on.                                        |
+| `frequency_mhz`  | Frequency in MHz.                                                                                 |
+| `rssi_dbm`       | Signal strength in dBm.                                                                           |
+| `noise_dbm`      | Noise in dBm.                                                                                     |
+| `rate_mbps`      | Data rate in Mbit/s.                                                                              |
+| `short_preamble` | Whether the frame used a short preamble.                                                          |
+| `l2_padding`     | Whether `hex` includes the alignment bytes the hardware inserts between the 802.11 header and payload. |
+| `bad_fcs`        | Whether the frame failed its checksum.                                                            |
+| `decoded`        | What could be decoded from the frame, see below.                                                  |
+
+`decoded` always has `type` (`management`, `control`, `data` or `extension`), `subtype` (for example `beacon`, `deauthentication`, `authentication`, `probe-request`, `qos-data`), `type_subtype` (the raw first byte), `duration`, the addresses `addr1` to `addr4` (only the ones the frame has), `flags` (`to_ds`, `from_ds`, `more_fragments`, `retry`, `power_management`, `more_data`, `protected`), `sequence`, `fragment` and `info`. `info` holds the fields that are specific to the frame:
+
+- an `ssid` for beacons and probe responses, an empty SSID is shown as `<hidden>`;
+- `beacon_interval_tu` for beacons, `listen_interval` for association requests;
+- `authentication` with the `algorithm` (`open`, `shared-key` or `sae`), the transaction number and the status;
+- `reason` and `reason_string` for deauthentication and disassociation frames;
+- `status`, `status_string` and `aid` for association responses, `action_category` for action frames;
+- `ethertype` and `eapol` for data frames: the message number (`1` to `4`) of an EAPOL-Key exchange and its key type, flags, replay counter and nonce;
+- `information_elements` with the type, length and value of each element, and the OUI of vendor specific ones.
+
+Frames gopacket cannot decode still return their metadata and `hex`, with `decoded.error` saying so.
 
 #### `wifi.radio.probe`
 
@@ -143,9 +175,9 @@ Send one broadcast probe request from the factory MAC address of the adapter, on
 
 #### `wifi.radio.write HEX`
 
-Transmit the given bytes as one raw 802.11 frame, without radiotap header or FCS. The driver and the hardware choose the rate, the retries and the FCS. The adapter must report the `raw_tx` capability in `wifi.radio.info`. To check whether a frame was sent, compare `tx_success` in two `wifi.radio.info` calls.
+Transmit the given bytes as one raw 802.11 frame, without radiotap header or FCS. Works on any radio that can inject frames (check `raw_tx` in `wifi.radio.info`) while recon is running. The driver and the hardware choose the rate, the retries and the FCS. On success it prints a JSON acknowledgement with the `radio` and the number of `written` bytes, and on USB radios also the transmit counter `tx_success` when the driver keeps one.
 
-The same functions are available to scripts as `wifiRadioRead()`, `wifiRadioWrite(hex)`, `wifiRadioChannel([channel])` and `wifiRadioTxPower([dbm|"auto"])`, see [scripting](/usage/scripting/).
+The same functions are available to scripts as `wifiRadioRead([timeout], [filter])`, `wifiRadioWrite(hex)`, `wifiRadioChannel([channel])` and `wifiRadioTxPower([dbm|"auto"])`, see [scripting](/usage/scripting/).
 
 ### When to use a USB radio
 
@@ -327,7 +359,7 @@ Stop previously started bruteforcing.
 
 ### `wifi.radio.*`
 
-The [USB radio commands](#radio-commands).
+The [radio commands](#radio-commands). `wifi.radio.read [TIMEOUT] [HEX_FILTER]` and `wifi.radio.write HEX` work on any radio while recon is running.
 
 ## Parameters
 
