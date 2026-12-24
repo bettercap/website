@@ -5,7 +5,17 @@ sidebar:
   label: caplets
 ---
 
-A caplet is a text file containing Bettercap session commands. Use the [interactive session guide](/usage/interactive_session/#caplets) for file syntax and [JavaScript scripting](/usage/scripting/) for conditional logic. Review third-party caplets before loading them.
+A **caplet** is a text file of Bettercap commands. It helps you reuse the same settings across sessions.
+
+| Task | Command | What it tells you or changes |
+| --- | --- | --- |
+| Check what is installed | `caplets.show` | Lists the caplets Bettercap can find |
+| Find the search paths | `caplets.paths` | Shows where Bettercap looks for files |
+| Refresh the collection | `caplets.update` | Installs or updates the caplets |
+
+If a file is missing from the list, compare its folder with the search paths. Review third-party files before you load them.
+
+See the [session guide](/usage/interactive_session/#caplets) for caplet syntax. For tasks that need conditional logic, see [JavaScript scripting](/usage/scripting/).
 
 ## Commands
 
@@ -15,11 +25,11 @@ Show a list of installed caplets.
 
 ### `caplets.paths`
 
-Show a list caplet search paths.
+List the directories Bettercap searches for caplets.
 
 ### `caplets.update`
 
-Install/updates the caplets.
+Install or update the caplet collection.
 
 ## Examples
 

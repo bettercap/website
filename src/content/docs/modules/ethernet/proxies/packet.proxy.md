@@ -1,11 +1,13 @@
 ---
-title: Linux packet filtering with NFQUEUE (packet.proxy)
+title: Linux NFQUEUE filtering (packet.proxy)
 description: Review Linux NFQUEUE support, native Go plugins and platform requirements for the Bettercap packet proxy.
 sidebar:
   label: packet.proxy
 ---
 
-Bettercap uses Linux [NFQUEUE](https://home.regit.org/netfilter-en/using-nfqueue-and-libnetfilter_queue/) for packet filtering. Extensions use [native Go plugins](https://pkg.go.dev/plugin). The project maintains a [packet plugin repository](https://github.com/bettercap/packet.proxy-plugins).
+Bettercap uses Linux [NFQUEUE](https://home.regit.org/netfilter-en/using-nfqueue-and-libnetfilter_queue/) for packet filtering. Extensions use [native Go plugins](https://pkg.go.dev/plugin).
+
+See the [packet plugin repository](https://github.com/bettercap/packet.proxy-plugins) for project examples.
 
 :::caution
 This module is only supported on GNU/Linux.
@@ -36,6 +38,7 @@ Stop the NFQUEUE based packet proxy.
 ## Plugins
 
 This module requires **native Go plugins** for performance.
+
 The `packet.proxy.plugin` parameter is mandatory.
 Provide the path to a [Go plugin](https://golang.org/pkg/plugin/) exporting an `OnPacket` callback:
 
@@ -62,7 +65,7 @@ func OnPacket(queue *nfqueue.Nfqueue, attribute nfqueue.Attribute) int {
 }
 ```
 
-A more complex example using the `gopacket` library to parse and dump all the layers of the packet:
+This example uses the `gopacket` library to display packet layers.
 
 ```go
 // test.go

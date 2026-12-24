@@ -8,7 +8,7 @@ sidebar:
 A **transparent HTTPS proxy** with **JavaScript scripting** support.
 
 :::note[Release coverage]
-The malformed certificate section describes development work after [v2.43.0](https://github.com/bettercap/bettercap/releases/tag/v2.43.0). Check the [installed release](/modules/core/update/) when comparing certificate behavior.
+The malformed certificate section covers changes made after [release 2.43.0](https://github.com/bettercap/bettercap/releases/tag/v2.43.0). Check the [installed release](/modules/core/update/) when comparing certificate behavior.
 :::
 
 When used with a [spoofer](/modules/ethernet/spoofers/introduction/), all **HTTPS traffic** redirects to this proxy.
@@ -20,7 +20,9 @@ It then re-signs the full chain on the fly using its own **CA**.
 
 :::
 
-Clients independently validate certificates. Treat trust failures as meaningful and keep test certificates confined to managed lab environments. Compare [HTTP support](/modules/ethernet/proxies/httpproxy/) and the [JavaScript runtime](/usage/scripting/).
+Clients independently validate certificates. Treat trust failures as meaningful and keep test certificates confined to managed lab environments.
+
+Compare [HTTP support](/modules/ethernet/proxies/httpproxy/) and the [JavaScript runtime](/usage/scripting/).
 
 ## Commands
 
@@ -60,8 +62,7 @@ Stop the **HTTPS proxy** server.
 
 ## Modules
 
-The `http.proxy` and `https.proxy` modules can be scripted using **JavaScript files**.
-These files must declare at least one of the following functions:
+HTTP and HTTPS proxies support **JavaScript** extensions. Each file must declare at least one of the functions below.
 
 ```js
 // called when the script is loaded

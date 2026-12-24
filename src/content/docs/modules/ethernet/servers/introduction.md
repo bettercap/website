@@ -6,7 +6,9 @@ sidebar:
   order: 1
 ---
 
-Bettercap can serve files, announce local network services and simulate a database server in an isolated client safety lab. Choose a server when Bettercap is the endpoint. See the [proxy comparison](/modules/ethernet/proxies/introduction/) for connections between other endpoints.
+Bettercap can host files, announce local services and test how a database client handles file requests.
+
+A server is an endpoint. See the [proxy comparison](/modules/ethernet/proxies/introduction/) for connections between other endpoints.
 
 | Module | Purpose | What to check |
 | --- | --- | --- |
@@ -15,4 +17,6 @@ Bettercap can serve files, announce local network services and simulate a databa
 | [Multicast DNS server](/modules/ethernet/servers/mdnsserver/) | Advertise a local service | Hostname, service type, port and TXT records |
 | [MySQL test server](/modules/ethernet/servers/mysqlserver/) | Evaluate client behavior in an isolated environment | Client restrictions on local file access |
 
-Keep lab services isolated and use synthetic files. Announcements can be visible to other devices on the same link. See [local service discovery](/modules/ethernet/zerogod/) and [network inventory](/modules/ethernet/).
+Keep lab services isolated and use sample files. Other devices on the same link may see announcements.
+
+See [local service discovery](/modules/ethernet/zerogod/) and [network inventory](/modules/ethernet/).

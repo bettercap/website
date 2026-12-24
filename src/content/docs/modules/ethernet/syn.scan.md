@@ -9,9 +9,12 @@ sidebar:
 A module to perform **SYN port scanning**.
 
 Open ports populate the `tcp-ports` meta field of endpoints.
+
 View them with [net.show](/modules/ethernet/netrecon/#netshow) when [net.show.meta](/modules/ethernet/netrecon/#parameters) is `true`.
 
-A TCP port observation reflects a response at a point in time. It does not identify a service version or prove that a service is safe. Compare changes with the approved [network inventory](/modules/ethernet/).
+A TCP port observation reflects a response at a point in time. It does not identify a service version or prove that a service is safe.
+
+Compare changes with the approved [network inventory](/modules/ethernet/).
 
 ## Commands
 

@@ -5,7 +5,9 @@ sidebar:
   label: ui
 ---
 
-The Bettercap web UI serves the browser interface on the local machine. The default UI listener is `127.0.0.1:8080`. The UI depends on the [REST API](/modules/core/apirest/#authentication-and-transport) for session data and authentication. The two listeners have separate address and port settings.
+Bettercap serves the web UI on your own machine. The default address is `127.0.0.1:8080`.
+
+The [REST API](/modules/core/apirest/#authentication-and-transport) handles sign-in and session data. The UI and API each have their own address and port.
 
 See [getting started with the web UI](/usage/web_ui/) for the events panel. Review the API credentials before using the interface.
 

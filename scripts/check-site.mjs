@@ -48,11 +48,22 @@ for (const file of readdirSync("dist", { recursive: true })) {
   const description = meta.get("description");
   if (canonical !== url || meta.get("og:url") !== url) errors.push(`${path} canonical mismatch`);
   if (!title || titles.has(title)) errors.push(`${path} missing or duplicate title`);
+  if (title && (title.length < 30 || title.length > 60)) {
+    errors.push(`${path} title has ${title.length} characters (expected 30–60 including the site name)`);
+  }
+  if (path === "/" && !/WiFi security tools|network reconnaissance software|IPv6 network analysis/i.test(`${title} ${description}`)) {
+    errors.push("Homepage metadata needs at least one tracked search phrase");
+  }
   if (!description || descriptions.has(description)) errors.push(`${path} missing or duplicate description`);
   titles.add(title);
   descriptions.add(description);
   if (h1 !== 1 || meta.get("robots")?.includes("noindex")) errors.push(`${path} check H1 and robots`);
   if (!page || page.description !== description || (path !== "/" && !page.breadcrumb?.itemListElement?.length)) errors.push(`${path} invalid page schema`);
+  const author = page?.author;
+  if (page?.["@type"]?.includes("TechArticle") &&
+      (!author?.name || !author.url || !author.sameAs?.length || !author["@type"])) {
+    errors.push(`${path} missing article author or profile`);
+  }
   if (meta.get("og:image") !== origin + "/social.png" || meta.get("og:image") !== meta.get("twitter:image")) errors.push(`${path} check preview image`);
   if (!sitemap.has(url) || !index.includes(`](${url})`)) errors.push(`${path} missing from sitemap or llms.txt`);
 }
@@ -69,6 +80,9 @@ for (const path of pages.keys()) {
   if (path.startsWith("/modules/") && !incoming.has(path)) errors.push(`${path} needs a contextual link`);
 }
 if (!pages.has("/modules/ethernet/")) errors.push("Missing Ethernet landing page linked by the project README");
+if (!index.includes("## Contact\n") || !index.includes("https://github.com/bettercap/website/issues")) {
+  errors.push("Missing llms.txt contact information");
+}
 if (sitemap.size !== pages.size || !existsSync("dist/social.png")) errors.push("Check sitemap size and social preview");
 if (errors.length) throw new Error([...new Set(errors)].join("\n"));
 console.log(`Verified ${pages.size} pages and ${links.length} internal links, including navigation and fragments.`);

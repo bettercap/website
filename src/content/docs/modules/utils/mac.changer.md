@@ -7,7 +7,9 @@ sidebar:
 
 Change the selected interface mac address.
 
-The change applies to the selected local interface and depends on operating system and driver support. Stopping the module restores the original address. Check the [network inventory](/modules/ethernet/) for older entries that may still refer to the previous identity.
+The change affects the selected local interface. Support depends on the system and driver.
+
+Stopping the module restores the original address. Check the [network inventory](/modules/ethernet/) for older entries that still show the previous address.
 
 ## Commands
 

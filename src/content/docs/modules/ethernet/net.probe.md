@@ -7,9 +7,11 @@ sidebar:
 ---
 
 Sends **probe packets** to each IP in the current subnet.
-The [net.recon](/modules/ethernet/netrecon/) module uses these to detect hosts.
+The [host list](/modules/ethernet/netrecon/) reflects the neighbors known to the system.
 
-Active discovery generates network traffic. Passive discovery relies on existing observations. A missing response does not establish that a device is offline. See [network inventory](/modules/ethernet/) for the difference between host and service records.
+Active discovery generates network traffic. Passive discovery relies on existing observations.
+
+A missing response does not prove that a device is offline. See [network inventory](/modules/ethernet/) for the difference between host and service records.
 
 ## Commands
 

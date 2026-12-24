@@ -7,7 +7,9 @@ sidebar:
 
 This module can be used to obtain GPS coordinates from any receiver which exposes a serial interface.
 
-Coordinates describe the receiver's position at the time of the fix. They do not establish another device's precise location. Redact coordinates and timestamps from [shared reports](/project/contributing/) when they could reveal private locations.
+Coordinates describe the receiver's position at the time of the fix. They do not establish another device's precise location.
+
+Redact coordinates and timestamps from [shared reports](/project/contributing/) when they could reveal private locations.
 
 ## Commands
 

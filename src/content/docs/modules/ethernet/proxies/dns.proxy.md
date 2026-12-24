@@ -10,9 +10,11 @@ It can be used for DNS spoofing, redirection, logging, or injection of custom DN
 
 It supports **UDP**, **TCP**, and **TCP-TLS** protocols, with automatic generation of a self-signed certificate if needed.
 
-Additionally, `dns.proxy` can be scripted using JavaScript modules, similarly to `http.proxy` and `https.proxy`, to manipulate requests and responses dynamically.
+The DNS proxy supports JavaScript extensions, as do the HTTP and HTTPS proxies.
 
-A DNS proxy processes resolver traffic. [Multicast DNS](/modules/ethernet/servers/mdnsserver/) publishes local service information. See [proxy protocols](/modules/ethernet/proxies/introduction/) for the extension model.
+A DNS proxy processes resolver traffic. [Multicast DNS](/modules/ethernet/servers/mdnsserver/) publishes local service information.
+
+See [proxy protocols](/modules/ethernet/proxies/introduction/) for the extension model.
 
 ## Commands
 
@@ -42,7 +44,7 @@ Stop the DNS proxy.
 
 ### Modules
 
-The `dns.proxy` module can be scripted using JavaScript files that must declare at least one of the following functions:
+Each JavaScript extension must declare at least one of the functions below.
 
 ```js
 // called when the script is loaded

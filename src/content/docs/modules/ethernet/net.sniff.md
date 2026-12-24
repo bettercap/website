@@ -1,5 +1,5 @@
 ---
-title: Packet capture and filtering (net.sniff, net.fuzz)
+title: Packet filtering (net.sniff, net.fuzz)
 description: Read the Bettercap packet analysis reference for capture formats, BPF filters and regular expressions. Understand the scope of each module.
 sidebar:
   label: net.sniff - net.fuzz
@@ -13,7 +13,14 @@ It can also **dissect major protocols** to harvest credentials.
 
 ## Packet observation and protocol testing
 
-`net.sniff` reads observed traffic or an existing PCAP file and can export a capture in PCAP format. `net.fuzz` is an active protocol testing component for isolated labs. Captures can contain private information. Limit collection and retention to the approved scope. See [network analysis](/modules/ethernet/) for related views.
+| Module | Scope |
+| --- | --- |
+| `net.sniff` | Read live traffic or a PCAP file and export packet captures |
+| `net.fuzz` | Active protocol tests in an isolated lab |
+
+Captures can contain private information. Limit collection and retention to the approved scope.
+
+See [network analysis](/modules/ethernet/) for related views.
 
 ## Commands
 

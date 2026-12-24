@@ -8,7 +8,9 @@ sidebar:
 
 ## Overview
 
-Bettercap is an open-source network security toolkit written in Go. The same session can present device observations in the console, the web interface and applications that use the API. Use it only on equipment and networks you own or have permission to assess.
+Bettercap is an open-source network security toolkit written in Go. The console, web UI and API share a single session.
+
+Use Bettercap only on devices and networks you own or have permission to assess.
 
 ## Main features
 
@@ -24,9 +26,13 @@ Bettercap is an open-source network security toolkit written in Go. The same ses
 
 ## Supported platforms
 
-[Installation options](/project/installation/) cover Linux, macOS, Windows, BSD and Android. Each module has its own hardware and operating system requirements. For example, BLE supports Linux, macOS and Windows, while the [packet proxy](/modules/ethernet/proxies/packetproxy/) requires Linux.
+[Installation options](/project/installation/) cover Linux, macOS, Windows, BSD and Android. Hardware and system requirements vary by module.
 
-See the [Wi-Fi compatibility guide](/project/wifi-compatibility/) for the differences between built-in interfaces and USB radios. Check the [installed release](/modules/core/update/) before comparing your build with the documentation. Distribution packages can lag behind [upstream releases](https://github.com/bettercap/bettercap/releases).
+For example, BLE works on Linux, macOS and Windows. The [packet proxy](/modules/ethernet/proxies/packetproxy/) requires Linux.
+
+Compare built-in interfaces and USB radios in the [Wi-Fi compatibility guide](/project/wifi-compatibility/).
+
+Check your [installed version](/modules/core/update/) when a feature seems to be missing. Distribution packages can lag behind [upstream releases](https://github.com/bettercap/bettercap/releases).
 
 ## Choose an interface
 

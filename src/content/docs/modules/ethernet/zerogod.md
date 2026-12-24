@@ -6,11 +6,15 @@ sidebar:
   order: 3
 ---
 
-This module is a DNS-SD / mDNS / Bonjour / Zeroconf module for device discovery, service spoofing, and impersonation.
+Bettercap can find and advertise local services. It also supports service impersonation in a controlled lab.
 
-It allows you to **scan the local network for mDNS services**, **impersonate discovered services**, and **advertise custom services**.
+| Term | Meaning |
+| --- | --- |
+| DNS Service Discovery (DNS-SD) | How clients find instances of a service |
+| Multicast DNS (mDNS) | How devices resolve local names without a central DNS server |
+| Bonjour | A widely used implementation of both protocols |
 
-DNS Service Discovery (DNS-SD) describes how clients find service instances. Multicast DNS (mDNS) resolves local names without a central DNS server. Bonjour is a widely used implementation. See [service publishing](/modules/ethernet/servers/mdnsserver/) for announcements and [network inventory](/modules/ethernet/) for host records.
+See [service publishing](/modules/ethernet/servers/mdnsserver/) for announcements and [network inventory](/modules/ethernet/) for host records.
 
 ## Commands
 

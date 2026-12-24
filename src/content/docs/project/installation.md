@@ -1,5 +1,5 @@
 ---
-title: Installation for Linux, macOS, Windows and Android
+title: Install on Linux, macOS, Windows and Android
 description: Install Bettercap from prebuilt binaries, Homebrew, Go, Docker or source. Check dependencies, BSD support and hardware requirements by platform.
 sidebar:
   label: Installation
@@ -10,7 +10,9 @@ sidebar:
 
 You can install the latest stable release or the bleeding edge from the [GitHub repository](https://github.com/bettercap/bettercap).
 
-Check the [latest stable release](https://github.com/bettercap/bettercap/releases/latest) against your [installed version](/modules/core/update/). Package managers and distribution repositories may carry an earlier build. Use the release assets for a specific version and architecture.
+Compare the [latest stable release](https://github.com/bettercap/bettercap/releases/latest) with your [installed version](/modules/core/update/). Package managers may offer an older build.
+
+For a specific version, choose the release file that matches your system and processor.
 
 ## Platform and hardware support
 
@@ -42,7 +44,7 @@ Currently available for:
 - Linux amd64
 - Windows amd64
 
-Each release is a zip file with the binary, its SHA-256 checksum and a `firmware-notices` folder with the licenses of the WiFi firmware embedded in the binary.
+Each release archive includes the binary and a SHA-256 checksum. The `firmware-notices` folder lists the licenses for the bundled Wi-Fi firmware.
 
 ## Using Go
 

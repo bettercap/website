@@ -5,12 +5,16 @@ sidebar:
   label: ssh.proxy
 ---
 
-The Bettercap SSH proxy presents its own host key and creates a separate connection to the destination. Its session logs can include authentication data, commands and output. A public key authentication attempt does not disclose the client’s private key.
+The Bettercap SSH proxy presents its own host key. It opens a separate connection to the destination.
+
+Session logs can include sign-in data, commands and output. Public key authentication keeps the client's private key on the client.
 
 When used with a [spoofer](/modules/ethernet/spoofers/introduction/), all SSH traffic on the target port is redirected to this proxy automatically.
 On Linux the original destination is resolved via `SO_ORIGINAL_DST`; on macOS via the `pf` state table.
 
-An unexpected host key change warrants independent verification with the server owner. Treat logs as sensitive, restrict access and follow a retention policy. See the [proxy comparison](/modules/ethernet/proxies/introduction/) for protocol differences.
+An unexpected host key change warrants independent verification with the server owner. Treat logs as sensitive, restrict access and follow a retention policy.
+
+See the [proxy comparison](/modules/ethernet/proxies/introduction/) for protocol differences.
 
 ## Commands
 

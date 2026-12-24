@@ -10,7 +10,13 @@ It reports **events** (logs, new hosts, etc) from other modules.
 
 You can also use it to execute commands when specific events occur.
 
-An event has a type, such as a host observation, and data from the module that reported it. The [web UI](/usage/web_ui/) shows these events in a timeline. Applications can read them through the [REST API or WebSocket](/modules/core/apirest/#routes). A [graph](/modules/core/graph/) instead describes relationships between devices.
+Each event has a type and data from the module that reported it. For example, a host event can record when a device first appeared.
+
+| View | What it shows |
+| --- | --- |
+| [Web UI](/usage/web_ui/) | Events in time order |
+| [REST API or WebSocket](/modules/core/apirest/#routes) | Event data for other apps |
+| [Network graph](/modules/core/graph/) | Links between devices |
 
 ## Events
 
@@ -84,7 +90,7 @@ Show the events stream ( `LIMIT` is an optional parameter ).
 
 ### `events.ignore FILTER`
 
-Events with an identifier matching this filter will not be shown (use multiple times to add more filters).
+Hide events whose identifier matches this filter. Repeat to add more filters.
 
 ### `events.include FILTER`
 

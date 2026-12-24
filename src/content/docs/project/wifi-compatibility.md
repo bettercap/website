@@ -6,7 +6,9 @@ sidebar:
   order: 4
 ---
 
-Bettercap supports Wi-Fi monitoring through an operating system interface or a supported USB radio. [Version 2.43.0](https://github.com/bettercap/bettercap/releases/tag/v2.43.0) introduced direct USB radio support across Linux, macOS and Windows. This guide describes documented driver support. Hardware revisions and operating system policies can affect individual adapters.
+Bettercap can monitor Wi-Fi through a system interface or a supported USB radio.
+
+[Direct USB support](https://github.com/bettercap/bettercap/releases/tag/v2.43.0) arrived in version 2.43.0 for Linux, macOS and Windows. The exact adapter revision and system settings can affect support.
 
 ## Platform comparison
 
@@ -20,7 +22,17 @@ Bettercap supports Wi-Fi monitoring through an operating system interface or a s
 
 ## Identify a hardware revision
 
-Start with the exact chipset, USB vendor and product ID, and hardware revision. A retail model name can span several chipsets. Compare the supported bands with your intended monitoring environment and check whether firmware is bundled or distributed separately. See [radio requirements](/modules/wifi/#requirements) for firmware details.
+Two adapters with the same retail name can use different chips. Check the chipset, USB vendor ID, product ID and revision on your device.
+
+Match the bands in the table to the network you plan to monitor. Check the [radio requirements](/modules/wifi/#requirements) for firmware details.
+
+### How to read the table
+
+- **Embedded** means the release ships with the firmware.
+- **None** means the driver needs no separate firmware image.
+- **A filename** identifies the firmware the driver expects.
+
+For example, the RT5370 and RT5572 share a driver but support different bands. The RT5572 also supports 5 GHz.
 
 ## Supported adapters
 
@@ -49,4 +61,9 @@ Every driver captures in monitor mode on 20 MHz channels and hops between channe
 
 ## Reporting compatibility
 
-A useful [compatibility report](/project/contributing/#improving-the-documentation) includes the Bettercap release, OS build, chipset, hardware revision, USB ID, firmware version and observed result. A driver listing alone does not establish that every retail revision has been tested.
+A driver listing alone cannot tell you whether someone tested your hardware revision. Include these details in a [compatibility report](/project/contributing/#improving-the-documentation).
+
+- Bettercap release and operating system build
+- Chipset, hardware revision and USB ID
+- Firmware version
+- Expected and observed results, including the band you tested

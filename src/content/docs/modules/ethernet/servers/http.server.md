@@ -7,7 +7,9 @@ sidebar:
 
 A simple HTTP server, used to serve files and scripts across the network.
 
-The document root defaults to the current directory. Keep private files outside it. HTTP sends data in clear text. See [HTTPS file serving](/modules/ethernet/servers/httpsserver/) and the [server directory](/modules/ethernet/servers/introduction/).
+By default, the server shares the current directory. Keep private files outside it.
+
+HTTP sends data in clear text. See [HTTPS file serving](/modules/ethernet/servers/httpsserver/) and the [server directory](/modules/ethernet/servers/introduction/).
 
 ## Commands
 

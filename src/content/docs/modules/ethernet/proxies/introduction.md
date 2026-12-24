@@ -6,7 +6,9 @@ sidebar:
   order: 1
 ---
 
-Bettercap has seven proxy modules. They differ in what they understand about the data, where processing happens and which extensions they accept. A [server](/modules/ethernet/servers/introduction/) is an endpoint, while a proxy sits between endpoints.
+Bettercap has seven proxy modules. Compare them by protocol, platform and support for extensions.
+
+A [server](/modules/ethernet/servers/introduction/) is an endpoint. A proxy sits between endpoints.
 
 | Module | Scope | Extension or constraint |
 | --- | --- | --- |
@@ -20,6 +22,8 @@ Bettercap has seven proxy modules. They differ in what they understand about the
 
 ## Choosing an extension
 
-The [JavaScript guide](/usage/scripting/) describes Bettercap's embedded runtime. Each proxy defines its own callbacks. The packet module uses [compiled Go plugins](https://github.com/bettercap/packet.proxy-plugins) and requires Linux.
+The [JavaScript guide](/usage/scripting/) describes Bettercap's built-in runtime. Each proxy defines its own callbacks.
+
+The packet module uses [compiled Go plugins](https://github.com/bettercap/packet.proxy-plugins) and requires Linux.
 
 For observation without a proxy, see [packet capture](/modules/ethernet/netsniff/) and the [network analysis overview](/modules/ethernet/).

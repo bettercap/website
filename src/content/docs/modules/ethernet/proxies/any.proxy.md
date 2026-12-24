@@ -7,7 +7,9 @@ sidebar:
 
 A simple firewall redirection to any custom proxy.
 
-This module delegates protocol handling to an external listener. That listener determines logging, authentication and supported formats. Compare the [built-in proxy modules](/modules/ethernet/proxies/introduction/).
+An external proxy handles the data. Its settings control which formats it accepts, how users sign in and what it logs.
+
+Compare the [built-in proxy modules](/modules/ethernet/proxies/introduction/) to see which protocols Bettercap handles directly.
 
 ## Commands
 

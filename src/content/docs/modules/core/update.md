@@ -5,10 +5,18 @@ sidebar:
   label: update
 ---
 
-The Bettercap update check compares the running version with the latest stable version. It does not replace the installed binary. Review [upstream release notes](https://github.com/bettercap/bettercap/releases) and use the [installation method](/project/installation/) that manages your build.
+The **update check** compares your running copy of Bettercap with the latest stable release. It leaves the installed files unchanged.
+
+## Before you upgrade
+
+1. Note the version and platform shown by your local build.
+2. Check the [release notes](https://github.com/bettercap/bettercap/releases) for changes that affect your setup.
+3. Use your original [installation method](/project/installation/) to upgrade.
+
+A package manager may offer an older build than the one listed on GitHub. Check the version again after upgrading.
 
 ## Commands
 
 ### `update.check on`
 
-Check latest available stable version and compare it with the one being used.
+Compare the running build with the latest stable release.

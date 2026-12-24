@@ -8,15 +8,18 @@ sidebar:
 
 This module exposes the bettercap session to AI agents over the [Model Context Protocol](https://modelcontextprotocol.org) (MCP).
 
-It does not wrap individual modules. Instead it exposes the session command dispatcher itself, so every command of every module is reachable by an agent, including commands added by future modules.
+The server exposes the session command dispatcher. New modules can expand what a connected client can do.
 
 :::caution
-Anything that can talk to the MCP endpoint can run **any** bettercap command with the privileges of the process, which are typically root.
+A connected MCP client can run **any** Bettercap command. It inherits the process privileges, which often include root access.
+
 The HTTP transport binds to `127.0.0.1` and has **no authentication** unless `mcp.token` is set.
 
 :::
 
-Compare the [REST API](/modules/core/apirest/) and [web interface](/usage/web_ui/) if a client only needs visibility into a session. The [interface guide](/project/introduction/#choose-an-interface) summarizes the scope of each integration.
+For session data, compare the [REST API](/modules/core/apirest/) and [web interface](/usage/web_ui/).
+
+The [interface guide](/project/introduction/#choose-an-interface) explains how access differs between clients.
 
 ## Commands
 

@@ -7,7 +7,9 @@ sidebar:
 
 This module performs [IPv6 neighbor spoofing](https://packetlife.net/blog/2009/feb/2/ipv6-neighbor-spoofing/) by sending crafted neighbor and router advertisement packets.
 
-[Neighbor Discovery](https://www.rfc-editor.org/rfc/rfc4861.html) handles IPv6 neighbor and router discovery. Check unexpected router advertisements against the list of authorized routers. Compare [NDP and DHCPv6 controls](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
+[Neighbor Discovery](https://www.rfc-editor.org/rfc/rfc4861.html) handles IPv6 neighbor and router discovery. Check unexpected router advertisements against the list of authorized routers.
+
+Compare [NDP and DHCPv6 controls](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
 
 ## Commands
 

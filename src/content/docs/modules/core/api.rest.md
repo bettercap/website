@@ -5,14 +5,26 @@ sidebar:
   label: api.rest
 ---
 
-The Bettercap REST API exposes the current session to local applications, including the [web UI](/usage/web_ui/). It returns JSON and supports [session events](/modules/core/eventsstream/) over HTTP or WebSocket. See the [interface comparison](/project/introduction/#choose-an-interface) for other integration options.
+The Bettercap REST API gives local apps access to the current session. The [web UI](/usage/web_ui/) uses this API.
+
+The API returns JSON and supports [session events](/modules/core/eventsstream/) over HTTP or WebSocket. See the [interface comparison](/project/introduction/#choose-an-interface) for other options.
 
 ## Authentication and transport
 
-In [v2.43.0](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest.go), the API defaults to loopback HTTP with **Basic authentication**. The initial username is `user` and the password is `pass`. The [authentication check](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest_controller.go) requires both settings to be nonempty for authentication to remain enabled.
+The [documented release](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest.go) defaults to loopback HTTP with **Basic authentication**.
+
+| API defaults | Value |
+| --- | --- |
+| Release | `v2.43.0` |
+| API username | `user` |
+| API password | `pass` |
+
+The [authentication check](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/api_rest/api_rest_controller.go) requires both settings to be nonempty. Keep both set and replace the default credentials.
 
 :::caution
-Keep the API local, change the default credentials and protect the configuration. Basic authentication alone does not encrypt traffic. TLS requires both the certificate and key settings.
+Keep the API local and protect the configuration. Basic authentication alone does not encrypt traffic.
+
+TLS requires both the certificate and key settings.
 :::
 
 ## Commands
@@ -636,7 +648,7 @@ Get a JSON of the main interface (wifi/lan) of the current session, example resp
 
 ### `GET /api/session/modules`
 
-Get a JSON of the available modules (name, description, parameters, handlers, ...) of the current session, example response:
+The JSON response lists the modules in this session. Each entry describes a module, its parameters and its handlers.
 
 <details>
 <summary>Expand for the example JSON (short extract)</summary>

@@ -7,9 +7,13 @@ sidebar:
 
 A module to build a graph of WiFi and LAN nodes.
 
-A node represents an observed device. An edge represents a recorded relationship. For example, a graph of a test network could connect **Laptop A** to **Lab access point**. The graph reflects what the session observed and may omit devices that were offline.
+A node stands for a device. An edge records a link between two nodes.
 
-Use DOT for diagrams and JSON for further analysis. Review identifiers and privacy settings before sharing an export. See [network inventory](/modules/ethernet/) and [session events](/modules/core/eventsstream/) for the observations behind a diagram.
+For example, a graph might link **Laptop A** to **Lab access point**. Devices that were offline during the session may be missing.
+
+Use DOT for diagrams and JSON for further analysis. Review identifiers and privacy settings before sharing an export.
+
+See [network inventory](/modules/ethernet/) and [session events](/modules/core/eventsstream/) for the observations behind a diagram.
 
 ## Commands
 

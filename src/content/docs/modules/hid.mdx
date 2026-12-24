@@ -6,7 +6,8 @@ sidebar:
   order: 4
 ---
 
-This module is a port of [Bastille's mousejack attack](https://www.mousejack.com/).
+This module builds on [Bastille’s MouseJack research](https://www.mousejack.com/).
+
 It performs **scanning** and **frames injection** for HID devices on the **2.4 GHz spectrum**.
 Uses Nordic Semiconductor nRF24LU1+ based USB dongles with [RFStorm firmware](https://github.com/BastilleResearch/nrf-research-firmware).
 
@@ -48,7 +49,9 @@ The attack is known to support detection and [DuckyScript](https://github.com/ha
 - Dell KM636 Wireless Mouse and Keyboard
 - AmazonBasics MG-0975 Wireless Mouse
 
-The scope is limited to compatible wireless receivers. A peripheral using the 2.4 GHz band may use [Bluetooth Low Energy](/modules/ble/) or a proprietary protocol. Check the manufacturer's receiver model and firmware advisories before drawing conclusions about exposure.
+Only some wireless receivers are in scope. Devices on the same band can use [Bluetooth Low Energy](/modules/ble/) or a proprietary protocol.
+
+Check the receiver model and the manufacturer's firmware notices before drawing conclusions about exposure.
 
 ## Commands
 
@@ -78,7 +81,13 @@ Use `clear` to stop collecting.
 Parse the **DuckyScript** `FILENAME` and inject it as HID frames.
 Spoofs the device at `ADDRESS` using the `LAYOUT` keyboard mapping.
 
-**Available layouts**: `BE BR CA CH DE DK ES FI FR GB HR IT NO PT RU SI SV TR US`
+**Available layouts**
+
+| Group | Layout codes |
+| --- | --- |
+| A–F | `BE`, `BR`, `CA`, `CH`, `DE`, `DK`, `ES`, `FI`, `FR` |
+| G–R | `GB`, `HR`, `IT`, `NO`, `PT`, `RU` |
+| S–Z | `SI`, `SV`, `TR`, `US` |
 
 :::note
 The `hid.inject` command does not require the HID device to be visible via `hid.show`.

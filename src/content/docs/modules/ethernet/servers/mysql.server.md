@@ -1,5 +1,5 @@
 ---
-title: MySQL test server and client safety (mysql.server)
+title: MySQL client safety (mysql.server)
 description: Review the purpose of the Bettercap MySQL lab module and the client-side safeguards relevant to LOCAL INFILE handling.
 sidebar:
   label: mysql.server (rogue)
@@ -7,7 +7,9 @@ sidebar:
 
 This module simulates an untrusted MySQL server to assess how a client handles local file requests. Exposure depends on client settings and file system permissions.
 
-Use only isolated test clients and synthetic data. Review the [MySQL guidance on LOCAL INFILE](https://dev.mysql.com/doc/refman/8.4/en/load-data-local-security.html) for client restrictions, server identity verification and file access controls. See the [server comparison](/modules/ethernet/servers/introduction/) for other service types.
+Use only isolated test clients and sample data. Review [MySQL’s guidance on local files](https://dev.mysql.com/doc/refman/8.4/en/load-data-local-security.html) for client restrictions and server identity checks.
+
+See the [server comparison](/modules/ethernet/servers/introduction/) for other service types.
 
 ## Commands
 

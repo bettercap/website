@@ -6,7 +6,9 @@ sidebar:
   order: 3
 ---
 
-Bettercap analyzes 802.11 traffic using a system interface or a supported USB radio. Start with the [adapter compatibility guide](/project/wifi-compatibility/) to compare Linux, macOS and Windows. The [platform table](#interfaces-and-platform-support) lists requirements for each feature.
+Bettercap analyzes Wi-Fi traffic through a system interface or a supported USB radio.
+
+Compare Linux, macOS and Windows in the [adapter guide](/project/wifi-compatibility/). The [platform table](#interfaces-and-platform-support) lists each feature’s requirements.
 
 :::note[Release coverage]
 The WPS and raw frame sections include development changes made after [v2.43.0](https://github.com/bettercap/bettercap/releases/tag/v2.43.0). Check the [installed release](/modules/core/update/) before relying on these sections.

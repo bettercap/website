@@ -18,4 +18,8 @@ First, install the [latest version of bettercap](https://github.com/bettercap/be
 sudo bettercap -eval "ui on"
 ```
 
-Open the local interface at `http://127.0.0.1:8080/` with the default listener settings. The [UI settings](/modules/core/ui/) determine the web address. The [REST API](/modules/core/apirest/#authentication-and-transport) handles authentication and session data. For other installation methods, see the [installation guide](/project/installation/).
+By default, the interface opens at `http://127.0.0.1:8080/`.
+
+- [UI settings](/modules/core/ui/) control the web address and port.
+- The [REST API](/modules/core/apirest/#authentication-and-transport) handles sign-in and session data.
+- The [installation guide](/project/installation/) covers other ways to install Bettercap.

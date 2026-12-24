@@ -1,5 +1,6 @@
 ---
 import { release } from "../release";
+import { project } from "../project";
 import Head from "@astrojs/starlight/components/Head.astro";
 import { breadcrumbs, directories } from "../navigation";
 
@@ -13,10 +14,20 @@ const repository = "https://github.com/bettercap/bettercap";
 const image = new URL("social.png", root).href;
 const site = { "@id": root + "#website" };
 const app = { "@id": root + "#software" };
+const publisher = {
+  "@type": "Organization",
+  "@id": root + "#organization",
+  name: project.name,
+  url: root,
+  sameAs: [project.profile],
+  logo: new URL("logo.png", root).href,
+};
 const page = {
   "@type": home ? "WebPage" : directories.has(path) ? "CollectionPage" : ["WebPage", "TechArticle"],
   "@id": url + "#page",
   url, name: title, headline: title, description, image,
+  author: publisher,
+  publisher: { "@id": publisher["@id"] },
   dateModified: lastUpdated?.toISOString(),
   isPartOf: site,
   about: app,

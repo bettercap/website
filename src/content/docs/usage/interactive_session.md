@@ -6,8 +6,8 @@ sidebar:
   order: 2
 ---
 
-Once the tool starts with `sudo bettercap`, you'll see an **interactive session** (Metasploit-style).
-Here you can run commands, enable or disable modules, and get or set parameters.
+Starting Bettercap with `sudo bettercap` opens an **interactive session**. Use it to run commands, manage modules and change settings.
+
 See [command line arguments](#command-line-arguments) for all options.
 
 For repeated tasks, see [caplet management](/modules/core/caplets/) and the [ticker](/modules/core/ticker/). The [event stream](/modules/core/eventsstream/) reports session changes, and the [API](/modules/core/apirest/) exposes session data to applications.
@@ -31,9 +31,7 @@ Functionalities are organized into:
 
 ## Caplets
 
-You can also **script** your interactive session using **caplets**.
-Caplets are script files with a `.cap` extension.
-Think of them like Metasploit's `.rc` files. Each line is a command that executes at runtime.
+A **caplet** is a text file with a `.cap` extension. Bettercap runs its commands one line at a time.
 
 For instance, a simple caplet that sets the `ticker.commands` parameter and enables the [net.probe](/modules/ethernet/netprobe/) and [ticker](/modules/core/ticker/) modules would be:
 
@@ -108,9 +106,7 @@ Load a [session script](/usage/scripting/).
 
 ### `-iface INTERFACE`
 
-Network interface to bind to.
-If empty, the default interface is auto-selected.
-Accepts interface name, IP, or MAC address.
+Select a network interface by name, IP or MAC address. Leave this blank to use the default interface.
 
 ### `-gateway-override ADDRESS`
 
@@ -127,9 +123,7 @@ Disable terminal colors and effects.
 
 ### `-env-file FILENAME`
 
-Preload parameter values from this file if found.
-Set to empty to disable environment persistence.
-Default: `~/bettercap.env`.
+Load saved settings from a file, normally `~/bettercap.env`. An empty value turns off environment persistence.
 
 ### `-silent`
 
@@ -155,7 +149,7 @@ Print version and build information, then exit (**must be used [to report bugs](
 
 ### `help`
 
-Will list all available commands and print the name of each module and its status (_running_ or _not running_).
+List all commands and show which modules are running.
 
 ### `help MODULE_NAME`
 
@@ -203,9 +197,7 @@ Execute a shell command and print its output into the session.
 Assign an alias to a given endpoint given its MAC address (will be persistent on `~/bettercap.aliases`).
 
 :::tip
-Aliases are persisted on disk and shared across modules and sessions.
-An alias set on one network will appear in WiFi modules when resolving wireless stations.
-You'll see who's connecting to what.
+Bettercap saves aliases on disk and shares them across modules and sessions. The Wi-Fi module can display a name you assigned on another network.
 
 :::
 
@@ -262,9 +254,9 @@ There are also other operators you can use in order to access specific informati
 
 You can also access any session variable using the `{env.NAME-OF-THE-VAR}` operator.
 
-For example, the default prompt uses `{env.iface.ipv4}`.
-This is replaced by the `iface.ipv4` session variable contents.
-Check it with `get iface.ipv4`.
+The default prompt replaces `{env.iface.ipv4}` with the current interface address.
+
+To check the value, use `get iface.ipv4`.
 
 ## Examples
 

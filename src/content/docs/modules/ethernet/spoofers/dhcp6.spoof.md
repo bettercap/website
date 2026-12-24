@@ -5,8 +5,7 @@ sidebar:
   label: dhcp6.spoof
 ---
 
-This module attacks **Windows hosts** via DHCPv6.
-It replies to DHCPv6 messages with a link-local IPv6 address.
+This module models an unexpected DHCPv6 reply on a Windows network.
 An affected client can adopt an unexpected DNS server ([details](https://blog.fox-it.com/2018/01/11/mitm6-compromising-ipv4-networks-via-ipv6/)).
 
 :::note
@@ -14,7 +13,9 @@ This module must be used together with [dns.spoof](/modules/ethernet/spoofers/dn
 
 :::
 
-A dual-stack device can receive DNS configuration over IPv6 while retaining a working IPv4 connection. Check resolver changes and server identity against the approved configuration. See [DHCPv6 and router controls](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
+A dual-stack device can receive DNS configuration over IPv6 while retaining a working IPv4 connection. Check resolver changes and server identity against the approved configuration.
+
+See [DHCPv6 and router controls](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
 
 ## Commands
 

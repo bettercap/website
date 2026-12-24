@@ -7,7 +7,9 @@ sidebar:
 
 A simple HTTPS server, used to serve files and scripts across the network.
 
-The certificate identifies the server to clients. Protect the private key and keep it outside the served directory. A file server hosts local content, while the [HTTPS proxy](/modules/ethernet/proxies/httpsproxy/) handles connections between endpoints.
+The certificate identifies the server to clients. Protect the private key and keep it outside the served directory.
+
+A file server hosts local content, while the [HTTPS proxy](/modules/ethernet/proxies/httpsproxy/) handles connections between endpoints.
 
 ## Commands
 

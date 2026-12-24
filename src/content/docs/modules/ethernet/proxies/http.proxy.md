@@ -1,5 +1,5 @@
 ---
-title: HTTP proxy and JavaScript extensions (http.proxy)
+title: HTTP proxy and JavaScript (http.proxy)
 description: Read about the Bettercap HTTP proxy, request and response hooks, and how HTTP handling differs from HTTPS and raw TCP.
 sidebar:
   label: http.proxy
@@ -38,8 +38,7 @@ Stop the **HTTP proxy** server.
 
 ## Modules
 
-The `http.proxy` and `https.proxy` modules can be scripted using **JavaScript files**.
-These files must declare at least one of the following functions:
+HTTP and HTTPS proxies support **JavaScript** extensions. Each file must declare at least one of the functions below.
 
 ```js
 // called when the script is loaded

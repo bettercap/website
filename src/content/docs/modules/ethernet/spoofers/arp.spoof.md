@@ -8,7 +8,9 @@ sidebar:
 This module spoofs selected hosts on the network using **crafted ARP packets**.
 Changes in local address resolution can indicate a [man-in-the-middle attack](/modules/ethernet/spoofers/introduction/#what-is-a-mitm-attack).
 
-[ARP](https://www.rfc-editor.org/rfc/rfc826.html) maps IPv4 addresses to local link addresses. Investigate unexpected changes in the gateway mapping against switch records and planned failovers. See [ARP inspection and other defenses](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
+[ARP](https://www.rfc-editor.org/rfc/rfc826.html) maps IPv4 addresses to local link addresses. Investigate unexpected changes in the gateway mapping against switch records and planned failovers.
+
+See [ARP inspection and other defenses](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
 
 ## Commands
 

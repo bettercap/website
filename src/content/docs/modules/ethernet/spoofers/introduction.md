@@ -6,15 +6,21 @@ sidebar:
   order: 1
 ---
 
-Bettercap documents four forms of network spoofing for authorized security assessments. They affect different parts of a host's network configuration. Understanding the difference helps defenders narrow down an unexpected change.
+Bettercap covers four forms of network spoofing in authorized security tests. Each affects a different part of a host’s network settings.
 
 ## What is a MITM attack?
 
-A man-in-the-middle (MITM), also called an on-path attacker, is an intermediary between communicating systems. The ability to observe packets does not imply access to encrypted content. Proper endpoint authentication and certificate validation help protect application data.
+A man-in-the-middle (MITM) sits between two systems that exchange data. Another name for this role is an on-path attacker.
+
+Seeing a packet does not mean someone can read its encrypted contents. Verifying the identity of each endpoint helps protect the data.
 
 ### How it works
 
-Address resolution identifies local neighbors. Router discovery determines a route. Name resolution maps a service name to an address. Incorrect information at any one of these layers can affect connectivity.
+Three services help a host reach its destination. A change to any of them can affect the connection.
+
+- Address resolution identifies local neighbors.
+- Router discovery helps a host choose a route.
+- Name resolution maps a service name to an address.
 
 ### Network MITM example
 

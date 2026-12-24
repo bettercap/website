@@ -9,7 +9,9 @@ A TCP transparent proxy that can be scripted using JavaScript modules. If used t
 
 The optional `tcp.tunnel` parameter can be used to redirect the traffic from `tcp.address` to `tcp.tunnel.address`.
 
-TCP represents a stream of bytes. Message boundaries depend on the application protocol. See [HTTP message handling](/modules/ethernet/proxies/httpproxy/) and [JavaScript extensions](/usage/scripting/).
+TCP represents a stream of bytes. Message boundaries depend on the application protocol.
+
+See [HTTP message handling](/modules/ethernet/proxies/httpproxy/) and [JavaScript extensions](/usage/scripting/).
 
 ## Commands
 
@@ -35,7 +37,7 @@ Stop the TCP proxy.
 
 ## Modules
 
-The `tcp.proxy` module can be scripted using javascript files that must declare at least one of the following functions:
+Each JavaScript extension must declare at least one of the functions below.
 
 ```js
 // called when the script is loaded

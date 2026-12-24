@@ -1,5 +1,5 @@
 ---
-title: Passive host discovery and ARP monitoring (net.recon)
+title: Passive ARP monitoring (net.recon)
 description: Learn how Bettercap builds its LAN host list from the system ARP table, what the entries mean and why a device may be missing.
 sidebar:
   label: net.recon
@@ -8,7 +8,9 @@ sidebar:
 
 This module periodically reads the system **ARP table** to detect new hosts on the network.
 
-The table contains IPv4 neighbors known to the operating system. Entries may expire or remain after a device disconnects. Compare [active discovery](/modules/ethernet/netprobe/) and the [network graph](/modules/core/graph/) when interpreting a host list.
+The table contains IPv4 neighbors known to the operating system. Entries may expire or remain after a device disconnects.
+
+Compare [active discovery](/modules/ethernet/netprobe/) and the [network graph](/modules/core/graph/) when interpreting a host list.
 
 ## Commands
 

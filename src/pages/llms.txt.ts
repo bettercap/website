@@ -22,5 +22,12 @@ export const GET: APIRoute = async ({ site }) => {
   for (const [section, links] of groups) {
     lines.push("", "## " + section[0].toUpperCase() + section.slice(1), "", ...links);
   }
+  lines.push(
+    "", "## Contact", "",
+    "- [Documentation corrections](https://github.com/bettercap/website/issues)",
+    "- [Project](https://github.com/bettercap)",
+    "- [Community](https://discord.gg/btZpkp45gQ)",
+    "- [Software author](https://www.evilsocket.net/)",
+  );
   return new Response(lines.join("\n") + "\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 };

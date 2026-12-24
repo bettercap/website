@@ -8,7 +8,9 @@ sidebar:
 
 import { YouTube } from "astro-embed";
 
-Bettercap supports Bluetooth Low Energy (BLE) discovery and Generic Attribute Profile (GATT) service inspection on **Linux, macOS and Windows**. The BLE module is unavailable on BSD. Proprietary [2.4 GHz HID peripherals](/modules/hid/) use a separate radio protocol.
+Bettercap finds Bluetooth Low Energy (BLE) devices on **Linux, macOS and Windows**. It can also list the services a device exposes through the Generic Attribute Profile (GATT).
+
+The BLE module is unavailable on BSD. Proprietary [wireless HID devices](/modules/hid/) use a separate radio protocol.
 
 ## Discovery and GATT services
 
@@ -22,7 +24,21 @@ An advertisement is evidence of a nearby device. It does not show that the devic
 
 ### Reading a service listing
 
-In a sample battery sensor, **Battery Service** groups related information. The **Battery Level** characteristic holds a value such as 76%. A service identifier describes the group, while the characteristic identifier describes the individual measurement. The [Bluetooth SIG assigned numbers](https://www.bluetooth.com/specifications/assigned-numbers/) identify standardized services and characteristics. Vendor-specific identifiers need documentation from the manufacturer.
+A battery sensor can group several readings under **Battery Service**. Its **Battery Level** characteristic might report a charge of 76%.
+
+| Field | Example | What it tells you |
+| --- | --- | --- |
+| Service | Battery Service | Which group the reading belongs to |
+| Characteristic | Battery Level | What the sensor measures |
+| Value | 76% | The reported charge at the time of the reading |
+
+The [Bluetooth SIG assigned numbers](https://www.bluetooth.com/specifications/assigned-numbers/) identify standard services and characteristics. For custom identifiers, check the device maker’s documentation.
+
+### Why a reading might be missing
+
+A scan may show the sensor even when you cannot read its battery level. The device may have moved out of range or stopped accepting connections.
+
+A blank value and a reading of zero have different meanings. Record whether the sensor returned a value before comparing two readings.
 
 See [platform installation](/project/installation/) and the [session event stream](/modules/core/eventsstream/) for related references.
 

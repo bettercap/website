@@ -6,7 +6,9 @@ sidebar:
   order: 5
 ---
 
-Bettercap analyzes Controller Area Network (CAN) data from a SocketCAN interface, a UDP transport or an existing candump log. A transport supplies frames. A decoder gives their contents meaning.
+Bettercap reads Controller Area Network (CAN) data from SocketCAN, UDP or a saved candump log.
+
+The transport supplies the frames. A decoder turns the bytes in each frame into named values.
 
 ## Input and decoding options
 
@@ -20,9 +22,23 @@ Bettercap analyzes Controller Area Network (CAN) data from a SocketCAN interface
 
 ## Reading a decoded signal
 
-Imagine a synthetic DBC signal named **CabinTemperature** with a scale of 0.5 °C per count and an offset of −40 °C. A raw value of 126 represents **23 °C** because 126 × 0.5 − 40 = 23. A different DBC can assign the very same bits to a different signal.
+Consider a synthetic DBC signal called **CabinTemperature**. Each count adds half a degree Celsius to a starting value of −40 °C.
 
-For a repeatable comparison, record the Bettercap version, the log source and the DBC revision alongside the result. Use recorded or simulated traffic for analysis and remove identifying information before [submitting an example](/project/contributing/).
+| Raw count | Calculation | Decoded value |
+| --- | --- | --- |
+| 124 | 124 × 0.5 − 40 | 22 °C |
+| 126 | 126 × 0.5 − 40 | 23 °C |
+| 128 | 128 × 0.5 − 40 | 24 °C |
+
+The middle reading means **23 °C** only under this definition. Another DBC file could assign the same bits to a different signal.
+
+### Comparing two recordings
+
+Record the Bettercap version, the log source and the DBC revision with each result. Check that the signal names and units match before comparing values.
+
+A missing signal does not mean the sensor reported zero. The log may lack the frame or the DBC may lack a definition.
+
+Use recorded or simulated traffic for analysis. Remove identifying details before [submitting an example](/project/contributing/).
 
 ## Commands
 

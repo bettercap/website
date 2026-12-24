@@ -7,7 +7,9 @@ sidebar:
 
 The Bettercap multicast DNS (mDNS) server advertises services on the local link.
 
-An announcement identifies a service type, a hostname and a port. TXT records can describe additional attributes. Avoid private information in these fields. See [Bonjour and DNS-SD discovery](/modules/ethernet/zerogod/) for the client perspective.
+An announcement identifies a service type, a hostname and a port. TXT records can describe other attributes.
+
+Keep private data out of these fields. See [Bonjour and DNS-SD discovery](/modules/ethernet/zerogod/) for the client perspective.
 
 ## Commands
 

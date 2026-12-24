@@ -13,7 +13,9 @@ To receive DNS queries from other hosts and spoof domain names, activate either:
 - [dhcp6.spoof](/modules/ethernet/spoofers/dhcp6spoof/)
 :::
 
-Split DNS, cached records and geographic routing can all produce different answers. Compare the expected records with the approved resolver. See [DNS validation](/modules/ethernet/spoofers/introduction/#available-spoofing-modules) and the separate [DNS proxy](/modules/ethernet/proxies/dnsproxy/).
+Split DNS, cached records and geographic routing can all produce different answers. Compare the expected records with the approved resolver.
+
+See [DNS validation](/modules/ethernet/spoofers/introduction/#available-spoofing-modules) and the separate [DNS proxy](/modules/ethernet/proxies/dnsproxy/).
 
 ## Commands
 

@@ -1,6 +1,7 @@
 ---
 import PageTitle from "@astrojs/starlight/components/PageTitle.astro";
 import { breadcrumbs } from "../navigation";
+import { project } from "../project";
 const { entry } = Astro.locals.starlightRoute;
 const trail = breadcrumbs(Astro.url.pathname, entry.data.sidebar?.label || entry.data.title);
 ---
@@ -14,9 +15,15 @@ const trail = breadcrumbs(Astro.url.pathname, entry.data.sidebar?.label || entry
   </nav>
 )}
 <PageTitle />
+{entry.id !== "404" && (
+  <div class="byline" data-pagefind-ignore>
+    By <a rel="author" href={project.profile}>{project.name}</a>
+  </div>
+)}
 <style>
+  .byline { margin-top: .5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
   nav { display: flex; flex-wrap: wrap; gap: .45rem; font-size: var(--sl-text-sm); }
   a { color: var(--sl-color-text-accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  a::after { content: "/"; margin-inline-start: .45rem; color: var(--sl-color-gray-3); }
+  nav a::after { content: "/"; margin-inline-start: .45rem; color: var(--sl-color-gray-3); }
 </style>

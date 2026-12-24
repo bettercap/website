@@ -5,7 +5,9 @@ sidebar:
   label: ticker
 ---
 
-The **ticker module** runs session commands at regular intervals. For changes reported by a module, see [session events](/modules/core/eventsstream/). For conditional logic, see [JavaScript scripts](/usage/scripting/).
+The **ticker module** runs session commands at regular intervals.
+
+See [session events](/modules/core/eventsstream/) for changes reported by a module. Use [JavaScript scripts](/usage/scripting/) for conditional logic.
 
 ## Commands
 

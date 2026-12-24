@@ -8,13 +8,15 @@ sidebar:
 
 A module to send [Wake On LAN](https://en.wikipedia.org/wiki/Wake-on-LAN) packets in broadcast or to a specific MAC.
 
-Wake-on-LAN requires compatible power settings, firmware and network hardware. Sending a wake request does not confirm startup. Check the [LAN inventory](/modules/ethernet/) or the device management console for current status.
+Wake-on-LAN requires compatible power settings, firmware and network hardware. Sending a wake request does not confirm startup.
+
+Check the [LAN inventory](/modules/ethernet/) or the device management console for current status.
 
 ## Commands
 
 ### `wol.eth MAC`
 
-Send a WOL as a raw ethernet packet of type 0x0847 (if no MAC is specified, `ff:ff:ff:ff:ff:ff` will be used).
+Send a Wake-on-LAN Ethernet frame of type `0x0847`. The default address is `ff:ff:ff:ff:ff:ff`.
 
 ### `wol.udp MAC`
 
