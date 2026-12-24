@@ -13,25 +13,27 @@ See [command line arguments](#command-line-arguments) for all options.
 For repeated tasks, see [caplet management](/modules/core/caplets/) and the [ticker](/modules/core/ticker/). The [event stream](/modules/core/eventsstream/) reports session changes, and the [API](/modules/core/apirest/) exposes session data to applications.
 
 :::tip
-Each command can either be executed singularly, or concatenated by the `;` operator, for instance, instead of typing:
+You can run commands on separate lines.
 
 ```
 clear
 net.show
 ```
 
-You can simply type: `clear; net.show`
+To run both on one line, separate them with a semicolon (`clear; net.show`).
 
 :::
 
-Functionalities are organized into:
+The session has two kinds of commands.
 
 - **[Core commands](#core-commands)**: Basic operations like setting parameters, getting values, and clearing the screen
-- **Session modules**: Feature-specific sub commands that use session parameters for configuration
+- **Session modules**: Commands for specific features that use session settings
 
 ## Caplets
 
-A **caplet** is a text file with a `.cap` extension. Bettercap runs its commands one line at a time.
+A **caplet** is a plain text file of commands that Bettercap runs line by line.
+
+Caplet filenames end in `.cap`.
 
 For instance, a simple caplet that sets the `ticker.commands` parameter and enables the [net.probe](/modules/ethernet/netprobe/) and [ticker](/modules/core/ticker/) modules would be:
 
@@ -98,7 +100,7 @@ Specify an alternative base path for caplets.
 
 ### `-eval COMMANDS`
 
-Run one or more commands separated by `;` in the interactive session, used to set variables via command line.
+Run commands in the interactive session to set variables from the command line. Separate multiple commands with a semicolon.
 
 ### `-script FILENAME`
 

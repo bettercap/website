@@ -20,7 +20,7 @@ Each event has a type and data from the module that reported it. For example, a 
 
 ## Events
 
-Each module can generate an event with a custom payload and a unique identifier / tag depending on its meaning:
+Use the event ID to look up what happened.
 
 | Event ID                               | Description                                                           |
 | -------------------------------------- | --------------------------------------------------------------------- |

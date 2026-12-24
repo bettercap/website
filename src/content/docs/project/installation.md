@@ -57,8 +57,7 @@ go install github.com/bettercap/bettercap/v2@latest
 ## Using Docker
 
 :::note
-Modules requiring direct hardware access won't work in Docker.
-Example: `wifi.recon` needs hardware access.
+Modules such as `wifi.recon` need direct access to hardware unavailable in the default Docker container.
 :::
 
 bettercap is containerized using [Alpine Linux](https://alpinelinux.org/).
