@@ -313,16 +313,17 @@ Show current wireless stations list (default sorting by RSSI).
 
 Show WPS information about a given station (use `all`, `*` or `ff:ff:ff:ff:ff:ff` to select all).
 
-### `wifi.wps BSSID [PIN|empty|capture]`
+### `wifi.wps BSSID [PIN|empty|capture|brute]`
 
 Run the built-in WPS attack (reaver/Pixie-Dust functionality, with no external tools) against a WPS-enabled access point previously discovered by `wifi.recon`. The target can be a BSSID or an ESSID.
 
 - `wifi.wps BSSID` associates as a WPS Registrar, captures M1-M3, runs the built-in Pixie-Dust solver to recover the WPS PIN offline and, if the PIN is found, completes WPS enrollment (M4-M8) to recover and log the SSID and WPA PSK.
 - `wifi.wps BSSID PIN` skips the offline solver and enrolls directly with the given 8-digit PIN (use `empty` for the empty PIN).
 - `wifi.wps BSSID capture` only captures M1-M3 and logs the Pixie-Dust parameters (`PKE`, `PKR`, `E-Nonce`, `R-Nonce`, `AuthKey`, `E-Hash1`, `E-Hash2`) as JSON.
+- `wifi.wps BSSID brute` (or `bruteforce`) runs the online exhaustive PIN search, reaver style: all 10,000 possible first halves are tested (using a fixed second half), then the 1,000 possible second-half prefixes for the accepted first half. This can take a long time and may trigger access point rate-limiting or lockout; the loop waits `wifi.wps.brute.lock_delay` when the access point reports its WPS setup locked, and `wifi.wps stop` aborts it.
 - `wifi.wps stop` (or `wifi.wps off`) stops a running attack.
 
-The recovered credentials are logged and emitted as a `wifi.wps.result` event with `bssid`, `essid`, `pin`, `psk`, `auth_type` and `encr_type`. The attack needs a radio that can inject and receive raw 802.11 frames; on Linux it creates an IBSS shadow or active monitor interface automatically so that the access point's replies are acknowledged at the PHY level. `wifi.recon`, `wifi.bruteforce`, `wifi.rogue` and `wifi.saenguine` must be off when it starts.
+The recovered credentials (including a PIN found by the online brute-force loop) are logged and emitted as a `wifi.wps.result` event with `bssid`, `essid`, `pin`, `psk`, `auth_type` and `encr_type`. Progress of the online loop is logged periodically and stored under the `wps.brute.*` module state keys (`phase`, `index`, `total`, `attempts`, `progress`, `rate`, `first_half`). The attack needs a radio that can inject and receive raw 802.11 frames; on Linux it creates an IBSS shadow or active monitor interface automatically so that the access point's replies are acknowledged at the PHY level. `wifi.recon`, `wifi.bruteforce`, `wifi.rogue` and `wifi.saenguine` must be off when it starts.
 
 ```bash
 wifi.recon on
@@ -331,7 +332,7 @@ wifi.recon off
 wifi.wps 80:45:dd:70:60:9d
 ```
 
-If Pixie-Dust does not recover the PIN, the captured parameters are logged so they can be inspected or processed offline. The PIN can also be supplied directly after the target.
+If Pixie-Dust does not recover the PIN, the captured parameters are logged so they can be inspected or processed offline. The PIN can also be supplied directly after the target, or searched online with `wifi.wps BSSID brute`.
 
 ### `wifi.deauth BSSID`
 
@@ -435,6 +436,10 @@ The [radio commands](#radio-commands). `wifi.radio.read [TIMEOUT] [HEX_FILTER]` 
 | ---------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `wifi.wps.mode`  | `auto`  | Pixie-Dust offline PIN recovery mode: `auto` tries the built-in weak PRNG modes in order, or force `rt` (Ralink/MediaTek/CL), `ecos`/`ecos-simple` (eCos LCG), `rtl` (RTL819x time seed), `simplest` or `knuth`.                                |
 | `wifi.wps.timeout` | `5`   | Timeout in seconds for each WPS authentication/EAP exchange step.                                                                                                                                                                              |
+| `wifi.wps.brute.delay` | `0` | Milliseconds to wait between online PIN brute-force candidates. Increase if the access point rate-limits or drops rapid attempts. |
+| `wifi.wps.brute.retries` | `2` | Retries for the current candidate when an exchange fails with a transport timeout instead of an explicit WSC NACK. |
+| `wifi.wps.brute.lock_delay` | `60` | Seconds to wait when the access point reports WPS setup locked before retrying the same candidate (`0` aborts on lockout). |
+| `wifi.wps.brute.progress` | `100` | Log online PIN brute-force progress every N candidates (`0` disables periodic progress logs). |
 
 ## Rogue access point
 
