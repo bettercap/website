@@ -37,6 +37,7 @@ What each feature needs:
 | `wifi.recon`, `wifi.show`                   | Kernel interface or USB radio        | Kernel interface `en0`, or USB radio                 | USB radio                      |
 | Frame injection (`wifi.deauth`, `wifi.ap`, `wifi.assoc`, `wifi.probe`, `wifi.fake_auth`, `wifi.channel_switch_announce`) | Kernel interface or USB radio | USB radio only: the Apple driver does not expose frame injection | USB radio only |
 | `wifi.bruteforce`                           | Yes                                  | Yes                                                  | Not supported                  |
+| `wifi.wps`                                  | Yes                                  | Not supported                                        | Not supported                  |
 | `wifi.rogue`                                | Yes                                  | Not supported                                        | Not supported                  |
 | `wifi.saenguine`                            | Yes                                  | Not supported                                        | Not supported                  |
 
@@ -312,6 +313,26 @@ Show current wireless stations list (default sorting by RSSI).
 
 Show WPS information about a given station (use `all`, `*` or `ff:ff:ff:ff:ff:ff` to select all).
 
+### `wifi.wps BSSID [PIN|empty|capture]`
+
+Run the built-in WPS attack (reaver/Pixie-Dust functionality, with no external tools) against a WPS-enabled access point previously discovered by `wifi.recon`. The target can be a BSSID or an ESSID.
+
+- `wifi.wps BSSID` associates as a WPS Registrar, captures M1-M3, runs the built-in Pixie-Dust solver to recover the WPS PIN offline and, if the PIN is found, completes WPS enrollment (M4-M8) to recover and log the SSID and WPA PSK.
+- `wifi.wps BSSID PIN` skips the offline solver and enrolls directly with the given 8-digit PIN (use `empty` for the empty PIN).
+- `wifi.wps BSSID capture` only captures M1-M3 and logs the Pixie-Dust parameters (`PKE`, `PKR`, `E-Nonce`, `R-Nonce`, `AuthKey`, `E-Hash1`, `E-Hash2`) as JSON.
+- `wifi.wps stop` (or `wifi.wps off`) stops a running attack.
+
+The recovered credentials are logged and emitted as a `wifi.wps.result` event with `bssid`, `essid`, `pin`, `psk`, `auth_type` and `encr_type`. The attack needs a radio that can inject and receive raw 802.11 frames; on Linux it creates an IBSS shadow or active monitor interface automatically so that the access point's replies are acknowledged at the PHY level. `wifi.recon`, `wifi.bruteforce`, `wifi.rogue` and `wifi.saenguine` must be off when it starts.
+
+```bash
+wifi.recon on
+# wait for the target access point to show up in wifi.show
+wifi.recon off
+wifi.wps 80:45:dd:70:60:9d
+```
+
+If Pixie-Dust does not recover the PIN, the captured parameters are logged so they can be inspected or processed offline. The PIN can also be supplied directly after the target.
+
 ### `wifi.deauth BSSID`
 
 Start a **802.11 deauth attack**.
@@ -407,6 +428,13 @@ The [radio commands](#radio-commands). `wifi.radio.read [TIMEOUT] [HEX_FILTER]` 
 | `wifi.bruteforce.timeout`       | `15`                    | Timeout in seconds for each association attempt.                                                                           |
 | `wifi.bruteforce.wide`          | `false`                 | Attempt a password for each access point before moving to the next one.                                                    |
 | `wifi.bruteforce.stop_at_first` | `true`                  | Stop bruteforcing after the first successful attempt.                                                                      |
+
+### WPS specific parameters
+
+| Parameter        | Default | Description                                                                                                                                                                                                                                     |
+| ---------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wifi.wps.mode`  | `auto`  | Pixie-Dust offline PIN recovery mode: `auto` tries the built-in weak PRNG modes in order, or force `rt` (Ralink/MediaTek/CL), `ecos`/`ecos-simple` (eCos LCG), `rtl` (RTL819x time seed), `simplest` or `knuth`.                                |
+| `wifi.wps.timeout` | `5`   | Timeout in seconds for each WPS authentication/EAP exchange step.                                                                                                                                                                              |
 
 ## Rogue access point
 
