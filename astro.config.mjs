@@ -31,6 +31,11 @@ export default defineConfig({
           href: "https://github.com/bettercap/bettercap",
         },
         {
+          icon: "x.com",
+          label: "X",
+          href: "https://x.com/bettercap",
+        },
+        {
           icon: "rss",
           label: "Blog",
           href: "https://www.evilsocket.net/tags/bettercap/",
@@ -66,6 +71,7 @@ export default defineConfig({
       components: {
         Head: "./src/components/Head.astro",
         PageTitle: "./src/components/PageTitle.astro",
+        Footer: "./src/components/Footer.astro",
       },
     }),
   ],

@@ -1,0 +1,28 @@
+---
+import DefaultFooter from "@astrojs/starlight/components/Footer.astro";
+---
+
+<DefaultFooter />
+<p class="site-credit">
+  bettercap is made with <span class="heart">♥</span> by <a href="https://x.com/evilsocket" rel="me">Simone Margaritelli</a>
+</p>
+
+<style>
+  .site-credit {
+    margin: 0 auto 1rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    text-align: center;
+  }
+  .site-credit a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+  }
+  .site-credit a:hover {
+    color: var(--sl-color-text-accent);
+    text-decoration: underline;
+  }
+  .heart {
+    color: var(--sl-color-red);
+  }
+</style>
