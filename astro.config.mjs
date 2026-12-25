@@ -35,11 +35,6 @@ export default defineConfig({
           label: "X",
           href: "https://x.com/bettercap",
         },
-        {
-          icon: "rss",
-          label: "Blog",
-          href: "https://www.evilsocket.net/tags/bettercap/",
-        },
       ],
       sidebar: [
         {
