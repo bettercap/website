@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: wifi
+  card: "Pick a monitor-mode adapter and verify channels and frame injection."
   kind: procedure
   modules: [wifi, wifi.radio]
   difficulty: beginner
@@ -17,36 +18,96 @@ howto:
   reference: Bettercap 2.43.0
   order: 90
   steps:
-    - name: Step 1 — Start a session and identify the platform limits
+    - name: Step 1 - Start a session and identify the platform limits
       text: Launch Bettercap on the normal network interface and decide whether the workflow needs a kernel wireless interface or a supported USB radio.
-    - name: Step 2 — List connected USB radios
+    - name: Step 2 - List connected USB radios
       text: Run wifi.radio.show to list supported USB adapters with their selector, USB ID, driver and bus address.
-    - name: Step 3 — Select the radio and start recon
+    - name: Step 3 - Select the radio and start recon
       text: Set wifi.interface to wlan0, usb0 or a usb:VID:PID selector, start wifi.recon and confirm access points appear in wifi.show.
-    - name: Step 4 — Read the radio capabilities
+    - name: Step 4 - Read the radio capabilities
       text: Use wifi.radio.info to check the tuned channel, supported channels and whether raw_tx is true for frame injection.
-    - name: Step 5 — Tune channel and transmit power
+    - name: Step 5 - Tune channel and transmit power
       text: Use wifi.radio.channel and wifi.radio.txpower on USB radios to pin a channel or set a power level, then restore defaults when done.
-    - name: Step 6 — Fix a radio that does not appear
+    - name: Step 6 - Fix a radio that does not appear
       text: Recheck power, detach kernel drivers on Linux, or verify firmware availability when wifi.radio.show does not list the adapter.
 ---
 
-Bettercap uses a wireless adapter in two ways: a kernel-managed interface such as `wlan0` on Linux or `en0` on macOS through libpcap, or a supported USB radio that Bettercap drives directly without the operating system wireless stack. Kernel interfaces often cover discovery and passive capture, while frame injection and Linux-only features such as `wifi.rogue` and `wifi.saenguine` have stricter requirements. Picking the right kind of radio first decides which commands work.
+Bettercap can drive a wireless adapter in two ways. It can use a normal kernel interface such as `wlan0` or `en0` through libpcap.
 
-Platform limits matter. On Linux a monitor-mode kernel interface can inject if the driver supports it. On macOS the built-in interface discovers networks and captures handshakes when disconnected from Wi-Fi, but cannot inject; injection needs a USB radio. On Windows the Wi-Fi module requires a supported USB radio. `wifi.bruteforce` works on Linux and macOS, not Windows; `wifi.rogue` and `wifi.saenguine` are Linux-only. The [compatibility guide](/project/wifi-compatibility/) lists chipsets, bands and firmware.
+It can also drive a supported USB radio directly, without the system wireless stack. The first choice decides which commands can work.
 
-These steps identify your radio, verify what it supports and cover why a USB adapter may not appear. Replace interface names and selectors with values from your system.
+Kernel interfaces often cover network scanning and passive capture. Frame injection and Linux-only features need much stricter support.
 
-## Step 1 — Start a session and identify the platform limits
+On Linux, a monitor-mode kernel interface can inject when the driver allows it. On macOS, the built-in interface discovers networks and captures handshakes.
 
-Launch Bettercap on the normal network interface; `-iface` controls the LAN modules, while the wireless radio is selected separately with `wifi.interface`. Before buying or choosing an adapter, match the feature you need to the platform table below.
+It can do this only when it is not connected to Wi-Fi.
+
+That macOS interface cannot inject frames; injection needs a USB radio. On Windows, the Wi-Fi module requires a supported USB radio.
+
+`wifi.bruteforce` works on Linux and macOS but not Windows. `wifi.rogue` and `wifi.saenguine` run only on Linux.
+
+The [compatibility guide](/project/wifi-compatibility/) lists chipsets, bands and firmware. Check it before you buy an adapter.
+
+These steps help you identify your radio and see what it supports. They also explain why a USB radio may not appear.
+
+Replace interface names and selectors with values from your system.
+
+## Pick the radio for the job
+
+Passive work has the lightest needs. A card with monitor mode can list access points and log frames.
+
+Most built-in Wi-Fi chips work here on Linux and macOS.
+
+Injection is a key feature. It lets Bettercap send deauth, probe and auth frames.
+
+Check `raw_tx` in `wifi.radio.info` before you rely on it.
+
+A USB radio is often the simplest choice for lab work. Bettercap controls the radio directly and skips most kernel driver limits.
+
+The right chipset also reports band and channel details.
+
+Power matters on small hosts. USB cards can reset when send bursts draw too much current.
+
+Use a hub with its own power or a short cable to keep the link stable.
+
+Firmware can also block a card. Some chipsets ship firmware in the driver, while others load files from disk.
+
+If firmware is missing, the radio will not appear in `wifi.radio.show`.
+
+## Compare features before you buy
+
+Start with the bands you need. A 2.4 GHz-only card cannot see 5 GHz access points.
+
+Dual-band cards cost more but cover more channels and targets.
+
+Check the feature list for your main task. Injection support matters for deauth and rogue access points.
+
+Monitor mode alone is enough to scan and save frames.
+
+Driver support changes over time. A chipset listed as supported may need a newer kernel or certain firmware.
+
+Read the [supported adapter list](/project/wifi-compatibility/) for your exact USB ID.
+
+Keep one known-good radio for quick tests. A second card can stay on a specific band or channel.
+
+This extra radio may be worth the cost for larger labs.
+
+Test each new card before a job. Run `wifi.radio.show`, start recon and read `wifi.radio.info`.
+
+If `raw_tx` is false, fix the driver or choose a USB radio.
+
+## Step 1 - Start a session and identify the platform limits
+
+Launch Bettercap on the normal network interface. The `-iface` option controls the LAN modules.
+
+The wireless radio is selected separately with `wifi.interface`. Before you buy or choose an adapter, match your needed feature to the table below.
 
 **Shell**
 ```bash
 sudo bettercap
 ```
 
-**Checkpoint:** a session is running, and you know whether you need passive recon, capture, injection or a Linux-only feature.
+**Checkpoint:** a session is running. You know whether you need bare recon, capture, injection or a Linux-only feature.
 
 | Capability | Linux | macOS | Windows |
 | --- | --- | --- | --- |
@@ -57,22 +118,30 @@ sudo bettercap
 | `wifi.rogue` | Yes | Not supported | Not supported |
 | `wifi.saenguine` | Yes | Not supported | Not supported |
 
-## Step 2 — List connected USB radios
+## Step 2 - List connected USB radios
 
-Connect the USB adapter and run `wifi.radio.show`. It lists supported USB adapters with their `wifi.interface` selector, USB ID, driver and bus address, and works before selecting an interface and while recon is off. The `usbN` indices change when adapters are plugged or unplugged.
+Connect the USB adapter and run `wifi.radio.show`. This lists supported adapters with their selector, USB ID, driver and bus address.
+
+It works before you select an interface and while recon is off. The `usbN` indices change when you plug or unplug adapters.
+
+The `usbN` indices change when adapters are plugged or unplugged.
 
 **Bettercap session**
 ```text
 wifi.radio.show
 ```
 
-Note the selector, such as `usb0`, or the USB ID such as `148f:3070`. Use `usbN` selectors when identical adapters are connected. If the adapter is absent, see step 6.
+Note the selector, such as `usb0`, or the USB ID such as `148f:3070`. Use `usbN` selectors when identical adapters are connected.
+
+If the adapter is absent, see step 6.
 
 **Checkpoint:** `wifi.radio.show` lists your adapter with its selector, USB ID and driver.
 
-## Step 3 — Select the radio and start recon
+## Step 3 - Select the radio and start recon
 
-Set `wifi.interface` to a kernel interface name, a `usbN` selector or a `usb:VID:PID` selector, then start reconnaissance and check `wifi.show`. Another process using the same wireless interface must be stopped first.
+Set `wifi.interface` to a kernel name, a `usbN` selector or a `usb:VID:PID` selector. Then start recon and check `wifi.show`.
+
+Stop any other process that uses the same wireless interface first.
 
 **Bettercap session**
 ```text
@@ -81,24 +150,28 @@ wifi.recon on
 wifi.show
 ```
 
-Replace `usb0` with your selector, use `set wifi.interface wlan0` for a kernel interface, or `set wifi.interface usb:148f:3070` to select by USB ID.
+Replace `usb0` with your selector. Use `set wifi.interface wlan0` for a kernel interface, or select by USB ID with `usb:148f:3070`.
 
 **Checkpoint:** `wifi.show` lists access points with BSSID, channel, encryption and client counts without interface errors.
 
-## Step 4 — Read the radio capabilities
+## Step 4 - Read the radio capabilities
 
-`wifi.radio.info` prints the factory MAC address, tuned channel, supported channels and driver capabilities as JSON. On a kernel interface it works once `wifi.recon on` has opened the interface. The key field for injection procedures is `raw_tx`; if it is not true, commands such as `wifi.deauth` and `wifi.assoc` fail instead of sending frames.
+`wifi.radio.info` prints the factory MAC address and tuned channel as JSON. It also lists supported channels and driver capabilities.
+
+On a kernel interface, it works after `wifi.recon on` opens the interface.
+
+The key field for injection procedures is `raw_tx`. If it is not true, commands such as `wifi.deauth` and `wifi.assoc` fail before sending frames.
 
 **Bettercap session**
 ```text
 wifi.radio.info
 ```
 
-Check the channel list and band for 5 GHz targets, and confirm `raw_tx: true` before planning injection.
+Check the channel list and band for 5 GHz targets. Confirm `raw_tx: true` before you plan any injection.
 
-**Checkpoint:** `wifi.radio.info` returns JSON, lists the channels you need and reports `raw_tx: true` if you plan to inject.
+**Checkpoint:** `wifi.radio.info` returns JSON and lists the channels you need. It reports `raw_tx: true` if you plan to inject.
 
-## Step 5 — Tune channel and transmit power
+## Step 5 - Tune channel and transmit power
 
 On USB radios, `wifi.radio.channel` shows or sets the tuned channel and pins recon there. `wifi.radio.txpower` shows or sets the power mode in dBm or restores factory calibration with `auto`.
 
@@ -110,29 +183,39 @@ wifi.radio.txpower auto
 wifi.recon.channel clear
 ```
 
-Both commands are USB-radio-only; on a kernel interface use `wifi.recon.channel 6` to pin the channel. `wifi.recon.channel clear` restores hopping across supported channels.
+Both commands work only on USB radios. On a kernel interface, use `wifi.recon.channel 6` to pin the channel.
 
-**Checkpoint:** the radio reports the requested channel and power mode, and channel hopping is restored when needed.
+`wifi.recon.channel clear` restores hopping across supported channels.
 
-## Step 6 — Fix a radio that does not appear
+**Checkpoint:** the radio reports the requested channel and power mode. Channel hopping is restored when needed.
 
-Check power and driver ownership first. On Linux a kernel driver may own the device; unloading it or replugging lets Bettercap claim it, for example with `rt2800usb`. Ralink and Realtek firmware is embedded, while MediaTek and Atheros firmware must be installed or pointed to with `BETTERCAP_WIFI_FIRMWARE` or `BETTERCAP_WIFI_FIRMWARE_DIR`.
+## Step 6 - Fix a radio that does not appear
+
+Check power and driver ownership first. On Linux, a kernel driver may own the device.
+
+Unloading that driver or replugging lets Bettercap claim the device. For example, unload `rt2800usb` on Linux.
+
+Ralink and Realtek firmware is embedded in the driver. MediaTek and Atheros firmware must be installed or loaded from a file.
+
+Set `BETTERCAP_WIFI_FIRMWARE` or `BETTERCAP_WIFI_FIRMWARE_DIR` to point at the files.
 
 **Shell**
 ```bash
 sudo modprobe -r rt2800usb
 ```
 
-Replug the adapter, then check again:
+Replug the adapter and check again:
 
 **Bettercap session**
 ```text
 wifi.radio.show
 ```
 
-Use a powered USB hub if the adapter drops under transmit load. If the chipset is not in the [supported adapters table](/project/wifi-compatibility/#supported-adapters), keep the kernel interface on Linux or use another adapter.
+Use a powered USB hub if the adapter drops under transmit load. If the chipset is missing from the [supported adapters table](/project/wifi-compatibility/#supported-adapters), use another adapter.
 
-**Checkpoint:** the adapter appears in `wifi.radio.show` with a driver after unloading the driver and replugging.
+On Linux you can also keep using the kernel interface.
+
+**Checkpoint:** the adapter appears in `wifi.radio.show` with a driver. This confirms the driver unload and replug fixed it.
 
 ## Troubleshooting
 

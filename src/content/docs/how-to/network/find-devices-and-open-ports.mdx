@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: network
+  card: "Map LAN hosts, then validate open TCP ports with syn.scan."
   kind: procedure
   modules: [net.probe, net.recon, syn.scan]
   difficulty: beginner
@@ -17,29 +18,47 @@ howto:
   reference: Bettercap 2.43.0
   order: 10
   steps:
-    - name: Step 1 — Start passive host recognition
+    - name: Step 1 - Start passive host recognition
       text: Enable net.recon so Bettercap reads the system ARP table and adds known IPv4 neighbors to its host list without sending probe packets.
-    - name: Step 2 — Turn on active probing
+    - name: Step 2 - Turn on active probing
       text: Enable net.probe to send mDNS, NBNS, UPnP and WSD probes, with a throttle that spaces probe packets across the link.
-    - name: Step 3 — List hosts and inspect metadata
+    - name: Step 3 - List hosts and inspect metadata
       text: Run net.show to read the endpoint table, enable net.show.meta and inspect metadata such as vendor, hostname and services for one address.
-    - name: Step 4 — Scan one host for open TCP ports
+    - name: Step 4 - Scan one host for open TCP ports
       text: Run syn.scan against a chosen IP address and port range, then watch for syn.scan events as open ports are recorded.
-    - name: Step 5 — Track scan progress and results
+    - name: Step 5 - Track scan progress and results
       text: Use syn.scan.progress and the progress interval setting to follow the scan, then read the tcp-ports metadata with net.show.meta.
-    - name: Step 6 — Stop scans and clear stale records
+    - name: Step 6 - Stop scans and clear stale records
       text: Stop any running SYN scan, turn off probing and reconciliation, and run net.clear to empty the cached host list.
 ---
 
-Bettercap can inventory an IPv4 LAN segment in two layers: passive knowledge already present in the operating system's ARP table and active probes that ask local devices to identify themselves. Running both gives a broader host list, and `syn.scan` tests TCP ports on a specific address while storing the results in endpoint metadata.
+Bettercap can inventory an IPv4 LAN segment in two layers. The first layer is passive knowledge from the operating system ARP table.
 
-`net.recon` periodically polls the system ARP table for IPv4 neighbors. `net.probe` adds multicast and broadcast probes for mDNS, NetBIOS name service, UPnP and WSD, each of which can be toggled and throttled. `syn.scan` sends TCP SYN probes and records the ports that answer into the `tcp-ports` metadata field.
+The second layer is active probes that ask local devices to identify themselves.
 
-You need access to the LAN segment and elevated privileges on the interface. Coverage is bounded by what is visible: a host with no ARP entry and no answer to any probe stays missing, and an open port is an observation at one point in time that says nothing about the service version or application state. Cached records also persist after devices leave until the list is cleared.
+Running both gives a broader host list. `syn.scan` then tests TCP ports on a specific address.
 
-## Step 1 — Start passive host recognition
+It stores the results in endpoint metadata.
 
-`net.recon on` starts passive host discovery by periodically checking the system ARP table for IPv4 neighbors and adding them to the endpoint list. No probe packets are generated at this stage, so coverage is limited to addresses the operating system has already resolved.
+`net.recon` periodically polls the system ARP table for IPv4 neighbors. `net.probe` adds multicast and broadcast probes.
+
+These probes cover mDNS, NetBIOS name service, UPnP and WSD. Each probe type can be toggled and throttled.
+
+`syn.scan` sends TCP SYN probes. It records the ports that answer into the `tcp-ports` metadata field.
+
+You need access to the LAN segment and elevated privileges on the interface. Coverage is bounded by what is visible.
+
+A host with no ARP entry and no probe answer stays missing. An open port is an observation at one point in time.
+
+It says nothing about the service version or application state.
+
+Cached records also persist after devices leave. They stay until the list is cleared.
+
+## Step 1 - Start passive host recognition
+
+`net.recon on` starts passive host discovery. It polls the system ARP table for IPv4 neighbors and adds them to the endpoint list.
+
+No probe packets are generated at this stage. Coverage is limited to addresses the operating system has already resolved.
 
 **Shell**
 ```bash
@@ -54,9 +73,11 @@ events.show 20
 
 **Checkpoint:** `events.show` reports module startup and any `endpoint.new` entries for hosts already in the ARP table. If `net.show` stays empty, send traffic through the gateway or confirm the interface name.
 
-## Step 2 — Turn on active probing
+## Step 2 - Turn on active probing
 
-`net.probe on` adds active discovery by sending mDNS, NBNS, UPnP and WSD probes that local devices answer. All four probe types are enabled by default, and `net.probe.throttle` delays packets in milliseconds, so raise it when the initial burst is too dense for the link.
+`net.probe on` adds active discovery. It sends mDNS, NBNS, UPnP and WSD probes that local devices answer.
+
+All four probe types are enabled by default. `net.probe.throttle` delays packets in milliseconds, so raise it when the first burst is too dense.
 
 **Bettercap session**
 ```text
@@ -66,9 +87,11 @@ net.probe on
 
 **Checkpoint:** `events.show 20` shows new `endpoint.new` lines as devices answer. Hosts that ignore all of these protocols remain invisible to active probing.
 
-## Step 3 — List hosts and inspect metadata
+## Step 3 - List hosts and inspect metadata
 
-`net.show` prints the cached endpoint table and can be sorted or filtered. Setting `net.show.meta true` includes metadata in the listing, while `net.show.meta` with an address prints everything collected for that host.
+`net.show` prints the cached endpoint table and can be sorted or filtered. Setting `net.show.meta true` includes metadata in the listing.
+
+`net.show.meta` with an address prints everything collected for that host.
 
 **Bettercap session**
 ```text
@@ -78,11 +101,15 @@ net.show
 net.show.meta 192.168.1.3
 ```
 
-**Checkpoint:** each row shows an IP and MAC address, and the metadata view for the target includes fields such as vendor, hostname or discovered services. Record the target IP for the port scan.
+**Checkpoint:** each row shows an IP and MAC address. The metadata view for the target includes fields such as vendor, hostname or services.
 
-## Step 4 — Scan one host for open TCP ports
+Record the target IP for the port scan.
 
-`syn.scan ADDRESS START END` sends TCP SYN probes across the port range and writes ports that answer into the endpoint's `tcp-ports` metadata. Scanning generates active traffic and can run for a while on large ranges, so keep the first pass to one address and a bounded range.
+## Step 4 - Scan one host for open TCP ports
+
+`syn.scan ADDRESS START END` sends TCP SYN probes across the port range. It writes ports that answer into the endpoint's `tcp-ports` metadata.
+
+Scanning generates active traffic and can run for a while on large ranges. Keep the first pass to one address and a bounded range.
 
 **Bettercap session**
 ```text
@@ -91,9 +118,11 @@ syn.scan 192.168.1.3 1 1000
 
 **Checkpoint:** `syn.scan` events appear for each open port found. A host that answers none of the probes produces no port results rather than a failure message.
 
-## Step 5 — Track scan progress and results
+## Step 5 - Track scan progress and results
 
-The scan reports progress according to `syn.scan.show-progress-every`, measured in seconds. `syn.scan.progress` prints the current state of the active scan, and the same discoveries are readable from host metadata.
+The scan reports progress according to `syn.scan.show-progress-every`, measured in seconds. `syn.scan.progress` prints the current state of the active scan.
+
+The same discoveries are readable from host metadata.
 
 **Bettercap session**
 ```text
@@ -104,9 +133,11 @@ net.show.meta 192.168.1.3
 
 **Checkpoint:** progress advances toward completion and `tcp-ports` lists the ports that responded. Ports with no response do not appear in the result.
 
-## Step 6 — Stop scans and clear stale records
+## Step 6 - Stop scans and clear stale records
 
-Stop the scan if it is still running, turn off discovery, and empty the collected endpoints. `net.clear` clears the host list maintained by the discovery module; it changes nothing on the network itself.
+Stop the scan if it is still running, turn off discovery and empty the collected endpoints. `net.clear` clears the host list maintained by the discovery module.
+
+It changes nothing on the network itself.
 
 **Bettercap session**
 ```text
@@ -118,6 +149,76 @@ net.show
 ```
 
 **Checkpoint:** `net.show` returns no endpoints and `syn.scan stop` ends further port probes.
+
+## Why two discovery layers help
+
+Passive reconciliation costs almost nothing. It reads entries that the OS has already learned.
+
+Hosts that never sent traffic to this host do not appear.
+
+Active probing reaches devices that are quiet. Many printers, media boxes and computers answer mDNS or WSD.
+
+A device with all of those protocols off may still stay hidden.
+
+`net.recon` and `net.probe` work well together. Reconciliation catches normal traffic as it happens.
+
+Probing adds devices that have not talked yet.
+
+Probe traffic is multicast or broadcast. On a large or busy link, that adds noise.
+
+`net.probe.throttle` spreads packets out, so a higher value slows discovery and reduces bursts.
+
+Each probe protocol has its own toggle. You can keep only the protocols that your devices answer.
+
+This reduces traffic and speeds up results.
+
+## How to read scan results
+
+`syn.scan` tests a single host and a port range. A SYN probe that gets a SYN-ACK marks the port open.
+
+A reset or no reply leaves it unmarked.
+
+Open port results are stored on the endpoint. `net.show` shows the cached host list.
+
+`net.show.meta` adds the metadata view.
+
+Scan progress depends on the range size and the reply timing. `syn.scan.show-progress-every` sets how often progress prints.
+
+`syn.scan.progress` prints the current state on demand.
+
+Only one SYN scan runs at a time. Stop a stale scan before starting another.
+
+Otherwise progress can look stuck or results can lag.
+
+`net.clear` empties the host cache. It does not change anything on the network.
+
+New discoveries can repopulate the list after clearing.
+
+Keep the scan range small at first. A single host and the first 1000 ports is a good starting point.
+
+Expand the range after confirming the path works.
+
+## Practical discovery sequence
+
+Start on the correct LAN interface. An interface on the wrong VLAN sees the wrong hosts.
+
+Confirm the address and subnet before scanning.
+
+Open a session and enable reconciliation first. Check `net.show` for existing neighbors.
+
+Then turn on probing and watch for new endpoints in events.
+
+Give probing a few seconds. Some devices answer at once while others reply after a delay.
+
+Watch `events.show` to see arrivals in order.
+
+Pick one target from the list and inspect its metadata. Vendor, hostname and services help identify the device.
+
+Use that context when choosing a port range.
+
+After the scan, read the `tcp-ports` metadata again. Stop the scan and discovery when done.
+
+Clear the list before the next inventory.
 
 ## Decision and limits
 

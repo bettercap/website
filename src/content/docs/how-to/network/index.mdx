@@ -5,9 +5,153 @@ description: Bettercap network how-tos for LAN discovery, ARP and IPv6 spoofing,
 
 import HowToGuides from "../../../../components/HowToGuides.astro";
 
-These guides cover IPv4 and IPv6 networks after the wireless layer: finding hosts, becoming the man in the middle, intercepting HTTP, HTTPS, DNS and SSH, and running rogue services. Most start with [How to Find Every Device and Open Port on a LAN](/how-to/network/find-devices-and-open-ports/), then move to the [ARP spoofing MITM guide](/how-to/network/arp-spoofing-mitm/) as the base for several interception workflows.
+These guides cover IPv4 and IPv6 networks after the wireless layer. They start with finding hosts and open ports.
+
+They then cover man-in-the-middle paths and service interception.
+
+Many guides begin with [How to Find Every Device and Open Port on a LAN](/how-to/network/find-devices-and-open-ports/). From there, the [ARP spoofing MITM guide](/how-to/network/arp-spoofing-mitm/) is the base for several interception workflows.
+
+Other guides cover DNS spoofing, HTTPS interception, Apple device TLS behavior and IPv6 redirection. The sniffing guide shows how to capture packets or replay a pcap.
+
+Each page lists prerequisites, checkpoints and common failure modes.
 
 The [Ethernet module reference](/modules/ethernet/) holds the full parameter tables for every spoofer, proxy and server. Use the cards below to jump straight to the attack path you need.
+
+## Start with discovery
+
+Every workflow starts with knowing what is on the link. Bettercap combines passive ARP table reads with active mDNS, NBNS, UPnP and WSD probes.
+
+This gives a host list with addresses, vendors and service hints.
+
+Discovery is only as good as the segment. A host with no ARP entry and no probe answer stays missing.
+
+Switched and isolated networks also hide traffic unless you run on the right interface.
+
+The discovery guide shows how to enable `net.recon` and `net.probe`. It also covers `net.show`, metadata views and `syn.scan` for TCP ports on one host.
+
+Start there before any spoofing step.
+
+## Place Bettercap in the path
+
+ARP spoofing puts the host between an IPv4 client and its gateway. Bettercap sends forged ARP replies to the client and can update the gateway too.
+
+Full-duplex mode keeps both directions on the same relay path.
+
+The ARP guide explains targets, whitelisting, forwarding and restore behavior. Forwarding must stay on while spoofing so the client keeps connectivity.
+
+Stopping the module restores the original ARP cache by default.
+
+ARP handles IPv4 only. For IPv6, the NDP and DHCPv6 guide uses router and neighbor advertisements.
+
+It pairs DHCPv6 replies with DNS spoofing to change the client resolver and answer its queries.
+
+Spoofing only moves traffic. A proxy, sniffer or DNS module must handle the traffic once it arrives.
+
+Start the proxy before the spoofer so listeners and redirection rules already exist.
+
+## Intercept names and traffic
+
+The DNS spoofing guide covers static mappings through `dns.spoof`. It returns a chosen address for listed domains and can read a hosts file for many names.
+
+The separate `dns.proxy` module offers scripted request and response hooks.
+
+Encrypted DNS is a limit. DNS over HTTPS and DNS over TLS bypass plain port 53 interception.
+
+DNSSEC validation also rejects forged unsigned answers for signed zones.
+
+The HTTPS guide adds a transparent proxy behind ARP spoofing. The proxy fetches the origin certificate and re-signs it with its own CA.
+
+The client must trust that CA for interception to work.
+
+Pinning and strict trust stores can still reject a re-signed chain. SSL stripping is a downgrade attempt and does not defeat HSTS.
+
+The Apple TLS guide covers normal CA mode and a post-2.43.0 test flag for unpatched stacks.
+
+For raw traffic inspection, the Wireshark guide uses `net.sniff` to capture live packets or replay a pcap. It covers BPF filters, output files, verbose events and offline analysis.
+
+## How the guides fit together
+
+Each procedure builds on the same core modules. Discovery uses `net.recon` and `net.probe`.
+
+Path control uses `arp.spoof`, `ndp.spoof` and `dhcp6.spoof`. Traffic handling uses proxies, servers and `net.sniff`.
+
+Learn one layer at a time. Confirm discovery before you change routing.
+
+Confirm the relay path before you add interception. Confirm a proxy or DNS rule before you change targets.
+
+Test with one client and one flow first. A ping or a single web request shows whether the path works.
+
+Then widen the target list or add more ports.
+
+Keep notes for each parameter you change. Small differences in targets, ports and forwarding can break connectivity.
+
+Notes make cleanup faster and safer.
+
+Restore the network when you finish. Stop spoofing before removing proxies and bring ARP caches back to normal.
+
+## Typical workflow order
+
+A typical session has five stages. Start with discovery and inspect the endpoint list.
+
+Pick one target and note its address and gateway.
+
+Configure the path module next. Choose targets, full-duplex mode and forwarding.
+
+Start the module and verify basic connectivity.
+
+Add the interception module after the path works. Start a proxy or DNS spoofer, then inspect the event stream.
+
+Check that the client continues to load pages.
+
+Test the result from the client. Query a name, request a page or run a ping.
+
+Compare the observed behavior with the guide checkpoint.
+
+Stop the modules in reverse order. Remove the intercepting service, stop spoofing, then clear discovery state.
+
+Confirm the client is back on its normal path.
+
+## Choose the right guide
+
+Use discovery first when you do not know the hosts or ports. Use ARP spoofing for IPv4 relay and NDP spoofing for IPv6 redirection.
+
+Add a proxy or DNS module only after the path works.
+
+Each guide lists prerequisites, checkpoints, parameter limits and failure modes. The checkpoints confirm each stage before you move on.
+
+Read the troubleshooting table when a step does not behave as expected.
+
+Keep the module reference open while working. Parameter defaults change between releases, and the tables list the exact names.
+
+Bettercap 2.43.0 is the reference version for these procedures.
+
+Check interface names and addresses before starting. A wrong interface sees the wrong network.
+
+A wrong gateway address sends traffic to the wrong path.
+
+Watch the event stream for module startup and errors. Most failures appear there first.
+
+Statistics and event counts show whether packets actually flow.
+
+Use narrow targets and filters while testing. Broad targets add noise and can affect many hosts.
+
+Mirrors and captures can grow quickly on busy links.
+
+Confirm cleanup at the end. `net.show` should reflect the new state after a clear.
+
+The client should reach its gateway directly after spoofing stops.
+
+The module pages linked at the bottom of each guide are part of the reference set. They list every option with its default and behavior.
+
+Use them when a guide covers only the common options.
+
+The session event stream reports module state and parsed traffic. Enable verbose output only while debugging, since busy links produce many events.
+
+Filter output before reading long streams.
+
+Pcap files and logs can hold payloads and addresses. Keep them in a path you can manage.
+
+Large captures on busy links grow fast.
 
 ## All network how-tos
 

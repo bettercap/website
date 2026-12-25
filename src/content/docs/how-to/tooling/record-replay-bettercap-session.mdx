@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: tooling
+  card: "Record live sessions, then replay their state and events."
   kind: procedure
   modules: [api.rest]
   difficulty: beginner
@@ -17,31 +18,45 @@ howto:
   reference: Bettercap 2.43.0
   order: 60
   steps:
-    - name: Step 1 — Configure API authentication
+    - name: Step 1 - Configure API authentication
       text: Set api.rest.username and api.rest.password in the recording session so the API and its recorder use known credentials on the local bind address.
-    - name: Step 2 — Start the API server
+    - name: Step 2 - Start the API server
       text: Turn on api.rest and confirm the module is running before starting the recorder.
-    - name: Step 3 — Start recording the session
+    - name: Step 3 - Start recording the session
       text: Set api.rest.record.clock if a different sample interval is needed, then run api.rest.record with an absolute output filename.
-    - name: Step 4 — Generate session activity to record
+    - name: Step 4 - Generate session activity to record
       text: Start discovery modules and let the session run long enough to produce samples and events in the recorded file.
-    - name: Step 5 — Stop recording and check the file
+    - name: Step 5 - Stop recording and check the file
       text: Run api.rest.record off, confirm the compressed recording exists and is non-empty, and leave the recording session when done.
-    - name: Step 6 — Replay the recording in a fresh session
+    - name: Step 6 - Replay the recording in a fresh session
       text: Start a new Bettercap session, configure the same API credentials, and run api.rest.replay with the recorded filename.
-    - name: Step 7 — Inspect the replay and stop it
+    - name: Step 7 - Inspect the replay and stop it
       text: Query the replay API or connect an API client using the web UI documentation, then stop replay with api.rest.replay off and turn the API off.
 ---
 
-Bettercap can record a live session by polling its own REST API at a fixed interval and writing each sample into a compressed file. Replaying that file starts the **api.rest** module in replay mode, serving the recorded session state and events through the same API routes so a client can inspect a session without the original network present.
+Bettercap can record a live session by polling its own REST API at a fixed interval. Each sample is written into a compressed file.
 
-This guide records a short session to `/tmp/session.rec`, checks the resulting file, starts a fresh Bettercap session in replay mode, and queries the replay endpoint with curl. The commands and parameters are documented in the [REST API reference](/modules/core/apirest/); the web interface that can consume the API is described in the [Web UI guide](/usage/web_ui/).
+Replaying that file starts the `api.rest` module in replay mode. It serves recorded session state and events through the same API routes.
 
-You need Bettercap 2.43.0, `curl` on the same machine and a writable output path. Recording polls the REST API, so the API module must be running and the API credentials must match what the recorder uses. Replay starts its own API server, so run it in a fresh session or on a different port to avoid a bind conflict.
+A client can then inspect a session without the original network present.
 
-## Step 1 — Configure API authentication
+This guide records a short session to `/tmp/session.rec` and checks the resulting file. It then starts a fresh session in replay mode and queries the endpoint with curl.
 
-Set a known API username and password before starting the module, and keep `api.rest.address` on loopback. The release defaults are `user` and `pass` on `127.0.0.1:8081`; using explicit values here makes the replay session credentials easy to match. Both credential settings must be non-empty for the API authentication check to work.
+Commands and parameters are documented in the [REST API reference](/modules/core/apirest/). The web interface that consumes the API is in the [Web UI guide](/usage/web_ui/).
+
+You need Bettercap 2.43.0, `curl` on the same machine and a writable output path. Recording polls the REST API, so that module must be running.
+
+The API credentials must match what the recorder uses.
+
+Replay starts its own API server. Run it in a fresh session or on a different port to avoid a bind conflict.
+
+## Step 1 - Configure API authentication
+
+Set a known API username and password before starting the module. Keep `api.rest.address` on loopback.
+
+The release defaults are `user` and `pass` on `127.0.0.1:8081`. Explicit values here make the replay credentials easy to match.
+
+Both credential settings must be non-empty for the API authentication check to work.
 
 **Bettercap session**
 ```text
@@ -53,11 +68,13 @@ get api.rest.username
 get api.rest.port
 ```
 
-**Checkpoint:** the username and port print your chosen values, and port `8081` is not in use by another process.
+**Checkpoint:** the username and port print your chosen values. Port `8081` is not in use by another process.
 
-## Step 2 — Start the API server
+## Step 2 - Start the API server
 
-Start the REST API module before recording so the recorder can poll session snapshots and events. Use `active` to confirm it is running; without the API server, `api.rest.record` has nothing to poll.
+Start the REST API module before recording so the recorder can poll session snapshots and events. Use `active` to confirm it is running.
+
+Without the API server, `api.rest.record` has nothing to poll.
 
 **Bettercap session**
 ```text
@@ -67,9 +84,11 @@ active
 
 **Checkpoint:** `active` lists `api.rest` as running, and an authenticated request to `/api/session` returns JSON.
 
-## Step 3 — Start recording the session
+## Step 3 - Start recording the session
 
-`api.rest.record.clock` controls how many seconds pass between samples and defaults to `1`. Run `api.rest.record` with an absolute filename so the output location is unambiguous. The recorder writes a compressed file made of the periodic samples.
+`api.rest.record.clock` controls how many seconds pass between samples and defaults to `1`. Run `api.rest.record` with an absolute filename so the output location is clear.
+
+The recorder writes a compressed file made of the periodic samples.
 
 **Bettercap session**
 ```text
@@ -77,11 +96,15 @@ set api.rest.record.clock 1
 api.rest.record /tmp/session.rec
 ```
 
-**Checkpoint:** the session accepts the command without a path error, and `/tmp/session.rec` is created or begins growing as samples are taken.
+**Checkpoint:** the session accepts the command without a path error. `/tmp/session.rec` is created or begins growing as samples are taken.
 
-## Step 4 — Generate session activity to record
+## Step 4 - Generate session activity to record
 
-Start some discovery modules so the session has changing state and events worth replaying. `net.probe` and `net.recon` are enough for a quick LAN test; add `wifi.recon on` when a monitor-mode wireless interface is configured. Wait several sample intervals so `/api/events` accumulates records, then check the live event stream.
+Start some discovery modules so the session has changing state and events worth replaying. `net.probe` and `net.recon` are enough for a quick LAN test.
+
+Add `wifi.recon on` when a monitor-mode wireless interface is configured.
+
+Wait several sample intervals so `/api/events` accumulates records, then check the live event stream.
 
 **Bettercap session**
 ```text
@@ -94,9 +117,11 @@ events.show 20
 
 **Checkpoint:** `events.show` displays new session and discovery events, and `/tmp/session.rec` has grown beyond its initial size.
 
-## Step 5 — Stop recording and check the file
+## Step 5 - Stop recording and check the file
 
-Stop the recorder with `api.rest.record off` while the session remains open. The recording is complete at that point and can be copied or moved. Stop the discovery modules and leave the recording session before starting the replay session, so the API port is free.
+Stop the recorder with `api.rest.record off` while the session remains open. The recording is complete at that point and can be copied or moved.
+
+Stop the discovery modules and leave the recording session. The API port must be free before the replay starts.
 
 **Bettercap session**
 ```text
@@ -114,9 +139,13 @@ ls -lh /tmp/session.rec
 
 **Checkpoint:** `ls` shows a non-empty recording file, and the recording Bettercap process has exited.
 
-## Step 6 — Replay the recording in a fresh session
+## Step 6 - Replay the recording in a fresh session
 
-Start a new Bettercap session and set the same API username, password, bind address and port as the recording session, so clients and curl use one consistent configuration. Then run `api.rest.replay` with the recorded filename instead of `api.rest on`. The command starts the REST API module in replay mode and reverts to normal mode once the replay is over.
+Start a new Bettercap session with the same API username, password, address and port. Clients and curl then use one consistent configuration.
+
+Run `api.rest.replay` with the recorded filename instead of `api.rest on`.
+
+The command starts the REST API module in replay mode. It returns to normal mode once the replay is over.
 
 **Shell**
 ```bash
@@ -132,11 +161,15 @@ set api.rest.port 8081
 api.rest.replay /tmp/session.rec
 ```
 
-**Checkpoint:** the session reports replay mode active, and an authenticated `GET /api/session` returns the recorded session snapshot rather than an empty live session.
+**Checkpoint:** the session reports replay mode active. An authenticated `GET /api/session` returns the recorded snapshot, not an empty live session.
 
-## Step 7 — Inspect the replay and stop it
+## Step 7 - Inspect the replay and stop it
 
-Query the replay API with the same session routes used live, or connect an API client or the web UI as described in the [Web UI guide](/usage/web_ui/). The API serves snapshots and events from the recording on the configured address and port. To stop early, run `api.rest.replay off`, then turn the API module off if you do not want the server to keep running in normal mode.
+Query the replay API with the same session routes used live. An API client or the [Web UI guide](/usage/web_ui/) can connect the same way.
+
+The API serves snapshots and events from the recording on the configured address and port.
+
+To stop early, run `api.rest.replay off`. Then turn the API module off if you do not want the server running in normal mode.
 
 **Shell**
 ```bash
@@ -154,7 +187,37 @@ api.rest.replay off
 api.rest off
 ```
 
-**Checkpoint:** the curl responses contain the recorded LAN, interface or event data, and after the two commands `active` no longer lists `api.rest` as replaying or running.
+**Checkpoint:** the curl responses contain the recorded LAN, interface or event data. After the commands, `active` no longer lists `api.rest`.
+
+## How sampling and replay work
+
+Recording takes a snapshot at each sample interval. The compressed file stores those samples in order.
+
+Replay reads the file and answers the normal API routes. It does not need the original interface or targets.
+
+Choose a sample interval that matches the activity you want. A shorter clock records more detail and larger files.
+
+The replay API uses the address and port from the new session. Match the connection details used by your client.
+
+Stop the recording session before replay on the same port. Two servers cannot bind the same local address and port.
+
+The recording file stays on disk after recording stops. Keep it in a safe writable directory while you test.
+
+If replay ends on its own, the module has returned to normal mode. Stop the API if the server is no longer needed.
+
+Inspect `/api/session` first to confirm the replay loaded. Then query `/api/events` to check event history.
+
+Use the same credentials in both sessions. A credential mismatch causes the replay API to reject requests.
+
+Record a short test run before a long one. It confirms the path, permissions and port before more data collects.
+
+Keep the API bound to loopback during replay. A remote client can use a tunnel or proxy when needed.
+
+Stop and restart the API after changing its port or credentials. The server reads those values when it starts.
+
+Use a fresh output filename for each recording. That prevents one session from overwriting another.
+
+Check the recording path with an absolute filename. Relative paths depend on the working directory.
 
 ## Recording and replay quick reference
 

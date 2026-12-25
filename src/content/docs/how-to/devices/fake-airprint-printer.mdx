@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: devices
+  card: "Advertise a saved AirPrint printer and collect incoming print jobs."
   kind: procedure
   modules: [zerogod]
   difficulty: intermediate
@@ -17,31 +18,65 @@ howto:
   reference: Bettercap 2.43.0
   order: 80
   steps:
-    - name: Step 1 — Discover services with zerogod
+    - name: Step 1 - Discover services with zerogod
       text: Run zerogod.discovery on so Bettercap observes mDNS and DNS-SD announcements on the local network.
-    - name: Step 2 — Inspect the printer services
+    - name: Step 2 - Inspect the printer services
       text: Use zerogod.show and zerogod.show-full on the printer's address to list its advertised services and all underlying DNS records.
-    - name: Step 3 — Save the printer records to YAML
+    - name: Step 3 - Save the printer records to YAML
       text: Save the printer's mDNS information with zerogod.save into printer.yml so it can be replayed later.
-    - name: Step 4 — Set the IPP document save path
+    - name: Step 4 - Set the IPP document save path
       text: Configure zerogod.ipp.save_path so documents received for printing are written to a known directory when an IPP acceptor is running.
-    - name: Step 5 — Advertise the printer or impersonate it live
+    - name: Step 5 - Advertise the printer or impersonate it live
       text: Use zerogod.advertise with printer.yml or zerogod.impersonate with the printer address to announce its services from Bettercap.
-    - name: Step 6 — Verify discovery and collect print jobs
+    - name: Step 6 - Verify discovery and collect print jobs
       text: Check from an mDNS client that the printer appears, then send a print job and inspect the IPP save directory for received files.
-    - name: Step 7 — Stop advertising and impersonation
+    - name: Step 7 - Stop advertising and impersonation
       text: Turn off zerogod.advertise and zerogod.impersonate so Bettercap stops answering for the printer.
 ---
 
-Bettercap's `zerogod` module can make a host advertise the mDNS and DNS-SD records of an AirPrint or IPP printer. It discovers the printer's services, saves them to YAML, and replays them or impersonates the printer's address on the local link. When the advertised records include the IPP service and an IPP acceptor is started, received print documents are written to a configurable save path.
+Bettercap's `zerogod` module can make a host advertise printer records over mDNS and DNS-SD. It can discover an AirPrint or IPP printer and save its services to YAML.
 
-AirPrint clients find printers over mDNS by looking for `_ipp._tcp` or related service records that carry the printer's hostname, port, queue name and TXT capabilities. Bettercap captures those records with zerogod and can announce them from your machine. That is enough for nearby clients to discover the printer name and attempt to submit jobs, subject to the service records you advertise and the server side of the connection.
+Later it can replay those records or copy the printer's address on the local link.
 
-You need Bettercap 2.43.0 on the same broadcast domain as the printer, a printer that advertises mDNS services, and a writable directory for the YAML file and captured documents. Advertising TCP services that use TLS requires a certificate and key; Bettercap auto-generates them if the configured files do not exist. Discovery and advertising are link-local, so routed or client-isolated networks will not see the records.
+The records must include the IPP service and an IPP acceptor must run. Print jobs then go to a set save path.
 
-## Step 1 — Discover services with zerogod
+AirPrint clients find printers over mDNS. They look for `_ipp._tcp` or related records with the hostname, port, queue name and TXT data.
 
-Start an interactive Bettercap session and enable mDNS discovery. Optionally enable verbose logging to watch queries arrive.
+Bettercap captures those records with `zerogod`. It can then announce them from your machine.
+
+That lets nearby clients discover the printer and try to send jobs. Success still depends on the records you send and the server side of the link.
+
+You need Bettercap 2.43.0 on the same broadcast domain as the printer. You also need a printer with mDNS services and a writable directory.
+
+Serving TCP services that use TLS needs a certificate and key. Bettercap generates them if the set files do not exist.
+
+## What AirPrint clients expect
+
+An AirPrint printer name is easy to see but harder to match. Clients check the service type, hostname, port and TXT keys before they show a queue.
+
+A single missing key can hide the printer from the list.
+
+The IPP service record tells clients where to send jobs. The TXT record adds details such as print formats, color support and duplex options.
+
+Copy these values from the real printer when you can.
+
+mDNS is limited to one link, since multicast stops at most routers.
+
+Keep the Bettercap host on the same subnet as the clients you test.
+
+TLS matters for many modern clients, and a local cert is not trusted by default.
+
+Supply a cert and key that the client trusts if you need jobs to complete.
+
+The client may list the printer and still reject the job on TLS or IPP errors.
+
+Check the save path and client logs to see which stage failed.
+
+The scan and ad modes are link-local. Routed or client-isolated networks will not see the records.
+
+## Step 1 - Discover services with zerogod
+
+Start an interactive Bettercap session and enable mDNS discovery with verbose logs.
 
 **Shell**
 ```bash
@@ -54,11 +89,13 @@ set zerogod.verbose true
 zerogod.discovery on
 ```
 
-Discovery listens for multicast DNS traffic and builds a service view for each address that answers. Let it run while the printer re-announces, or query the printer directly from another client to prompt responses.
+The scan listens for multicast DNS traffic and maps each answering address.
+
+Let it run while the printer sends new records. You can also query the printer from another client to prompt replies.
 
 **Checkpoint:** mDNS discovery is active and activity appears in the session.
 
-## Step 2 — Inspect the printer services
+## Step 2 - Inspect the printer services
 
 Query the printer's address to see its service instances. AirPrint printers typically publish an IPP service plus related records for scanning, fax or driverless printing.
 
@@ -68,39 +105,51 @@ zerogod.show 192.168.1.50
 zerogod.show-full 192.168.1.50
 ```
 
-The plain `show` lists service instances; `show-full` includes the DNS records behind them, including the SRV target and port and the TXT attributes that describe capabilities. Read the service type and TXT keys to confirm this is the printer you intend to announce.
+The plain `show` lists service instances. `show-full` adds the DNS records behind them.
+
+Those records include the SRV target and port and TXT data on features. Read the service type and TXT keys to confirm the right printer.
 
 **Checkpoint:** the printer's service list includes an IPP or AirPrint service record.
 
-## Step 3 — Save the printer records to YAML
+## Step 3 - Save the printer records to YAML
 
-Save the printer's mDNS information into a file. This YAML is what you will advertise in later steps, and it can be inspected or reused across sessions.
+Save the printer's mDNS data to a file. This YAML is what you will send later, and you can inspect or reuse it.
 
 **Bettercap session**
 ```text
 zerogod.save 192.168.1.50 printer.yml
 ```
 
-Choose an absolute path or a path relative to the Bettercap working directory. The saved file carries the service records and TXT data from discovery; if the earlier listing was incomplete, let discovery run longer and save again.
+Choose an absolute path or one relative to the Bettercap working directory. The saved file holds the service records and TXT data from the scan.
+
+If the earlier listing was incomplete, let the scan run longer and save again.
 
 **Checkpoint:** `printer.yml` exists and contains the printer's advertised services.
 
-## Step 4 — Set the IPP document save path
+## Step 4 - Set the IPP document save path
 
-Configure where Bettercap writes documents received for printing. This setting applies when an IPP acceptor is started; the documentation does not provide a separate command for launching that acceptor beyond the advertised records that expose the IPP service.
+Set where Bettercap writes files received for printing. This applies when an IPP acceptor runs.
+
+The docs give no separate start command for that acceptor. The announced records that expose the IPP service are the main hook.
 
 **Bettercap session**
 ```text
 set zerogod.ipp.save_path /tmp/zerogod-documents/
 ```
 
-The default path is `~/.bettercap/zerogod/documents/`. Make sure the directory is writable and that you know which path you will inspect after a job is submitted. Also check the TLS parameters for advertised TCP services: `zerogod.advertise.certificate` and `zerogod.advertise.key` default to files under your home directory and are generated if missing.
+The default path is `~/.bettercap/zerogod/documents/`. Make sure it is writable and note the path for later checks.
+
+Check the TLS settings for announced TCP services too. `zerogod.advertise.certificate` and `zerogod.advertise.key` default to files in your home directory.
+
+Bettercap generates them if they are missing.
 
 **Checkpoint:** `zerogod.ipp.save_path` points at a writable directory.
 
-## Step 5 — Advertise the printer or impersonate it live
+## Step 5 - Advertise the printer or impersonate it live
 
-Start advertising the saved printer YAML, or impersonate the live printer directly. Impersonation captures the printer's service data into a temporary YAML and starts advertising immediately. For stable control over the records, use the saved file.
+Start advertising the saved printer YAML, or copy the live printer directly. That mode saves the printer's service data to a temp YAML and starts at once.
+
+For stable control over the records, use the saved file.
 
 **Bettercap session**
 ```text
@@ -109,24 +158,32 @@ set zerogod.advertise.key ~/.bettercap-zerogod.key.pem
 zerogod.advertise printer.yml
 ```
 
-Alternatively run `zerogod.impersonate 192.168.1.50`. Advertising from a saved YAML avoids fighting the real printer's announcements; impersonation runs alongside the real device and can produce duplicate records and inconsistent resolution.
+Alternatively run `zerogod.impersonate 192.168.1.50`. Sending from a saved YAML avoids fighting the real printer's records.
+
+That mode runs alongside the real device. It can produce duplicate records and unstable name lookup.
 
 **Checkpoint:** Bettercap reports that advertising or impersonation has started.
 
-## Step 6 — Verify discovery and collect print jobs
+## Step 6 - Verify discovery and collect print jobs
 
-From another host on the same link, use an mDNS browser or the system print dialog to look for the printer. A client should resolve the service name and see the printer queue. Then submit a print job and check the configured save directory.
+From another host on the same link, open an mDNS browser or the print dialog. Look for the printer and resolve its service name to see the queue.
+
+Then submit a print job and check the configured save directory.
 
 **Shell**
 ```bash
 ls -la /tmp/zerogod-documents/
 ```
 
-A received job appears as a file under the save path if the advertised records include the IPP service and an IPP acceptor is running and the client accepted the connection. AirPrint clients often require specific TXT records, a reachable hostname and a trusted TLS certificate; a self-signed generated certificate will cause some clients to refuse the job before any document arrives.
+A received job appears as a file under the save path. This needs the IPP service in the sent records and a running IPP acceptor.
 
-**Checkpoint:** the printer appears to mDNS clients, and a submitted job lands under the save path or the client gives a specific connection or certificate error.
+The client must also accept the connection. AirPrint clients often need certain TXT records, a working hostname and a trusted TLS cert.
 
-## Step 7 — Stop advertising and impersonation
+A self-signed cert can make some clients refuse the job. No file arrives in that case.
+
+**Checkpoint:** the printer appears to mDNS clients. A job lands under the save path, or the client reports a cert error.
+
+## Step 7 - Stop advertising and impersonation
 
 Stop the announcements when finished. Turn off whichever mode you started, then stop discovery if it is no longer needed.
 
@@ -137,7 +194,9 @@ zerogod.impersonate off
 zerogod.discovery off
 ```
 
-Clients cache mDNS records until their TTL expires, so the printer entry may linger briefly after announcements stop. The real printer continues to answer its own queries if it is still online.
+Clients cache mDNS records until their TTL expires. The printer entry may linger briefly after announcements stop.
+
+The real printer keeps answering its own queries while it is online.
 
 **Checkpoint:** Bettercap no longer advertises the printer's services.
 

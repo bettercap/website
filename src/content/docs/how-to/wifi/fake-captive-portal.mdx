@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: wifi
+  card: "Serve a fake captive portal from a rogue AP and log connected clients."
   kind: procedure
   modules: [wifi, wifi.rogue]
   difficulty: intermediate
@@ -18,29 +19,43 @@ howto:
   reference: Bettercap 2.43.0
   order: 130
   steps:
-    - name: Step 1 — Create the portal directory and index page
+    - name: Step 1 - Create the portal directory and index page
       text: Create a directory with an index.html page. The index page answers device connectivity checks so the operating system shows its login popup, and other paths serve your portal content.
-    - name: Step 2 — Recon the nearby networks
+    - name: Step 2 - Recon the nearby networks
       text: Run wifi.recon and wifi.show to learn which network names nearby clients are probing for and to confirm the wireless interface.
-    - name: Step 3 — Configure the open rogue AP and portal path
+    - name: Step 3 - Configure the open rogue AP and portal path
       text: Stop recon, then set the rogue SSID, open encryption, the upstream interface and the wifi.rogue.captive_portal directory path.
-    - name: Step 4 — Start the portal and confirm the DHCP lease
+    - name: Step 4 - Start the portal and confirm the DHCP lease
       text: Run wifi.rogue on. The captive portal requires the built-in DHCP server, which is enabled by default, and clients obtain addresses from the rogue subnet.
-    - name: Step 5 — Watch for the client IP event and login prompt
+    - name: Step 5 - Watch for the client IP event and login prompt
       text: Check wifi.rogue show and the event stream for wifi.rogue.client.ip, then confirm the device displays the captive portal login prompt and requests pages from the directory.
-    - name: Step 6 — Stop the portal and clean up
+    - name: Step 6 - Stop the portal and clean up
       text: Stop the rogue AP with wifi.rogue off when the portal is no longer needed, then verify the interface is released.
 ---
 
-`wifi.rogue.captive_portal` serves a local directory as a captive portal from Bettercap's rogue access point. Devices that join the open network run their operating-system connectivity check; the portal's `index.html` answers those checks so the device shows its login popup. Every other path is served from the same directory, letting you present a custom HTML page, collect form input or display instructions.
+`wifi.rogue.captive_portal` serves a local directory as a captive portal from Bettercap's rogue access point.
 
-The portal relies on the rogue AP's built-in DHCP server, enabled by default with `wifi.rogue.dhcp true`. Clients receive addresses from `wifi.rogue.subnet`, with the AP taking the first address and clients getting `.100` to `.199`. Each lease generates a `wifi.rogue.client.ip` event and appears in `wifi.rogue show`. With `wifi.rogue.upstream` set and `wifi.rogue.forward` true, client traffic can also be forwarded through the host.
+Devices that join the open network run their operating-system connectivity check. The portal's `index.html` answers those checks so the device shows its login popup.
 
-`wifi.rogue` runs only on Linux and takes over the interface, so recon must stop before the AP starts. The portal is just a static directory; any dynamic logic lives in your HTML or in a separate server paired with the rogue AP. This guide creates the directory, starts the AP and verifies that clients receive a lease and the popup.
+Every other path is served from the same directory. You can present a custom HTML page, collect form input or display instructions.
 
-## Step 1 — Create the portal directory and index page
+The portal relies on the rogue AP's built-in DHCP server, enabled by default with `wifi.rogue.dhcp true`. Clients receive addresses from `wifi.rogue.subnet`.
 
-Create a directory for the portal and place an `index.html` inside it. The page is served for connectivity checks and as the landing page. Keep it small and mobile-friendly; the example below is a minimal starting point.
+The AP takes the first address and clients get `.100` to `.199`.
+
+Each lease generates a `wifi.rogue.client.ip` event and appears in `wifi.rogue show`. With `wifi.rogue.upstream` set and `wifi.rogue.forward` true, client traffic can also be forwarded through the host.
+
+`wifi.rogue` runs only on Linux and takes over the interface. Stop recon before the AP starts.
+
+The portal is just a static directory. Any dynamic logic lives in your HTML or in a separate server paired with the rogue AP.
+
+This guide creates the directory and starts the AP. It then verifies that clients receive a lease and the popup.
+
+## Step 1 - Create the portal directory and index page
+
+Create a directory for the portal and place an `index.html` inside it. The page is served for connectivity checks and as the landing page.
+
+Keep it small and mobile-friendly; the example below is a minimal starting point.
 
 **Shell**
 ```bash
@@ -65,13 +80,19 @@ cat > /tmp/portal/index.html <<'HTML'
 HTML
 ```
 
-Place any additional pages, stylesheets or scripts in the same directory. The module serves every other path from that directory, so a request for a path that does not exist should be handled by your own files.
+Place any additional pages, stylesheets or scripts in the same directory. The module serves every other path from that directory.
+
+A request for a path that does not exist must be handled by your own files.
 
 **Checkpoint:** `/tmp/portal/index.html` exists and contains valid HTML.
 
-## Step 2 — Recon the nearby networks
+## Step 2 - Recon the nearby networks
 
-Start Bettercap, select the wireless interface and run recon. Use `wifi.show` to see nearby access points and to confirm the adapter works. The rogue AP advertises its own base SSID and by default answers clients probing for the network names they remember, so this pass also shows what clients are looking for.
+Start Bettercap, select the wireless interface and run recon. Use `wifi.show` to see nearby access points and to confirm the adapter works.
+
+The rogue AP advertises its own base SSID. By default it also answers clients probing for network names they remember.
+
+This recon pass therefore shows what clients are looking for.
 
 **Shell**
 ```bash
@@ -85,13 +106,19 @@ wifi.recon on
 wifi.show
 ```
 
-Record the SSID you want the portal to advertise. For a captive portal that clients reach on their own, an open network with a name matching their probe list is the usual setup.
+Record the SSID you want the portal to advertise. Clients reach a captive portal on their own when the name matches their probe list.
+
+An open network is the usual setup for that case.
 
 **Checkpoint:** `wifi.show` lists nearby networks and the target interface is confirmed.
 
-## Step 3 — Configure the open rogue AP and portal path
+## Step 3 - Configure the open rogue AP and portal path
 
-Stop recon and set the rogue AP parameters. The captive portal requires `wifi.rogue.dhcp true`, which is the default. Set `wifi.rogue.encryption open` so clients associate without credentials, and point `wifi.rogue.captive_portal` at the directory created in step 1. Set `wifi.rogue.upstream` if you want traffic forwarded.
+Stop recon and set the rogue AP parameters. The captive portal requires `wifi.rogue.dhcp true`, which is the default.
+
+Set `wifi.rogue.encryption open` so clients associate without credentials. Point `wifi.rogue.captive_portal` at the directory created in step 1.
+
+Set `wifi.rogue.upstream` if you want traffic forwarded.
 
 **Bettercap session**
 ```text
@@ -103,13 +130,17 @@ set wifi.rogue.upstream eth0
 set wifi.rogue.captive_portal /tmp/portal
 ```
 
-`wifi.rogue.subnet` defaults to `10.0.0.0/24`. Leave `wifi.rogue.dhcp` at `true`; disabling DHCP breaks the captive portal because clients cannot obtain an address or reach the portal page.
+`wifi.rogue.subnet` defaults to `10.0.0.0/24`. Leave `wifi.rogue.dhcp` at `true`; disabling DHCP breaks the captive portal.
+
+Clients then cannot obtain an address or reach the portal page.
 
 **Checkpoint:** the SSID, open encryption, DHCP flag and portal path are all set.
 
-## Step 4 — Start the portal and confirm the DHCP lease
+## Step 4 - Start the portal and confirm the DHCP lease
 
-Start the rogue AP. It begins advertising the SSID, answering probe requests and serving the portal directory. Run `wifi.rogue show` to see connected clients and their assigned addresses.
+Start the rogue AP. It begins advertising the SSID, answering probe requests and serving the portal directory.
+
+Run `wifi.rogue show` to see connected clients and their assigned addresses.
 
 **Bettercap session**
 ```text
@@ -117,13 +148,17 @@ wifi.rogue on
 wifi.rogue show
 ```
 
-When a client associates and requests an address, the built-in DHCP server assigns one from the pool. The lease is recorded in `wifi.rogue show` and emitted as a `wifi.rogue.client.ip` event. If the client does not associate, check whether its preferred SSID matches the advertised SSID or the default impersonation pool.
+When a client associates and requests an address, the built-in DHCP server assigns one from the pool. The lease is recorded in `wifi.rogue show` and emitted as a `wifi.rogue.client.ip` event.
 
-**Checkpoint:** the rogue AP is running and at least one client has obtained an IP address in `wifi.rogue show`.
+If the client does not associate, check its preferred SSID. It must match the advertised SSID or the default impersonation pool.
 
-## Step 5 — Watch for the client IP event and login prompt
+**Checkpoint:** the rogue AP is running. At least one client has an IP address in `wifi.rogue show`.
 
-Watch the event stream for `wifi.rogue.client.ip` and confirm that the device displays its captive portal login prompt. The operating system will request its connectivity-check URL; `index.html` answers that request and the popup appears, after which the browser is sent to the portal page.
+## Step 5 - Watch for the client IP event and login prompt
+
+Watch the event stream for `wifi.rogue.client.ip`. Confirm that the device displays its captive portal login prompt.
+
+The operating system requests its connectivity-check URL. `index.html` answers that request, so the popup appears and the browser opens the portal page.
 
 **Bettercap session**
 ```text
@@ -131,20 +166,28 @@ events.show 20
 wifi.rogue show
 ```
 
-Some devices open the portal in a browser automatically, while others show a notification that must be tapped. On the device, browse to an HTTP URL to reach the portal if the popup does not open. Other paths are served from your portal files.
+Some devices open the portal in a browser automatically. Others show a notification that must be tapped.
+
+Browse to an HTTP URL on the device if the popup does not open.
+
+Other paths are served from your portal files.
 
 **Checkpoint:** a `wifi.rogue.client.ip` event appears and the device displays the portal page or login prompt.
 
-## Step 6 — Stop the portal and clean up
+## Step 6 - Stop the portal and clean up
 
-Stop the rogue AP when finished and verify the command returns to the prompt. Turning it off releases the wireless interface so recon or another Wi-Fi module can use it again.
+Stop the rogue AP when finished and verify the command returns to the prompt. Turning it off releases the wireless interface for recon or another module.
 
 **Bettercap session**
 ```text
 wifi.rogue off
 ```
 
-If you paired the portal with an external web server or DNS service, stop that separately. The rogue module only serves the static directory and runs its own DHCP server; custom request handling on other ports or hostnames requires a separate service. Remove the temporary directory if you no longer need it.
+If you paired the portal with an external web server or DNS service, stop that separately. The rogue module only serves the static directory and runs its own DHCP server.
+
+Custom request handling on other ports or hostnames requires a separate service.
+
+Remove the temporary directory if you no longer need it.
 
 **Shell**
 ```bash
@@ -152,6 +195,24 @@ rm -rf /tmp/portal
 ```
 
 **Checkpoint:** `wifi.rogue off` completes cleanly and the interface is no longer claimed.
+
+## How the portal flow works on a device
+
+Captive portals depend on a simple HTTP probe. The device asks whether the network has internet access.
+
+If the reply does not match what it expects, the device opens a login page.
+
+`index.html` is the page that receives that probe. It should load quickly and work on a small screen.
+
+The rest of the directory holds your own pages, images and styles. Link them with relative URLs so they work behind the rogue AP.
+
+Form posts need a backend to store data. A static directory cannot process them, so use JavaScript or a second server.
+
+DHCP must stay on because the device needs an address before any HTTP request. The subnet pool defines how many clients can join.
+
+If you forward traffic through an upstream interface, keep forwarding enabled. Without it, clients receive a lease but cannot reach the internet.
+
+Stop the rogue AP after testing to free the radio. Then stop any helper server and remove temporary files.
 
 ## Limits and decisions
 

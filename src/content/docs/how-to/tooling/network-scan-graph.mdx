@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: tooling
+  card: "Build a network graph, view it live and export DOT or JSON."
   kind: procedure
   modules: [graph, ui]
   difficulty: beginner
@@ -17,31 +18,47 @@ howto:
   reference: Bettercap 2.43.0
   order: 70
   steps:
-    - name: Step 1 — Start the graph module
+    - name: Step 1 - Start the graph module
       text: Turn on graph before discovery begins so the module receives the first node and edge events from the session.
-    - name: Step 2 — Start discovery and populate nodes
+    - name: Step 2 - Start discovery and populate nodes
       text: Enable net.probe and net.recon for LAN hosts, and wifi.recon when a wireless adapter is available, so graph can observe devices and relationships.
-    - name: Step 3 — Check graph events in the session
+    - name: Step 3 - Check graph events in the session
       text: Inspect the event stream for graph.node.new and graph.edge.new entries and confirm the session inventory contains discovered devices.
-    - name: Step 4 — View the live map in the web UI
+    - name: Step 4 - View the live map in the web UI
       text: Start the ui module, open the default local dashboard address in a browser and inspect the live device map while discovery continues.
-    - name: Step 5 — Export DOT and render it with Graphviz
+    - name: Step 5 - Export DOT and render it with Graphviz
       text: Run graph.to_dot to write the diagram file, then render it to SVG with the Graphviz dot command.
-    - name: Step 6 — Export JSON and inspect nodes and edges
+    - name: Step 6 - Export JSON and inspect nodes and edges
       text: Run graph.to_json and format the output to check that each edge source and target matches a node id, noting that isolated devices are omitted by default.
-    - name: Step 7 — Apply privacy or disconnected options and stop
+    - name: Step 7 - Apply privacy or disconnected options and stop
       text: Enable graph.privacy to mask MAC addresses or graph.disconnected to include disconnected edges, re-export, then stop graph and the discovery modules.
 ---
 
-Bettercap's **graph** module builds a network map from observations reported by LAN, Wi-Fi and Bluetooth Low Energy events during a session. Each node represents an entity such as a device or network name, and each edge records a directed relationship between two nodes. With discovery running, the map grows as clients associate, hosts appear and access points are seen.
+Bettercap's **graph** module builds a network map from session observations. It uses LAN, Wi-Fi and Bluetooth Low Energy events to add details.
 
-This guide starts the graph module before discovery, checks the graph events, opens the local web UI, exports the map as Graphviz DOT and Graph JSON, and applies the privacy and disconnected-edge options. The relationship model, export formats and parameters are documented in the [graph reference](/modules/core/graph/); event names come from the [session events reference](/modules/core/eventsstream/).
+Each node represents an entity such as a device or network name. Each edge records a directed relationship between two nodes.
 
-You need Bettercap 2.43.0, Graphviz for the `dot` rendering step and `python3` for formatting JSON. A monitor-mode wireless adapter is only required for the Wi-Fi part of discovery; omit `wifi.recon` on a wired-only session. Exports reflect only what the session observed, so devices that were offline or not seen during collection will not appear.
+With discovery running, the map grows as clients associate, hosts appear and access points are seen.
 
-## Step 1 — Start the graph module
+This guide starts `graph` before discovery and checks the graph events. It opens the local web UI and exports the map as Graphviz DOT and graph JSON.
 
-Turn on `graph` before starting discovery so it receives the initial node and edge events rather than missing the first observations. The default database path is `/usr/local/share/bettercap/graph`, and the export settings can be inspected while the module runs. Use `active` to confirm the module started.
+It then applies the privacy and disconnected-edge options. The relationship model, export formats and parameters are in the [graph reference](/modules/core/graph/).
+
+Event names come from the [session events reference](/modules/core/eventsstream/).
+
+You need Bettercap 2.43.0, Graphviz for the `dot` rendering step and `python3` for JSON formatting. A monitor-mode wireless adapter is required only for the Wi-Fi part.
+
+Omit `wifi.recon` on a wired-only session.
+
+Exports reflect only what the session observed. Devices that were offline or unseen during collection will not appear.
+
+## Step 1 - Start the graph module
+
+Turn on `graph` before starting discovery so it receives the first node and edge events. Starting later can miss early observations.
+
+The default database path is `/usr/local/share/bettercap/graph`. You can inspect the export settings while the module runs.
+
+Use `active` to confirm the module started.
 
 **Bettercap session**
 ```text
@@ -52,11 +69,15 @@ get graph.json.output
 active
 ```
 
-**Checkpoint:** `active` lists `graph`, and the output parameters show `bettergraph.dot` and `bettergraph.json` unless you changed them.
+**Checkpoint:** `active` lists `graph`. The output parameters show `bettergraph.dot` and `bettergraph.json` unless changed.
 
-## Step 2 — Start discovery and populate nodes
+## Step 2 - Start discovery and populate nodes
 
-LAN devices enter the session through `net.probe` and `net.recon`, while wireless access points and clients come from `wifi.recon` on a monitor-mode interface. Start the modules appropriate for the session, then leave them running long enough for clients to appear and relationships to form. On a wired-only session, skip `wifi.recon`.
+LAN devices enter the session through `net.probe` and `net.recon`. Wireless access points and clients come from `wifi.recon` on a monitor-mode interface.
+
+Start the modules suited to the session. Leave them running long enough for clients to appear and edges to form.
+
+On a wired-only session, skip `wifi.recon`.
 
 **Bettercap session**
 ```text
@@ -67,9 +88,13 @@ wifi.recon on
 
 **Checkpoint:** `active` lists the enabled discovery modules, and `net.show` or `wifi.show` begins returning discovered devices.
 
-## Step 3 — Check graph events in the session
+## Step 3 - Check graph events in the session
 
-The graph module reports new nodes as `graph.node.new` and new edges as `graph.edge.new`, which are documented session event tags. Let discovery run for a short interval, then inspect recent events and confirm the graph is seeing both devices and connections. A device alone produces a node; a relationship such as a Wi-Fi association produces edges between the device and the access point.
+The graph module reports new nodes as `graph.node.new` and new edges as `graph.edge.new`. Both are documented session event tags.
+
+Let discovery run for a short interval. Then inspect recent events and confirm the graph sees devices and connections.
+
+A device alone produces a node. A relationship such as a Wi-Fi association produces edges between device and access point.
 
 **Bettercap session**
 ```text
@@ -79,22 +104,32 @@ net.show
 wifi.show
 ```
 
-**Checkpoint:** recent events include `graph.node.new` and `graph.edge.new` entries, and the inventory lists hosts or access points that match them.
+**Checkpoint:** recent events include `graph.node.new` and `graph.edge.new` entries. The inventory lists hosts or access points that match them.
 
-## Step 4 — View the live map in the web UI
+## Step 4 - View the live map in the web UI
 
-The web UI displays devices and session events from the same session, and the `ui` module serves it on `127.0.0.1:8080` by default. The UI and the REST API each have their own address and port, and the API handles sign-in and session data, so review the API credentials if the dashboard asks you to sign in. Open the dashboard in a browser and inspect the live device map while discovery continues.
+The web UI displays devices and session events from the same session. The `ui` module serves it on `127.0.0.1:8080` by default.
+
+The UI and the REST API each have their own address and port. The API handles sign-in and session data.
+
+Review the API credentials if the dashboard asks you to sign in.
+
+Open the dashboard in a browser and inspect the live device map while discovery continues.
 
 **Bettercap session**
 ```text
 ui on
 ```
 
-**Checkpoint:** `http://127.0.0.1:8080/` loads in the browser and shows the discovered devices or relationships from the running graph.
+**Checkpoint:** `http://127.0.0.1:8080/` loads in the browser. It shows the discovered devices or relationships from the running graph.
 
-## Step 5 — Export DOT and render it with Graphviz
+## Step 5 - Export DOT and render it with Graphviz
 
-`graph.to_dot` writes a Graphviz DOT file to the path in `graph.dot.output`, which defaults to `bettergraph.dot` in the current directory. The default layout is `neato`, and `graph.dot.name` sets the graph name inside the file; you can change the layout with `set graph.dot.layout` if needed. Render the file with Graphviz `dot` to create an SVG you can open or attach to a report.
+`graph.to_dot` writes a Graphviz DOT file to the path in `graph.dot.output`. That path defaults to `bettergraph.dot` in the current directory.
+
+The default layout is `neato`, and `graph.dot.name` sets the graph name inside the file. You can change the layout with `set graph.dot.layout`.
+
+Render the file with Graphviz `dot` to create an SVG. You can open it or attach it to a report.
 
 **Bettercap session**
 ```text
@@ -107,11 +142,15 @@ get graph.dot.output
 dot -Tsvg bettergraph.dot -o graph.svg
 ```
 
-**Checkpoint:** `bettergraph.dot` and `graph.svg` exist, and opening the SVG shows nodes connected by labelled arrows.
+**Checkpoint:** `bettergraph.dot` and `graph.svg` exist. Opening the SVG shows nodes connected by labelled arrows.
 
-## Step 6 — Export JSON and inspect nodes and edges
+## Step 6 - Export JSON and inspect nodes and edges
 
-`graph.to_json` writes the graph as JSON to `graph.json.output`, defaulting to `bettergraph.json`. The JSON contains a node list and edge records; each edge has a `source` and `target` that should match an `id` in the node list, plus an `edge` object describing the relationship. By default the JSON export omits nodes that have no connection, so a discovered device can be present in the session inventory and absent from this file.
+`graph.to_json` writes the graph as JSON to `graph.json.output`, which defaults to `bettergraph.json`. The JSON contains a node list and edge records.
+
+Each edge has a `source` and `target` that should match an `id` in the node list. It also has an `edge` object describing the relationship.
+
+By default the JSON export omits nodes that have no connection. A discovered device can appear in the session inventory but not in this file.
 
 **Bettercap session**
 ```text
@@ -125,9 +164,13 @@ python3 -m json.tool bettergraph.json | head -60
 
 **Checkpoint:** the formatted JSON contains nodes and edges whose `source` and `target` values match node `id` entries.
 
-## Step 7 — Apply privacy or disconnected options and stop
+## Step 7 - Apply privacy or disconnected options and stop
 
-Set `graph.privacy true` to mask MAC addresses in subsequent exports, and set `graph.disconnected true` to include disconnected edges in the output graph. Re-run the exports after changing either option and inspect the rewritten DOT or JSON files to confirm the masking and extra edges. When collection is finished, turn `graph` and the discovery modules off; the UI can remain running until you exit the session.
+Set `graph.privacy true` to mask MAC addresses in later exports. Set `graph.disconnected true` to include disconnected edges in the output graph.
+
+Re-run the exports after changing either option. Inspect the rewritten DOT or JSON files to confirm masking and extra edges.
+
+When collection is finished, turn `graph` and the discovery modules off. The UI can remain running until you exit.
 
 **Bettercap session**
 ```text
@@ -141,7 +184,29 @@ net.recon off
 net.probe off
 ```
 
-**Checkpoint:** the re-exported files show masked identifiers and any disconnected edges, and `active` no longer lists `graph` or the discovery modules.
+**Checkpoint:** the re-exported files show masked identifiers and disconnected edges. `active` no longer lists `graph` or the discovery modules.
+
+## Reading the graph output
+
+The graph is a record of what discovery saw, not a live map of the whole network. Unknown devices stay absent until an observation creates a node.
+
+Edges are directional and describe a relationship. A Wi-Fi association and a LAN service can produce different edges.
+
+Check the export files after each option change. Privacy masking and disconnected edges alter the output without changing the session.
+
+The DOT layout controls how Graphviz draws the diagram. Different layouts can make a dense map easier to read.
+
+The JSON export is easier to process with scripts. Match each edge source and target to a node id before building summaries.
+
+Run discovery long enough to catch repeated observations. A device that appears once may drop before edges form.
+
+If a known device is missing from JSON, check whether it has any edges. The default export omits isolated nodes.
+
+Keep the graph module active for the whole collection window. Restarting it mid-scan may lose earlier state.
+
+Use `graph.privacy` when exports leave the local host. It masks MAC addresses in the generated files.
+
+Stop discovery modules before removing the output files. That avoids a late write recreating a file you deleted.
 
 ## Graph parameters and outputs
 

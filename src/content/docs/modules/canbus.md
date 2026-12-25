@@ -37,7 +37,53 @@ In [Bettercap v2.43.0](https://github.com/bettercap/bettercap/blob/v2.43.0/modul
 
 A matching DBC definition takes precedence. An incorrect database can therefore label a frame even when its signals belong to another vehicle.
 
-See the [Linux SocketCAN reference](https://docs.kernel.org/networking/can.html) for the distinction between the network interface and the frame data it carries.
+See the [Linux SocketCAN reference](https://docs.kernel.org/networking/can.html). It explains the network interface and the frame data it carries.
+
+## Choosing an input
+
+Bettercap can read live traffic or saved traffic. The transport option chooses the live path.
+
+Set it to can for a SocketCAN interface. Set it to udp for CAN data over a network socket.
+
+The device option names the CAN device and defaults to can0. A candump log provides offline input.
+
+Set the dump option to the path of the log file. The module then reads frames from that file.
+
+The dump inject option can write those frames to the selected device. Use it when you want to replay captured traffic on a bus.
+
+Each source has limits. A SocketCAN interface needs operating system support.
+
+A UDP link needs both sides to agree on the frame format. A candump log contains only what was recorded.
+
+Choose the source that matches the question. Use a live source for current state.
+
+Use a log when the event already passed. The filter option limits which frames the module reports.
+
+It takes a boolean expression. This is useful when the bus carries many message types.
+
+Filter early so the output stays readable. A filter changes reporting, not the underlying bus traffic.
+
+## Decoding with DBC and OBD-II
+
+A DBC file describes messages and signals for a vehicle or device. The load command accepts a name from the available list or a path from disk.
+
+The file provides names, bit positions, scaling and units. The decoder then uses those definitions for each frame.
+
+The DBC file must match the target and its revision. A wrong file can still produce values.
+
+Those values may look plausible while describing the wrong signal. Check the source and version of every DBC file you load.
+
+Compare the file with the vehicle or device under study. The OBD-II decoder covers supported standard parameter IDs.
+
+Enable it with the parse obd2 option. It does not need a DBC file for those standard IDs.
+
+Manufacturer specific signals can still need a DBC definition. A DBC match takes precedence over the OBD-II path.
+
+When neither decoder recognizes a frame, the module can still show it. The identifier and bytes remain available as raw data.
+
+Their physical meaning stays unknown in that case. Record the raw frame if you need to study it later.
+
+Add a matching definition when the signal becomes known.
 
 ## Reading a decoded signal
 
@@ -99,6 +145,68 @@ If an hexadecimal frame ID is specified, create a randomized version of it and i
 | `can.filter`      |         | Optional boolean expression to select frames to report.                      |
 | `can.parse.obd2`  | `false` | Enable built in OBD2 PID parsing.                                            |
 | `can.transport`   | `can`   | Network type, can be 'can' for SocketCAN or 'udp'.                           |
+
+## Injection and fuzzing
+
+The inject command sends a raw frame. The argument uses the id#data form.
+
+The command parses that expression and puts the frame on the bus. Keep the identifier and data length valid for the bus.
+
+A malformed expression does not make a usable frame. The fuzz command creates randomized frames.
+
+With a hexadecimal frame ID, it varies the frame content and injects it. With a node name, it picks a message for that node instead.
+
+A DBC file makes the node mode possible. The optional size argument sets the data length for ID mode.
+
+Use injection on a bus you control. A random frame can disturb real devices.
+
+Start with one known frame before you fuzz. Observe how the bus and devices respond.
+
+Keep the test short and note the IDs you use.
+
+## Practical notes
+
+Record the tool version with every result. Also record the input source and the DBC revision.
+
+Signal meanings depend on those details. Two readings are comparable only when the definitions match.
+
+Compare values with the units from the same file. A missing value can mean several things.
+
+The frame may not appear in the capture. The DBC file may lack a definition for it.
+
+The value may equal zero for that moment. Check all three causes before you draw a conclusion.
+
+Use recorded or simulated traffic when you study a new definition. Remove identifying details from examples.
+
+Share the smallest frame sample that shows the issue. Include the DBC signal definition with the sample when possible.
+
+Review the device path before you enable the module. A SocketCAN device and a character device path are not the same.
+
+The examples use a device path under /dev. Check what your system exposes and set the option to match.
+
+A wrong path produces no useful traffic.
+
+## Common failure modes
+
+No frames appear when the input is not active. Check the device name and the transport setting.
+
+For a log file, confirm the path and file contents. For UDP, confirm both endpoints and the frame format.
+
+Confirm the module is running after the settings change. Decoded values can look wrong when the DBC file is wrong.
+
+Check the file revision and the bit numbering. Test one known frame against a manual calculation.
+
+Compare the result with the table on this page. If two definitions conflict, choose the correct one before analysis.
+
+A filter can hide all visible frames. Test the expression on a small sample first.
+
+Clear the filter when you need a full view. A filter is a view setting, not a repair tool.
+
+Fuzzing can produce unexpected bus behavior. Start with a single frame.
+
+Increase variation only after you see the response. Stop the module when the test ends.
+
+Record the frames you sent so the result is repeatable.
 
 ## Examples
 

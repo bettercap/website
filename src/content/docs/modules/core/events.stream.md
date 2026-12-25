@@ -17,6 +17,120 @@ Each event has a type and data from the module that reported it. For example, a 
 | [REST API or WebSocket](/modules/core/apirest/#routes) | Event data for other apps |
 | [Network graph](/modules/core/graph/) | Links between devices |
 
+## How the event stream works
+
+Every module reports activity as session events. Each event has a tag that names its type.
+
+It also carries data from the module that produced it. The events stream displays these events in the console.
+
+The stream module is enabled by default when a session starts. You can still stop and restart it with its commands.
+
+Stopping it pauses display of new events. Existing buffered events stay available until cleared.
+
+Event data also feeds other parts of Bettercap. The web interface shows events in time order.
+
+The REST API and WebSocket expose event data to other programs. The graph modules turn selected events into nodes and edges.
+
+## Filtering and triggers
+
+Filters reduce console noise during long sessions. The events.ignore command hides matching event identifiers.
+
+The filter string matches the event tag. Repeated calls add more ignored identifiers.
+
+The events.include command removes a filter. The argument identifies the event you want visible again.
+
+The events.filters command prints current filters. Clearing the list restores all events with events.filters.clear.
+
+Triggers run commands when a matching event occurs. The events.on command defines a new trigger.
+
+Give it a tag and the commands to run. The session runs those commands each time the tag appears.
+
+Placeholders in trigger commands read event payload fields. The syntax supports expressions and XPath queries on JSON.
+
+The examples use fields such as a client MAC address. This connects discovery events to follow-up actions.
+
+The events.waitfor command pauses until a tagged event arrives. Without a timeout it waits indefinitely.
+
+With a timeout it gives up after the specified seconds. Use it in scripts to sequence work after discovery.
+
+The events.triggers command lists defined triggers. The events.trigger.delete command removes one trigger by its identifier.
+
+The events.triggers.clear command removes all triggers at once. Review the list before deleting so you keep needed triggers.
+
+## Output and rotation
+
+By default events are written to standard output. The events.stream.output parameter redirects them to a file.
+
+Set it to a path when you want a persistent log. Leaving it empty keeps the standard console output.
+
+Log rotation controls how large output files grow. The events.stream.output.rotate parameter turns rotation on or off.
+
+Rotation is enabled by default. Related settings control compression and file names.
+
+The rotate.how setting chooses size or time based rotation. The rotate.when setting gives the size or duration threshold.
+
+The default threshold is ten megabytes in size mode. The rotate.format setting shapes the rotated file names.
+
+The time format controls timestamps shown on events. The events.stream.time.format parameter holds a Go time layout.
+
+The default shows hours, minutes and seconds. Change it when logs need full dates for correlation.
+
+## HTTP dump options
+
+Some parameters control how HTTP details appear in events. The events.stream.http.request.dump value enables request dumps.
+
+The events.stream.http.response.dump value enables response dumps. Both are disabled by default.
+
+The hex format option controls how dumped bodies appear. The events.stream.http.format.hex parameter is enabled by default.
+
+Hex output keeps binary bodies readable in the console. Disable it when plain text output is more useful.
+
+## Practical notes
+
+Use filters during long discovery runs. Noisy events can hide the entries you care about.
+
+Clear the buffer with events.clear before a new test. That keeps results from different stages separate.
+
+Combine waitfor with discovery commands for timing. The examples start device discovery and wait for a new device.
+
+A timeout prevents a script from waiting forever. Pick a timeout longer than normal discovery takes.
+
+Triggers are powerful and easy to leave active. List them with events.triggers before ending the session.
+
+Remove triggers that are specific to one test. Persistent triggers can fire unexpectedly in later sessions.
+
+## Common failure modes
+
+A misspelled filter value may hide unexpected events. Print the filter list when output is missing.
+
+Remove the filter with events.include or clear the whole list. Check the exact tag against the event table.
+
+A waitfor command with no timeout can hang a script. Add a timeout for automated sessions.
+
+Shorten discovery intervals when possible. Confirm discovery modules are running before you wait.
+
+A trigger with wrong placeholders can pass empty values. Check the event fields available for that tag.
+
+Test the placeholder with a simple echo command first. Remove malformed triggers promptly.
+
+Read the event table before you write a trigger. The tag must match the table exactly.
+
+A small spelling error keeps the trigger from firing. Test with events.show after the event occurs.
+
+Watch the buffer size during a long run. Old events can push useful ones out of view.
+
+Save the output to a file when you need history. Clear the buffer before you start a new test.
+
+Use short timeouts for commands that wait on events. A long wait can block the rest of your script.
+
+Run a manual test first to learn the timing. Then set the timeout with some room to spare.
+
+Check the output file path when logging to disk. The folder must exist and allow writes.
+
+A wrong path drops the events you wanted to keep. Fix the path and start the stream again.
+
+Check the clock on the host when logs move between systems. Matching times make it easy to line up events.
+
 ## How Tos
 
 - [How to Trigger Attacks from Network Events](/how-to/tooling/trigger-attack-from-events/)
@@ -122,8 +236,7 @@ Wait for an event with the given tag either forever or for a timeout in seconds.
 
 Define a new **trigger** that runs COMMANDS when TAG is triggered.
 
-Use placeholders in COMMANDS to access event payload fields.
-Supports [XPath queries on JSON](https://github.com/antchfx/xpath) between brackets.
+Use placeholders in COMMANDS to access event payload fields. Supports [XPath queries on JSON](https://github.com/antchfx/xpath) between brackets.
 
 ### `events.triggers`
 
@@ -196,8 +309,7 @@ Same thing but with a 10 seconds timeout:
 ble.recon on; events.waitfor ble.device.new 10
 ```
 
-When a new **WiFi client** is found, launch a [deauth attack](/modules/wifi/#wifideauth-bssid).
-When a new **access point** is found, try to associate:
+When a new **WiFi client** is found, launch a [deauth attack](/modules/wifi/#wifideauth-bssid). When a new **access point** is found, try to associate:
 
 ```bash
 events.on wifi.client.new wifi.deauth {{Client/mac}}

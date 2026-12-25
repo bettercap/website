@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: network
+  card: "Capture filtered traffic with net.sniff and analyze it in Wireshark."
   kind: procedure
   modules: [net.sniff]
   difficulty: beginner
@@ -17,29 +18,47 @@ howto:
   reference: Bettercap 2.43.0
   order: 70
   steps:
-    - name: Step 1 — Choose the interface and capture file
+    - name: Step 1 - Choose the interface and capture file
       text: Start Bettercap on the interface to monitor and set net.sniff.interface and net.sniff.output so captured packets are written to a pcap file.
-    - name: Step 2 — Narrow the capture with a BPF filter
+    - name: Step 2 - Narrow the capture with a BPF filter
       text: Set net.sniff.filter with BPF syntax, decide whether local host traffic is included and keep verbose output off for normal captures.
-    - name: Step 3 — Start the sniffer
+    - name: Step 3 - Start the sniffer
       text: Enable net.sniff and confirm the module starts before generating or waiting for traffic on the chosen interface.
-    - name: Step 4 — Verify traffic and session statistics
+    - name: Step 4 - Verify traffic and session statistics
       text: Read net.sniff stats and the event stream to confirm packets are captured and understand why local traffic may be skipped.
-    - name: Step 5 — Stop and open the capture in Wireshark
+    - name: Step 5 - Stop and open the capture in Wireshark
       text: Stop net.sniff and open the written pcap in Wireshark to inspect protocols, payloads and encrypted TLS metadata offline.
-    - name: Step 6 — Analyze an existing pcap with net.sniff.source
+    - name: Step 6 - Analyze an existing pcap with net.sniff.source
       text: Point net.sniff.source at the saved pcap in a fresh session, enable verbose output and replay the capture into the event stream.
 ---
 
-Bettercap's `net.sniff` module captures packets visible to a chosen interface and can write them to a pcap file for Wireshark. It supports BPF filters, payload regular expressions, an option to include packets from the local host and an offline mode that reads an existing pcap instead of the live interface. The pcap can then be opened in Wireshark or replayed through Bettercap's parsing pipeline.
+Bettercap's `net.sniff` module captures packets visible on a chosen interface. It can save those packets to a pcap file for Wireshark analysis.
 
-The default filter is `not arp`, while `net.sniff.output` writes captured packets to a file and `net.sniff.local` controls whether packets from or to the Bettercap host are included. With `net.sniff.verbose` false, only application-layer details such as SNI and HTTP are sent to the event stream; setting it true sends every captured and parsed packet. `net.sniff.regexp` further restricts events to packets whose payload matches a regular expression.
+It supports BPF filters, payload regex checks, local host traffic and offline replay. The offline mode reads an existing pcap instead of a live interface.
 
-You need capture privileges on the interface and a writable path for the pcap. Only traffic visible on the selected interface is captured, so switched unicast between other hosts is invisible unless it passes through this host or the interface sees it in monitor mode. A pcap stores full packet payloads and can contain credentials or personal data, and encrypted TLS traffic stays ciphertext in the capture; only headers and metadata are readable without session keys.
+The pcap can be opened in Wireshark later. It can also be replayed through Bettercap's parsing pipeline.
 
-## Step 1 — Choose the interface and capture file
+The default filter is `not arp`. The `net.sniff.output` option writes captured packets to a file.
 
-Start Bettercap on the interface connected to the traffic and point the sniffer at that interface explicitly. Set `net.sniff.output` to a writable pcap path so every captured packet is saved for Wireshark.
+`net.sniff.local` controls whether packets from this host appear.
+
+With `net.sniff.verbose` false, events show application details such as SNI and HTTP. Setting it true sends every captured and parsed packet to the event stream.
+
+`net.sniff.regexp` restricts events to packets with payloads that match a regular expression.
+
+You need capture privileges on the interface and a writable path for the pcap. Only traffic visible on the selected interface is captured.
+
+Switched unicast between other hosts stays invisible unless it crosses this host. It can also appear if the interface sees it in monitor mode.
+
+A pcap stores full packet payloads and can contain credentials or personal data. Encrypted TLS traffic stays ciphertext in the capture.
+
+Only headers and metadata are readable without session keys.
+
+## Step 1 - Choose the interface and capture file
+
+Start Bettercap on the interface that carries the traffic. Point the sniffer at that interface explicitly.
+
+Set `net.sniff.output` to a writable pcap path. Saved packets will then be ready for Wireshark.
 
 **Shell**
 ```bash
@@ -54,9 +73,11 @@ set net.sniff.output /tmp/capture.pcap
 
 **Checkpoint:** the interface name matches the active adapter and `/tmp/capture.pcap` is writable. The file itself is written while sniffing runs.
 
-## Step 2 — Narrow the capture with a BPF filter
+## Step 2 - Narrow the capture with a BPF filter
 
-Set a BPF expression so the pcap only contains relevant packets. The default filter is `not arp`; the example below also skips DNS queries, while `net.sniff.local false` excludes packets from or to this computer and `net.sniff.verbose false` keeps event output to application-layer details.
+Set a BPF expression so the pcap only contains relevant packets. The default filter is `not arp` and the example below also skips DNS queries.
+
+`net.sniff.local false` excludes packets from or to this computer. `net.sniff.verbose false` keeps event output to application details.
 
 **Bettercap session**
 ```text
@@ -65,11 +86,15 @@ set net.sniff.local false
 set net.sniff.verbose false
 ```
 
-**Checkpoint:** the filter is accepted and `net.sniff.local` matches the goal: false for transit traffic only, true when traffic generated by this host must also be captured. `net.sniff.regexp` can be set later to keep only payloads matching a pattern.
+**Checkpoint:** the filter is accepted and `net.sniff.local` matches the goal. Use false for transit traffic only and true to include this host.
 
-## Step 3 — Start the sniffer
+`net.sniff.regexp` can be set later to keep only payloads that match a pattern.
 
-Enable the sniffer with the interface, output file and filter already configured. From this point packets matching the filter are written to the pcap and parsed for events according to the verbosity setting.
+## Step 3 - Start the sniffer
+
+Enable the sniffer after the interface, output file and filter are set. Matching packets are then written to the pcap.
+
+Bettercap also parses those packets for events. The verbosity setting controls how much detail appears.
 
 **Bettercap session**
 ```text
@@ -78,9 +103,11 @@ net.sniff on
 
 **Checkpoint:** the session reports `net.sniff` starting with the configured interface and filter. If the module reports an error, check the interface name and BPF expression before continuing.
 
-## Step 4 — Verify traffic and session statistics
+## Step 4 - Verify traffic and session statistics
 
-Use the stats command to read the sniffer configuration and packet counters, then check the event stream for parsed application-layer details. If `net.sniff.local` is false and no transit traffic exists on the link, counters stay at zero because only this host is communicating.
+Use the stats command to read the sniffer setup and packet counters. Then check the event stream for parsed application details.
+
+If `net.sniff.local` is false and the link has no transit traffic, counters stay at zero. This happens when only this host is talking.
 
 **Bettercap session**
 ```text
@@ -88,11 +115,15 @@ net.sniff stats
 events.show 20
 ```
 
-**Checkpoint:** statistics show nonzero counters or events show HTTP, TLS or DNS details from traffic on the link. To capture this host's own traffic instead, set `net.sniff.local true`; to see every parsed packet, set `net.sniff.verbose true`.
+**Checkpoint:** statistics show nonzero counters or events show HTTP, TLS or DNS details. The event stream confirms that traffic on the link is being parsed.
 
-## Step 5 — Stop and open the capture in Wireshark
+To capture this host's own traffic, set `net.sniff.local true`. For every parsed packet, set `net.sniff.verbose true`.
 
-Stop the sniffer to flush and close the pcap cleanly, then open the file in Wireshark. Wireshark shows protocols, addresses and payloads; TLS application data remains encrypted and only handshake and header metadata is readable.
+## Step 5 - Stop and open the capture in Wireshark
+
+Stop the sniffer to flush and close the pcap cleanly. Then open the file in Wireshark.
+
+Wireshark shows protocols, addresses and payloads. TLS application data remains encrypted, so only handshake and header metadata is readable.
 
 **Bettercap session**
 ```text
@@ -104,11 +135,13 @@ net.sniff off
 wireshark /tmp/capture.pcap
 ```
 
-**Checkpoint:** Wireshark opens `/tmp/capture.pcap` and lists packets matching the filter used during capture. An empty capture points back to the interface, filter or local-traffic setting rather than to Wireshark.
+**Checkpoint:** Wireshark opens `/tmp/capture.pcap` and lists packets that match the capture filter. An empty file usually points to the interface, filter or local-traffic setting.
 
-## Step 6 — Analyze an existing pcap with net.sniff.source
+## Step 6 - Analyze an existing pcap with net.sniff.source
 
-In a fresh session, point `net.sniff.source` at the saved pcap so the sniffer reads the file instead of a live interface. Verbose output sends every parsed packet to the event stream, which lets Bettercap's own dissectors replay the capture.
+Start a fresh session and point `net.sniff.source` at the saved pcap. The sniffer then reads the file instead of a live interface.
+
+Verbose output sends every parsed packet to the event stream. This lets Bettercap's own dissectors replay the capture.
 
 **Shell**
 ```bash
@@ -124,7 +157,63 @@ events.show 50
 net.sniff off
 ```
 
-**Checkpoint:** events replay packets from the pcap while no new packets are captured from the interface. Start a session without `net.sniff.source` before returning to live sniffing.
+**Checkpoint:** events replay packets from the pcap while no new packets are captured. Start a session without `net.sniff.source` before returning to live sniffing.
+
+## How capture options interact
+
+The filter runs before packets are written to disk or parsed for events. A narrow filter reduces file size and event noise at the same time.
+
+The local flag decides whether Bettercap looks at its own traffic. Keep it false for transit monitoring.
+
+Set it true when testing traffic from the Bettercap host.
+
+Verbose output is useful for checking parser behavior. On a busy link it can flood the event stream.
+
+Use it in short bursts or combine it with a filter.
+
+The sniffer reads frames from the interface in promiscuous mode. On a switched LAN, you normally need a mirror port or a relay path.
+
+That path is what lets other hosts show up.
+
+Offline replay ignores live traffic while `net.sniff.source` is set. This makes it a safe way to test filters and regex rules.
+
+The same capture can be parsed again after changes.
+
+Each packet can match the filter but still lack a useful decoder. In that case Wireshark may show more detail than the event stream.
+
+Check both views when a protocol looks incomplete.
+
+Output files grow with packet size and link activity. Check free disk space before long captures on busy links.
+
+Stop the sniffer before copying the file to another machine.
+
+A pcap written by Bettercap keeps the original link-layer headers. Wireshark can then apply its own display filters later.
+
+## Practical filter and replay notes
+
+Write BPF filters with care. A syntax error prevents the module from starting.
+
+Test a simple expression first, then add terms one at a time.
+
+Use `net.sniff.interface` when Bettercap runs with more than one active adapter. The explicit name removes any doubt about where capture runs.
+
+`net.sniff.local true` is helpful when you check a local service. It also captures DNS lookups and other background traffic from your own host.
+
+`net.sniff.verbose true` is the quickest way to test a parser. Combine it with a payload regex or BPF filter to keep the output readable.
+
+Short runs limit the amount of event noise you must read.
+
+Offline replay works well for repeatable tests. The same capture can be parsed again after you change a filter or regexp.
+
+Reset the session between runs so old events do not confuse the result.
+
+Clear `net.sniff.source` before returning to live capture. Otherwise Bettercap keeps reading the old file instead of the interface.
+
+An empty pcap is usually a filter or interface problem. Confirm that the link carries traffic and that the BPF expression accepts it.
+
+A quick Wireshark open shows whether the file has any packets.
+
+Stop the sniffer before copying or opening the pcap in Wireshark. This flushes pending buffers and gives a clean file.
 
 ## Decision and limits
 

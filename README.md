@@ -31,7 +31,7 @@ Uncommitted files have no new commit date yet.
 Task guides live under `src/content/docs/how-to/<category>/` and use the docs
 collection with `sidebar.hidden: true`. Each guide has a `howto` frontmatter block
 with its category, modules, difficulty, time, reference and `steps`. Every visible
-`## Step N — Name` heading must match the corresponding `howto.steps[].name`
+`## Step N - Name` heading must match the corresponding `howto.steps[].name`
 exactly; the build check compares the headings with the generated `HowTo` schema.
 
 Category hubs are normal docs pages at `src/content/docs/how-to/<category>/index.mdx`

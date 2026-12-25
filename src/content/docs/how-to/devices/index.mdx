@@ -5,9 +5,95 @@ description: Bettercap how-tos for Bluetooth LE, wireless HID, CAN bus, GPS, Zer
 
 import HowToGuides from "../../../../components/HowToGuides.astro";
 
-These guides leave the 802.11 and Ethernet layers behind: Bluetooth Low Energy services and smart locks, 2.4 GHz wireless keyboards and mice, CAN bus traffic and diagnostics, Zeroconf service impersonation and a fake AirPrint printer. Hardware matters here — each guide lists the adapter, dongle or bus interface before the commands.
+These guides leave the 802.11 and Ethernet layers behind. They focus on Bluetooth Low Energy, wireless input devices, CAN bus traffic and local network services.
 
-The [BLE](/modules/ble/), [wireless HID](/modules/hid/), [CAN bus](/modules/canbus/) and [zerogod](/modules/ethernet/zerogod/) reference pages cover the complete parameter sets and platform limits.
+Each guide covers one device class and one clear result. You get the exact commands, the hardware it needs and a checkpoint after each step.
+
+Hardware matters more here than in the network guides. Every page lists the adapter, dongle or bus interface before the commands.
+
+The [BLE](/modules/ble/), [wireless HID](/modules/hid/), [CAN bus](/modules/canbus/) and [zerogod](/modules/ethernet/zerogod/) references cover all parameters. They also list platform limits.
+
+## Bluetooth Low Energy and smart locks
+
+Bluetooth Low Energy is common on locks, sensors, trackers and wearables. Bettercap can scan advertisements, connect to a device and list its GATT tree.
+
+The BLE guides show how to find a device by name, address or signal strength. They also explain how to list services and characteristics once connected.
+
+A GATT characteristic may hold status data, settings or a command channel. Some values are readable without pairing, while others need bonding or an app login.
+
+The smart lock guide walks through discovery, listing and a careful write test. It shows how to check the result and how to spot an access check.
+
+Not every device uses a standard profile. Many vendors use custom UUIDs, so the guide teaches a method.
+
+Radio conditions affect BLE range and stability. A weak RSSI reading can mean distance, interference or a device that is busy with another host.
+
+## Wireless keyboards and mice
+
+Many wireless keyboards and mice use proprietary 2.4 GHz links rather than Bluetooth. Bettercap's HID module can observe those links through a compatible dongle.
+
+The HID guides explain how to capture keystrokes and how to send input to a host. They cover the Duckyscript path and the limits of each injected command.
+
+These tests need the right radio hardware and a clear view of the target channel. The pages list the required sniffing or injection dongle before showing any command.
+
+Keystroke capture depends on timing and on the device being active. A silent target may simply be idle, so confirm that the keyboard or mouse is sending traffic.
+
+Injection tests are sensitive to keyboard layout and host state. Read the page's check step before assuming that a payload ran as expected.
+
+## CAN bus and automotive interfaces
+
+CAN bus is the shared network inside many vehicles and industrial machines. It carries short frames between controllers, sensors and actuators.
+
+The CAN guides cover bus discovery, frame capture, fuzzing and replay. They also explain how to pick a safe frame and how to watch the response.
+
+An interface adapter is required before any command will work. The pages describe the supported serial or USB adapters and the bit rate settings.
+
+CAN traffic is stateful and often periodic. A single captured frame may not make sense until you compare it with the surrounding stream.
+
+Replaying a frame can change a device state or trigger a fault. Use the checkpoints to confirm what changed before sending the next frame.
+
+Modern vehicles may isolate buses behind gateways. The guides describe how to find which bus carries the traffic you want to study.
+
+## Zeroconf, GPS and local impersonation
+
+Zeroconf and mDNS make local services easy to find. Bettercap can watch those announcements and can also advertise services of its own.
+
+The Zeroconf guide shows how to discover hosts and services on a LAN. It also covers the limits of spoofing names or service records in a local segment.
+
+A fake AirPrint printer shows how a local service can be advertised to nearby clients. The guide covers the needed ports, names and test print step.
+
+GPS support adds location data to Bettercap sessions. The wardriving guide uses it to tag access points.
+
+Other modules can read the same position object. That shared state keeps location data consistent across modules in one session.
+
+These local services depend on multicast traffic. A client that ignores multicast or uses a different subnet may never see the advertised service.
+
+## Before you start
+
+Pick the adapter or bus interface before you install software. The driver and firmware often decide which commands work.
+
+A short scan gives you real device names and addresses. Use those values when you fill in the example commands.
+
+Keep a test log with device type, address, adapter and result. That log helps you repeat a run or ask for help later.
+
+Record the operating system version as well. That detail matters when a driver behaves oddly.
+
+## How to read these guides
+
+Every device how-to starts with a short note on what the method can and cannot do. Read that part first so you know whether your hardware and target fit.
+
+Steps are ordered by dependency. A later command may assume that discovery or pairing is done.
+
+Do not skip ahead when a checkpoint fails.
+
+Each command block is labelled by where it runs. Shell commands start outside Bettercap, and session commands run inside the interactive prompt.
+
+The checkpoints tell you what a successful step looks like. If the output differs, check the troubleshooting table before changing several settings at once.
+
+Module reference pages list every parameter and event name. Use them to check a default or tune a value for your setup.
+
+The reference links also explain platform limits. BLE and CAN support can vary by operating system, adapter and driver version.
+
+Start with the device class you actually have in hand. A working scan and a clean enumeration are better than guessing at commands from another guide.
 
 ## All device how-tos
 

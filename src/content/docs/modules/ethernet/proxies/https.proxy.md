@@ -63,7 +63,15 @@ Stop the **HTTPS proxy** server.
 | `https.proxy.whitelist`                      |                                              | Comma separated list of hostnames to proxy if the blacklist is used (wildcard expressions can be used). |
 
 :::caution
-`https.proxy.cve_2026_114015` is a vulnerability-reproduction/test mode for CVE-2026-114015. Instead of signing a leaf with the proxy CA, it serves a malformed leaf certificate (valid attacker SPKI without the outer signature fields) followed by the real origin certificate chain. Only unpatched Apple TLS stacks that silently skip unparseable certificates will accept it; patched Apple releases and strict TLS clients reject the handshake. Use it only on devices and networks you own or are explicitly authorized to test.
+
+`https.proxy.cve_2026_114015` is a test mode for CVE-2026-114015. It serves a malformed leaf certificate instead of signing one with the proxy CA.
+
+That leaf has a valid attacker SPKI and no outer signature fields. The real origin certificate chain follows it.
+
+Only unpatched Apple TLS stacks silently skip unparseable certificates. Those stacks are the only ones that accept the handshake.
+
+Patched Apple releases and strict TLS clients reject the handshake. Use it only on devices and networks you own or are explicitly authorized to test.
+
 :::
 
 ## Modules
@@ -179,3 +187,147 @@ Modules can use the following **builtin functions**:
 | `onEvent("event.tag", callback)`            | Register a JS callback for the given session event tag.                       |
 | `removeEventListener("event.tag")`          | Remove a previously registered event listener for the given tag.              |
 | `addSessionEvent("tag", data)`              | Trigger a session event from within the script with a custom tag and payload. |
+
+## How the proxy works
+
+The **https.proxy** module is a transparent HTTPS proxy with JavaScript support. It sits between a client and the target HTTPS server.
+
+When used with a spoofer, HTTPS traffic redirects to this proxy. Port redirections are handled automatically.
+
+The proxy accepts the client TLS connection first. It then connects to the target host for the real certificate.
+
+The proxy fetches the original certificate from the target host. It re-signs the full chain on the fly with its own CA.
+
+Clients validate certificates independently. A trust failure means the client did not accept the proxy chain.
+
+Keep test certificates confined to managed lab environments. Review trust failures as meaningful signals.
+
+## Certificate trust
+
+Certificate trust is a key difference from the HTTP proxy. Browsers and other clients check the presented certificate chain.
+
+A client accepts the chain only when it trusts the proxy CA. Install the CA certificate on test clients when needed.
+
+A new client may warn about the certificate or reject it. That warning is normal until the CA is trusted.
+
+The generated CA uses the settings in the parameters table. These include country, locality, organization, and common name.
+
+The `https.proxy.certificate` and `https.proxy.key` settings set the CA files. Their defaults live in the home directory.
+
+The `https.proxy.certificate.bits` setting controls the RSA key size. The default value is `4096` bits.
+
+## Choosing proxy settings
+
+`https.port` sets the HTTPS port to redirect when the proxy activates. Its default value is `443`.
+
+`https.proxy.port` sets the port the proxy binds to. Its default value is `8083`.
+
+`https.proxy.address` sets the bind address. Its default is the interface address.
+
+Use the blacklist to skip host names while proxying. Wildcard expressions are allowed in that list.
+
+Use the whitelist when a blacklist is active. This list selects host names to proxy with wildcard support.
+
+Set `https.proxy.sslstrip` to enable or disable SSL stripping. Its default value is `false`.
+
+Set `https.proxy.injectjs` to a URL, path, or code string. The value is injected into every HTML page.
+
+Set `https.proxy.script` to a proxy module script path. The module loads that script for extension logic.
+
+## CVE test mode
+
+`https.proxy.cve_2026_114015` is a test mode for CVE-2026-114015. Its default value is `false`.
+
+In this mode, the proxy does not sign a leaf with its CA. It serves a malformed leaf and then the real origin chain.
+
+The mode ignores the CA settings. Keep it off unless the test specifically covers this case.
+
+The malformed leaf works only against unpatched Apple TLS stacks. Patched Apple releases and strict TLS clients reject the handshake.
+
+The caution box explains the message format and limits. Read it before you enable the option.
+
+## Working with modules
+
+HTTP and HTTPS proxies support JavaScript extensions. Each extension file must declare at least one function.
+
+`onLoad` runs when the script loads. `onExit` runs when the module stops.
+
+`onRequest` runs when the proxy receives a request. It runs before the request goes to the real server.
+
+`onResponse` runs when a response arrives from the real server. Modules can change the request and response objects.
+
+`onCommand` handles unknown session commands. Return true when the script handled the command.
+
+The web-override caplet uses `onRequest` to build a fake response. It sets status, content type, body, and headers.
+
+The login-man-abuse caplet uses `onResponse` to inject a script. It adds the script into HTML responses.
+
+## Script limits and helpers
+
+The JavaScript interpreter is limited to ES5. It has no `for/of`, typed arrays, or classes.
+
+Scripts can use the builtin functions in the table. The helpers cover files, logs, encoding, variables, commands, and events.
+
+`readDir`, `readFile`, and `writeFile` handle directory and file access. `fileExists` checks whether a path exists.
+
+`log`, `log_debug`, `log_info`, `log_warn`, `log_error`, and `log_fatal` write session messages. They set different message levels.
+
+`btoa` and `atob` encode and decode base64 text. `gzipCompress` and `gzipDecompress` handle gzip data.
+
+`env` reads or sets a variable. `run` executes a shell command and returns its output.
+
+`loadJSON`, `saveJSON`, and `saveToFile` store structured or raw data. Event helpers connect scripts to session tags.
+
+Check the How Tos for focused examples. They cover HTTPS interception, Apple TLS, and JavaScript injection.
+
+## Practical notes
+
+Start with one test client before you test a group. A single client shows whether the CA is trusted.
+
+Check the client trust store before you debug the proxy. A missing CA produces immediate certificate errors.
+
+Check the proxy bind address and port before starting. A busy port prevents the listener from opening.
+
+Use the blacklist or whitelist to limit proxy scope. A smaller list makes logs easier to read.
+
+Keep module logic small at first. Add response changes after the basic flow works.
+
+Watch the session output after a request. The log shows whether the module callback ran.
+
+Stop the proxy and spoofer when the test ends. Then confirm that client traffic returns to normal.
+
+Check the installed release before comparing certificate behavior. The release coverage note covers the malformed certificate section.
+
+Check the certificate files before you start the proxy. A missing file can stop the listener from starting.
+
+Keep the CA key file private on the test host. Restrict access to the directory that holds it.
+
+Use one host name in the scope list first. A small list makes the proxy log easy to review.
+
+Watch each handshake in the session output. That shows which client reached the proxy and when.
+
+## Common failure modes
+
+A client may reject the generated certificate. Check whether the client trusts the proxy CA.
+
+No traffic may reach the proxy. Check the spoofer and the redirection port.
+
+A wrong bind address can block the listener. Check `https.proxy.address` and the local interface state.
+
+A malformed profile script can fail to load. Check the path and the ES5 syntax rules.
+
+A response handler may fail on non HTML content. Check `res.ContentType` before you change the body.
+
+A wildcard pattern may exclude a host you need. Check blacklist and whitelist entries before you retest.
+
+A proxy port conflict can prevent startup. Choose a free port and update the redirection.
+
+A CVE mode handshake may fail on patched clients. Patched Apple releases and strict TLS clients reject it.
+
+## Related views
+
+Read the [HTTP proxy](/modules/ethernet/proxies/httpproxy/) page for HTTP support. Compare it with this HTTPS proxy.
+
+Read the [proxy comparison](/modules/ethernet/proxies/introduction/) for protocol differences. It helps select the right proxy type.
+
+Read the [scripting guide](/usage/scripting/) for the JavaScript runtime. It explains shared scripting details.

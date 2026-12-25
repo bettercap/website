@@ -20,6 +20,78 @@ Bettercap can monitor Wi-Fi through a system interface or a supported USB radio.
 
 [Installing Bettercap](/project/installation/) and having a compatible radio are separate requirements. For the full per-feature matrix, see [Wi-Fi interfaces and platform support](/modules/wifi/#interfaces-and-platform-support).
 
+## How radio support works
+
+Bettercap can watch Wi-Fi traffic through two kinds of radio. It uses a system interface or a supported USB adapter.
+
+A system interface is the network card managed by the operating system. It works through libpcap like other network capture tools.
+
+A USB radio is driven by Bettercap directly from user space. Its driver code lives in the Bettercap source tree.
+
+Each kind of radio has different needs for frame capture and injection. Check the feature you need before you pick an adapter.
+
+The exact adapter revision can change what a driver supports. The same retail box may hold more than one chipset.
+
+System settings and firmware versions also affect what works. Treat each tested setup as its own result.
+
+## Platform notes
+
+Linux can use a system interface or a supported USB radio. Kernel drivers handle most built-in cards in monitor mode.
+
+Monitor mode on Linux depends on the driver and the hardware. Some cards can capture but cannot inject frames.
+
+On macOS the built-in interface can observe traffic in passive mode. It works best when the machine is not connected to a network.
+
+Frame injection on macOS needs a supported USB radio. The Apple driver does not give access to raw frame injection.
+
+Windows also needs a supported USB radio for Wi-Fi work. Check the chipset and firmware rows before you install the driver.
+
+The module table lists which features work on each platform. Use it when you plan a task like capture or injection.
+
+Bettercap installation and radio support are two separate checks. A clean install will not make an unsupported card work.
+
+## Choosing an adapter
+
+Start with the bands that your target network uses. A 5 GHz network needs an adapter with 5 GHz support.
+
+The adapter table lists 2.4 GHz support for all listed chips. Only some drivers add 5 GHz support to their chips.
+
+Bettercap monitor mode works on 20 MHz channels in the listed bands. A retail card may claim wider channels in its own spec.
+
+Retail names can hide the real hardware inside an adapter. Two boxes with the same name may use different chips.
+
+Check the chipset, USB vendor ID, product ID and board revision. Compare those facts with the supported list in the table.
+
+A listed ID is a candidate match, not a promise. A silicon revision check can still reject the device.
+
+Read the firmware column to see what the driver expects. Some drivers need a file while others use built-in firmware.
+
+## Firmware and bands
+
+Embedded means the release ships with the firmware it needs. None means the driver does not ask for a separate image.
+
+A file name in the table shows the image a driver expects. The links point to the firmware notes for each chip.
+
+The drivers in the table are part of the network code in the repository. Driver names link to their source folders in the release.
+
+The RT5370 and RT5572 use the same driver family. The RT5572 adds 5 GHz support while the RT5370 stays on 2.4 GHz.
+
+Some entries list two firmware files for one chip. Both files belong to the same driver entry in the table.
+
+Read the driver source and test files when you need proof. The table notes which files support each listed adapter.
+
+## USB IDs and hardware
+
+A USB ID is a pair of numbers written as vendor and product. The table shows examples from the version 2.43.0 release snapshot.
+
+The first part of the pair identifies the vendor. The second part identifies the product or board design.
+
+The examples link to registration lines in the driver source. That shows where a vendor and product ID is matched.
+
+A test file in the same folder shows how a profile is built. These links let you check the evidence behind a row.
+
+The RT2870 name appears upstream but is not in the release list. Its support is unconfirmed in the 2.43.0 code.
+
 ## Identify a hardware revision
 
 Two adapters with the same retail name can use different chips. Check the chipset, USB vendor ID, product ID and revision on your device.
@@ -87,3 +159,23 @@ A driver listing alone cannot tell you whether someone tested your hardware revi
 - Chipset, hardware revision and USB ID
 - Firmware version
 - Expected and observed results, including the band you tested
+
+A driver list alone cannot prove that your hardware works. Your report should name the exact setup you tested.
+
+List the Bettercap release and the operating system build. Add the chipset, hardware revision and USB ID.
+
+Include the firmware version used by the radio. State what you expected and what you saw in your test.
+
+Add the band you tested and the features you tried. Mention any feature that you could not test at all.
+
+Link to the compatibility report process in the contributing guide. That page explains how to send the details.
+
+Reports help others pick an adapter that matches their needs. They also show where a driver table needs an update.
+
+Check public reports before you buy a new USB adapter. A matching revision and firmware give the best chance of support.
+
+Driver compatibility depends on several interacting layers including kernel support, firmware images and radio revisions. Document each layer separately because a mismatch at any point can change behavior.
+
+Hardware identification requires more than the retail model printed on the box. Vendor identifiers and revision details determine whether a specific driver profile applies.
+
+Verification should include both capture and injection if your workflow requires transmission. Record which capabilities you confirmed and which remained unavailable during testing.

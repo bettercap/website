@@ -80,7 +80,7 @@ for (const file of readdirSync("dist", { recursive: true })) {
   }
   const types = page ? [].concat(page["@type"] ?? []) : [];
   const steps = page?.step ? [].concat(page.step) : [];
-  const stepHeadings = h2s.filter((heading) => /^Step \d+ — /.test(heading));
+  const stepHeadings = h2s.filter((heading) => /^Step \d+ (?:-|:) /.test(heading));
   if (steps.length || stepHeadings.length) {
     if (!types.includes("HowTo")) errors.push(`${path} has step headings but no HowTo schema`);
     if (steps.length !== stepHeadings.length) {

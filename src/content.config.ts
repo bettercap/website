@@ -8,6 +8,7 @@ import { autoSidebarSchema } from "starlight-auto-sidebar/schema";
 const howtoMeta = z.object({
   category: z.enum(["wifi", "network", "devices", "tooling"]),
   kind: z.enum(["procedure", "explainer"]).default("procedure"),
+  card: z.string().min(1).optional(),
   modules: z.array(z.string().min(1)).min(1),
   difficulty: z.enum(["beginner", "intermediate", "advanced"]),
   time: z.string().min(1),

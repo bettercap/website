@@ -5,9 +5,115 @@ description: Bettercap Wi-Fi how-tos for router security, handshake capture, PMK
 
 import HowToGuides from "../../../../components/HowToGuides.astro";
 
-These guides cover the Wi-Fi module from first scan to recovered key material. They assume a monitor-mode adapter that can inject frames; the [adapter compatibility guide](/project/wifi-compatibility/) and the [Wi-Fi module reference](/modules/wifi/) cover hardware, drivers and the full parameter list.
+These guides cover the Wi-Fi module from the first scan to recovered key material. They assume a monitor-mode adapter that can inject frames.
 
-If you are new to Wi-Fi attacks, start with [How to Hack a WiFi Router](/how-to/wifi/hack-a-wifi-router/). It checks WPS and PMKID first, falls back to a client handshake, and links to the focused guide for whichever path fits the target. From there, work through handshake capture, PMKID, WPS and deauthentication in that order, then move into the rogue AP, WPA3 and enterprise, captive portal and raw 802.11 guides further down.
+The [adapter compatibility guide](/project/wifi-compatibility/) and [Wi-Fi module reference](/modules/wifi/) cover hardware, drivers and every parameter.
+
+If you are new to Wi-Fi attacks, start with [How to Hack a WiFi Router](/how-to/wifi/hack-a-wifi-router/). That guide checks WPS and PMKID first, then falls back to a client handshake.
+
+It links to the focused guide for whichever path fits the target.
+
+From there, work through handshake capture, PMKID, WPS and deauthentication in that order. Then move into the rogue AP, WPA3 and enterprise, captive portal and raw 802.11 guides.
+
+## What you need before you start
+
+Most guides on this page expect the same basic setup. You need Bettercap 2.43.0 and a shell with sufficient privileges to control the wireless interface.
+
+The adapter must support monitor mode. Injection is also required for deauthentication, fake beacons and rogue access points.
+
+Check the adapter compatibility guide before you start. A receive-only adapter can still capture traffic but cannot transmit frames.
+
+Select the interface with `wifi.interface` in the session. Confirm the radio details before running any scan.
+
+Start each session with a clean state. Stop active modules and leave only the interface you intend to use.
+
+## How the Wi-Fi workflow fits together
+
+Wi-Fi work usually follows a simple sequence. First discover nearby access points and clients with `wifi.recon`.
+
+Run `wifi.show` or `net.show` to review what appeared. Record the BSSID, channel and security type for each target.
+
+Stop recon before starting modules that take over the radio. Rogue AP, SAEnguine and several attack modules claim the interface.
+
+Use `events.show` to watch session events while a module runs. Events reveal handshakes, new clients and interface changes.
+
+Most parameters take effect when a module starts. Check `active` and `get` after changing a value.
+
+The module reference lists every command and parameter. Use `help MODULE` in the session for the same detail.
+
+## Choosing an attack path
+
+WPS and PMKID are often the quickest paths when a target exposes them. Handshake capture is the fallback when both fail.
+
+WPS attacks rely on the router's push-button or PIN implementation. Pixie Dust can recover the PIN from a single exchange on some chipsets.
+
+PMKID retrieval needs a client association frame from the target. Some access points do not include the PMKID in that frame.
+
+Handshake capture needs a client to connect or reconnect to the target. Deauthentication can prompt a reconnect on supported drivers.
+
+WPA3-SAE and enterprise networks need different handling. Check the focused guides for those paths before sending test frames.
+
+Rogue access points require a Linux host and an injecting adapter. They cannot run while recon is active on the same interface.
+
+## Capturing and verifying results
+
+Bettercap writes captured handshakes to `wifi.handshakes.file`. Set the path before starting capture so files land where expected.
+
+Use `wifi.show` to inspect clients and access points. Use `events.show` to review recent handshake and discovery events.
+
+A capture can contain several networks. Filter the listing or pass a BSSID to keep work focused on one target.
+
+If a capture misses the expected frames, check the channel and radio details. A wrong channel or missing injection is a common cause.
+
+Keep the capture file in a writable path. A failed write can look like a missing handshake in the session output.
+
+Offline modes let you work from a saved pcap without a radio. That helps when a target is no longer in range.
+
+## Reading a guide end to end
+
+Each how-to follows the same shape. It lists requirements, numbered steps, checkpoints and a troubleshooting table.
+
+Run the commands in order and compare the output with each checkpoint. A checkpoint tells you when to move on.
+
+The troubleshooting tables map common errors to likely causes. Check those rows before changing multiple settings.
+
+If a step fails, revert the last change and test again. Small adjustments make failures easier to isolate.
+
+Commands in code blocks belong in the Bettercap session. Shell blocks belong in a separate terminal.
+
+Copy the session commands without the prompt characters. Bettercap treats each line as an interactive command.
+
+Stop the modules after a test. Leaving recon or a rogue AP running can block the next guide.
+
+## Hardware and radio limits
+
+Monitor mode and injection support vary by adapter and driver. Linux generally exposes the needed interfaces for these modules.
+
+Some adapters can receive monitor traffic but cannot inject frames. Those adapters fail when a guide sends beacons or deauthentication frames.
+
+USB adapters are often easier to reassign to a VM. Check the compatibility table for known working chipsets.
+
+Verify that the adapter is in monitor mode before the first scan. A quick check saves time later.
+
+The session output is the source of truth. Treat examples as defaults and confirm values in your own session.
+
+Channel changes reset the radio state. Set the channel before a capture or beacon run when possible.
+
+Radio errors usually appear in `wifi.radio.info` or in the module logs. Read the error before changing several parameters.
+
+If a module refuses to start, check whether another module owns the interface. Recon and rogue AP modes often conflict.
+
+## Limits and expectations
+
+These tools report what the radio observes. Results depend on the target hardware, firmware and channel conditions.
+
+Each guide's checkpoints describe the expected output for a successful run. Missing output is a signal to inspect logs.
+
+Some targets block specific frames or require newer security modes. The focused guides explain those cases.
+
+Keep notes on the adapter, channel, target and commands used. Notes make repeated attempts much easier to compare.
+
+That is the end of the overview. Pick the first guide below and follow its steps.
 
 ## All Wi-Fi how-tos
 

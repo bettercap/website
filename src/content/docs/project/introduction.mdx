@@ -12,6 +12,24 @@ Bettercap is an open-source network security toolkit written in Go. The console,
 
 Use Bettercap only on devices and networks you own or have permission to assess.
 
+## How the session works
+
+Bettercap is built around one shared session per run. The console, web page and API all read that session.
+
+Each feature lives in a module that you can switch on. Modules read their settings from the same session store.
+
+Events record what a module sees as time moves forward. Device records show the latest data known for each host.
+
+A module can act on the world and report what it finds. Settings control its targets, timing and output behavior.
+
+You can run the tool from a terminal or from a script. Both paths send commands to the same session.
+
+The docs group pages by module area and by task. Use the task guides when you want a step-by-step path.
+
+Module settings can be changed while the session runs. Use the console or the API to inspect current values.
+
+The session keeps a buffer of recent events for display. Clear the buffer when you start a fresh test.
+
 ## Getting started
 
 Start with the [first session guide](/project/getting-started/) to read sample records and choose a task. The [installation guide](/project/installation/) covers the software and platform requirements.
@@ -40,6 +58,28 @@ This comparison covers [Bettercap v2.43.0](https://github.com/bettercap/betterca
 | How are devices related? | [Graph events](/modules/core/graph/#reading-a-network-map) | DOT diagrams or JSON relationships | Observations cover only the session’s available data |
 | Can my application follow changes? | [Session interfaces](/modules/core/apirest/#choosing-an-integration) | JSON snapshots or a WebSocket event stream | Plan for gaps when a client disconnects |
 
+## Reading the feature matrix
+
+The matrix answers one question per row and links to details. Use it as a starting map rather than a full reference.
+
+Each result column names the source that supports the answer. Follow that link to see the exact module docs.
+
+The limit column explains what the result does not promise. A short answer can hide a condition that changes the outcome.
+
+For Wi-Fi, the chipset and firmware decide which bands work. Retail product names alone cannot confirm monitor mode support.
+
+For Bluetooth, device permissions change what a scan can return. A device may advertise data without exposing a readable value.
+
+For CAN frames, the decoder needs a matching signal definition. A wrong definition can still produce plausible looking values.
+
+For graphs, the map only shows data the session collected. Missing coverage can make a real link look absent.
+
+For integration, choose a snapshot for state and a stream for change. A dropped stream leaves a gap until you fetch state again.
+
+Links in the table point to source or release docs for that row. That lets you confirm details for a specific version.
+
+Version matters because newer releases can add or change support. Check your build before you assume a feature is available.
+
 ## Supported platforms
 
 [Installation options](/project/installation/) cover Linux, macOS, Windows, BSD and Android. Hardware and system requirements vary by module.
@@ -47,6 +87,24 @@ This comparison covers [Bettercap v2.43.0](https://github.com/bettercap/betterca
 For example, BLE works on Linux, macOS and Windows. The [packet proxy](/modules/ethernet/proxies/packetproxy/) requires Linux.
 
 Compare built-in interfaces and USB radios in the [Wi-Fi compatibility guide](/project/wifi-compatibility/).
+
+## Platform choices
+
+Most users start with a prebuilt binary for their platform. Build from source when you need a patch or a new change.
+
+Linux offers the widest module support because many features use kernel tools. Packet proxying on Linux needs the netfilter queue library.
+
+macOS and Windows can run many IP and wireless features with the right radio. Check the Wi-Fi adapter guide before you buy hardware.
+
+BSD builds cover local routing and ARP table features well. Some wireless and firewall features are limited on BSD systems.
+
+Android runs through a rooted setup and extra build steps. It is handy for command checks and simple script tests.
+
+Docker provides a small test image without direct access to most radios. It suits test shells and repeatable command checks.
+
+Hardware tools like USB Wi-Fi radios plug in through standard ports. The driver support list tells you which chips work.
+
+Check installed packages for capture and USB support before a build. The install guide lists the exact package names.
 
 Check your [installed version](/modules/core/update/) when a feature seems to be missing. Distribution packages can lag behind [upstream releases](https://github.com/bettercap/bettercap/releases).
 
@@ -61,4 +119,46 @@ Check your [installed version](/modules/core/update/) when a feature seems to be
 | [Model Context Protocol](/modules/mcp/) | Integrating a trusted MCP client | Grants broad session access, including commands |
 | [IRC integration](/modules/core/c2/) | Reviewing existing IRC-based deployments | Treat control channels as privileged |
 
+## Interfaces at a glance
+
+The console is best when you work on the same machine. It starts fast and needs no browser or extra service.
+
+The web page turns the event list and device data into a view. It is handy for looking through recent session history.
+
+The REST API lets a local program read JSON session data. Use it when your tool needs state rather than a screen.
+
+WebSocket events keep a connected tool updated as records arrive. They share the trust boundary of the API server.
+
+MCP gives a trusted client a direct set of session tools. That access is broad because tools can run commands.
+
+IRC integration links an existing chat based control path. Treat that channel as privileged because it carries commands.
+
+Choose the smallest interface that meets your task needs. A simple script may not need the web page at all.
+
+You can combine two views during one session. For example, start a module in the console and watch events in the browser.
+
+The API and the web page read the same event data. A change in one view shows up in the other.
+
+## Reusable instructions
+
 For reusable session instructions, compare [caplets](/modules/core/caplets/), [JavaScript scripts](/usage/scripting/) and [scheduled tasks](/modules/core/ticker/).
+
+Caplets store a list of session commands in a text file. Load one to repeat the same setup in a new session.
+
+JavaScript scripts add logic that plain command files cannot hold. They can watch events and call session functions from code.
+
+Scheduled tasks let the ticker run commands on a time pattern. This helps with checks that should happen again later.
+
+The module reference lists every command and setting in detail. Return there when a guide asks for an option name.
+
+The getting started guide uses sample records before live data. It is an easy way to learn the main output shapes.
+
+The how-to guides cover wireless, network and tooling workflows. Follow a guide when you want a known path to a result.
+
+Each guide names its module, settings and commands along the way. Read the linked module page when a step needs more detail.
+
+Module behavior depends on session configuration, installed dependencies and the capabilities of the selected network interface. Review those environmental factors before interpreting unexpected results from a scan or capture operation.
+
+Documentation accuracy benefits from version specific references and reproducible hardware details. Reporting the exact release and adapter revision helps maintainers verify behavior across supported platforms.
+
+Integration design should match the data freshness and connection reliability your application needs. Snapshot requests are simple, while streaming feeds require careful reconnect handling.

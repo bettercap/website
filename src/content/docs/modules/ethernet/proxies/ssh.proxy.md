@@ -9,7 +9,8 @@ The Bettercap SSH proxy presents its own host key. It opens a separate connectio
 
 Session logs can include sign-in data, commands and output. Public key authentication keeps the client's private key on the client.
 
-When used with a [spoofer](/modules/ethernet/spoofers/introduction/), all SSH traffic on the target port is redirected to this proxy automatically.
+When used with a [spoofer](/modules/ethernet/spoofers/introduction/), SSH traffic is redirected to this proxy. The redirect covers the target port automatically.
+
 On Linux the original destination is resolved via `SO_ORIGINAL_DST`; on macOS via the `pf` state table.
 
 An unexpected host key change warrants independent verification with the server owner. Treat logs as sensitive, restrict access and follow a retention policy.
@@ -95,7 +96,7 @@ Scripts can use the following builtin functions.
 
 ## Examples
 
-### Quick start — intercept all SSH traffic on the LAN
+### Quick start - intercept all SSH traffic on the LAN
 
 Enable full-duplex ARP spoofing and start the proxy. The original destination is resolved automatically per connection (Linux via `SO_ORIGINAL_DST`, macOS via `pf` state table):
 
@@ -109,7 +110,7 @@ ssh.proxy on
 arp.spoof on
 ```
 
-### Quick start — intercept SSH to a single host
+### Quick start - intercept SSH to a single host
 
 ```bash
 set ssh.address    192.168.1.10
@@ -122,7 +123,7 @@ arp.spoof on
 
 ### Full MITM caplet (`sshproxy.cap`)
 
-The `sshproxy.cap` caplet shipped with bettercap activates every available spoofer and proxy together for comprehensive network interception on both IPv4 and IPv6 with SSH MITM.
+The `sshproxy.cap` caplet ships with Bettercap and activates every spoofer and proxy. It covers network interception on IPv4 and IPv6 with SSH MITM.
 
 **Usage:**
 
@@ -132,10 +133,10 @@ sudo bettercap -caplet sshproxy.cap
 sudo bettercap -caplet sshproxy.cap -eval "set arp.spoof.targets 192.168.1.0/24"
 ```
 
-> **Note:** Run as root. On Linux all features work. On macOS `packet.proxy` is unavailable and NDP/DHCPv6 have limited support.
+> **Note:** Run as root, with all features on Linux. On macOS `packet.proxy` is unavailable and NDP/DHCPv6 have limited support.
 
 ```bash
-# sshproxy.cap — Comprehensive MITM caplet
+# sshproxy.cap - Comprehensive MITM caplet
 #
 # Activates every available spoofer and proxy to perform
 # full network interception on both IPv4 and IPv6 with SSH MITM.
@@ -222,7 +223,7 @@ set https.proxy.sslstrip true
 #    On Linux the original destination is auto-detected via
 #    SO_ORIGINAL_DST; on macOS via pf state table lookup.
 # ===========================================================
-# ssh.address is left empty — auto-detect destination per connection
+# ssh.address is left empty - auto-detect destination per connection
 set ssh.port       22
 set ssh.proxy.port 2222
 
@@ -245,3 +246,147 @@ ndp.spoof   on
 # captured credentials, SSH session logs, and module events
 # to stdout in real-time.
 ```
+
+## How the SSH proxy works
+
+The **ssh.proxy** module acts as a server for the connecting SSH client. It presents its own host key during the handshake.
+
+The proxy then opens a separate SSH connection to the real destination. The client and server never share one direct connection.
+
+Because each side sees a separate connection, the proxy can inspect traffic between them. That is why it is called an SSH MITM proxy.
+
+Session logs can hold sign-in data, commands, and output. Treat those logs as sensitive records.
+
+## Host key behavior
+
+A client checks the host key when it connects. An unexpected host key change can warn the user or stop the session.
+
+The proxy uses its own host key for the client side. Set `ssh.proxy.hostkey` to a PEM encoded private key file.
+
+If that setting is empty, Bettercap creates an ephemeral key. The generated key is ECDSA P-256 and lasts for the run.
+
+The client trusts the proxy key only if it accepts that key. Some clients show a warning for a new host key.
+
+An unexpected host key change warrants verification with the server owner. It may point to a proxy or to a real server change.
+
+## Routing traffic to the proxy
+
+The proxy binds to `ssh.proxy.address` and `ssh.proxy.port`. The default proxy port is `2222`.
+
+The `ssh.port` setting selects the remote SSH port to intercept. Its default value is `22`.
+
+A spoofer redirects matching SSH traffic to this proxy. The locally bound proxy address and port receive that traffic.
+
+On Linux the original destination comes from `SO_ORIGINAL_DST`. On macOS the original destination comes from the `pf` state table.
+
+That lookup lets one proxy follow many destinations. You can also set `ssh.address` to a fixed remote address.
+
+Leave `ssh.address` empty to use destination auto detection. Fill it to forward every connection to one host.
+
+## Choosing settings
+
+Set `ssh.proxy.port` to a free local port. The default `2222` must be free on the bind address.
+
+Check `ssh.proxy.address` when the host has several interfaces. Bind to the interface that receives redirected traffic.
+
+Set `ssh.proxy.hostkey` when clients need a stable key. A stable key avoids a new warning on each restart.
+
+Leave `ssh.proxy.hostkey` empty for a short test. The ephemeral key is generated automatically.
+
+Use `ssh.port` to match the service port on the target hosts. Change it only when the target SSH service uses another port.
+
+Set `ssh.address` when the test targets one host. Use destination lookup when traffic spans several hosts.
+
+## Proxy scripts
+
+Set `ssh.proxy.script` to a JavaScript script path. The module loads the script when it starts.
+
+A script may declare an `onLoad` function. The module calls it when the script loads.
+
+A script may declare an `onSSHData` function. The module calls it when an SSH channel has data.
+
+The call receives a session ID, a direction, and the data buffer. The session ID describes the source and target pair.
+
+The direction is either `client->server` or `server->client`. The data argument is a byte array.
+
+Return the data buffer to keep the same bytes. Return a modified buffer to change the data flow.
+
+Return null or undefined to keep the original data. The example logs the session and returns the buffer.
+
+The interpreter is limited to ES5, so modern syntax is unavailable. Avoid features such as `for/of`, typed arrays, or classes.
+
+## Builtin helpers
+
+Scripts can call the listed builtin functions. They cover file access, logging, encoding, variables, commands, and events.
+
+`readFile` and `writeFile` read and write string data. `readDir` lists a directory as a string array.
+
+`log`, `log_debug`, `log_info`, `log_warn`, `log_error`, and `log_fatal` write session messages. They set different message levels.
+
+`btoa` and `atob` encode and decode base64 text. `env` reads or sets a variable.
+
+`run` executes a shell command and returns its output. `fileExists` checks whether a path exists.
+
+`loadJSON` and `saveJSON` handle JSON files. `saveToFile` writes raw string data to a file.
+
+Event helpers include `onEvent`, `removeEventListener`, and `addSessionEvent`. They connect scripts to session event tags.
+
+## Running the quick starts
+
+The first quick start intercepts all SSH traffic on the LAN. It sets full duplex ARP spoofing and starts the proxy.
+
+It sets `ssh.port` to `22` and `ssh.proxy.port` to `2222`. It leaves `ssh.address` empty for destination lookup.
+
+The second quick start targets one host. It sets `ssh.address` to `192.168.1.10`.
+
+Both examples start `ssh.proxy` before `arp.spoof`. Keep that order so redirection is ready first.
+
+The full `sshproxy.cap` caplet starts proxies before spoofers. That order lets firewall redirections exist before traffic arrives.
+
+Run the caplet as root with the shown command. Use the `-eval` form to override a setting such as the target subnet.
+
+On Linux all features work. On macOS `packet.proxy` is unavailable and NDP or DHCPv6 support is limited.
+
+## Practical notes
+
+Start with one target and one port during a first test. A narrow scope makes the proxy log easier to read.
+
+Watch the event stream after the client connects. The log shows whether the handshake reached the proxy.
+
+Confirm the proxy host key before you test a client. A key mismatch can stop the session early.
+
+Use a fixed host key file for repeatable tests. The same key avoids repeated client trust prompts.
+
+Keep script logic small and simple. A small script is easier to debug with the session log.
+
+Log only the fields you need in a script. Session data may contain private values.
+
+Check the bind address and port before starting. A busy port prevents the proxy from opening its listener.
+
+Stop the proxy and spoofer when the test ends. Then confirm that client traffic returns to normal.
+
+## Common failure modes
+
+A client may reject the proxy host key. Check the key file and the client trust state.
+
+No traffic may reach the proxy. Check the spoofer and the target port setting.
+
+The original destination lookup may fail. Check the platform table and the destination path.
+
+A script may fail to load. Check the file path and the ES5 syntax limits.
+
+A script may return the wrong data type. Return a byte array, null, or undefined as documented.
+
+A busy proxy port can block startup. Choose a free port and update the setup.
+
+A log may expose sensitive session data. Restrict access and apply a retention policy.
+
+An unexpected host key change needs independent verification. Compare the key with the server owner records.
+
+## Related views
+
+Read the [proxy comparison](/modules/ethernet/proxies/introduction/) for other proxy types. It covers protocol differences.
+
+Read the [spoofer introduction](/modules/ethernet/spoofers/introduction/) for redirect setup. It explains how traffic reaches a proxy.
+
+Read the [How To](/how-to/network/intercept-ssh-tcp/) for a full example. It shows SSH and TCP interception steps.

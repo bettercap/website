@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: network
+  card: "Serve files with the built-in HTTP and HTTPS servers."
   kind: procedure
   modules: [http.server, https.server, dns.spoof]
   difficulty: beginner
@@ -18,29 +19,43 @@ howto:
   reference: Bettercap 2.43.0
   order: 150
   steps:
-    - name: Step 1 — Prepare the document root
+    - name: Step 1 - Prepare the document root
       text: Create a directory for the hosted files and place the payload or other content inside it so http.server and https.server can serve it.
-    - name: Step 2 — Start the HTTP server with path, port and address
+    - name: Step 2 - Start the HTTP server with path, port and address
       text: Set http.server.address, http.server.path and http.server.port, then run http.server on to serve the directory in the background.
-    - name: Step 3 — Verify the HTTP download
+    - name: Step 3 - Verify the HTTP download
       text: Request the hosted file with curl from the client using the server's address and confirm the expected content is returned.
-    - name: Step 4 — Start the HTTPS server and generate a certificate
+    - name: Step 4 - Start the HTTPS server and generate a certificate
       text: Set https.server.path and https.server.port, leave certificate paths to auto-generate or point at existing PEM files, then run https.server on.
-    - name: Step 5 — Verify HTTPS with a self-signed certificate
+    - name: Step 5 - Verify HTTPS with a self-signed certificate
       text: Request the file over HTTPS with curl -k or a browser that accepts the self-signed certificate, and confirm the same content is returned.
-    - name: Step 6 — Point clients at the server with dns.spoof
+    - name: Step 6 - Point clients at the server with dns.spoof
       text: Place targets in path with arp.spoof and configure dns.spoof.domain, address or hosts file so names resolve to the payload server address.
-    - name: Step 7 — Stop the servers and DNS redirection
+    - name: Step 7 - Stop the servers and DNS redirection
       text: Turn off dns.spoof, arp.spoof, https.server and http.server, and confirm clients no longer reach the hosted files.
 ---
 
-Bettercap includes two file servers for hosting payloads. `http.server` serves a local directory over plain HTTP and binds the interface address on port `80` by default. `https.server` serves a directory over TLS on port `443` and generates a self-signed certificate and key when the configured files do not exist.
+Bettercap includes two file servers for hosting payloads. `http.server` serves a local directory over plain HTTP.
 
-Both servers run in the background from the interactive session. Set the directory with `path` and choose `port`; the address defaults to the interface address and can be overridden. To make clients reach the payload by hostname, pair the server with `dns.spoof`, which needs ARP or DHCPv6 spoofing to receive other hosts' queries. HTTP exposes content in transit, while HTTPS presents a self-signed certificate that clients warn about unless trusted.
+It binds the interface address on port `80` by default.
 
-## Step 1 — Prepare the document root
+`https.server` serves a directory over TLS on port `443`. It generates a self-signed cert and key when the set files do not exist.
 
-Create a directory with only the files that should be reachable. Both servers serve the directory recursively, so keep unrelated files and private keys out of the document root. For a quick test, create one small text payload and one binary payload if needed.
+Both servers run in the background from the interactive session. Set the directory with `path` and choose `port`.
+
+The address defaults to the interface address and can be changed.
+
+To let clients reach the payload by name, pair the server with `dns.spoof`. It needs ARP or DHCPv6 spoofing to receive other hosts' queries.
+
+HTTP exposes content in transit. HTTPS shows a self-signed cert, so clients warn unless they trust it.
+
+## Step 1 - Prepare the document root
+
+Create a directory with only the files that should be reachable. Both servers serve the directory recursively.
+
+Keep unrelated files and private keys out of the document root.
+
+For a quick test, create one small text payload and one binary payload if needed.
 
 **Shell**
 ```bash
@@ -48,13 +63,15 @@ mkdir -p /srv/site
 printf 'payload-ready\n' > /srv/site/payload.txt
 ```
 
-Use the absolute path `/srv/site` in the server settings. If the Bettercap process cannot read the directory or file, requests return errors even though the server starts.
+Use the absolute path `/srv/site` in the server settings. If Bettercap cannot read the directory or file, requests return errors even if the server starts.
 
 **Checkpoint:** the document root exists, is readable by the Bettercap user, and contains the payload file.
 
-## Step 2 — Start the HTTP server with path, port and address
+## Step 2 - Start the HTTP server with path, port and address
 
-`http.server.path` defaults to `.` (the current working directory), `http.server.port` defaults to `80`, and `http.server.address` defaults to the interface address. Set them explicitly so the server binds where the client can reach it and serves the intended directory.
+`http.server.path` defaults to `.`, the current working directory. `http.server.port` defaults to `80`, and `http.server.address` defaults to the interface address.
+
+Set them explicitly so the server binds where the client can reach it. It should also serve the intended directory.
 
 **Bettercap session**
 ```text
@@ -64,26 +81,38 @@ set http.server.port 80
 http.server on
 ```
 
-Replace `192.168.1.10` with the Bettercap interface address on the client-facing network. The server stays active until `http.server off`. The docs one-shot form is `sudo bettercap -eval "set http.server.path /var/www/html; http.server on"`.
+Replace `192.168.1.10` with the Bettercap interface address on the client-facing network. The server stays active until `http.server off`.
+
+The docs one-shot form is `sudo bettercap -eval "set http.server.path /var/www/html; http.server on"`.
 
 **Checkpoint:** `http.server on` reports the server started without a bind error on port `80`.
 
-## Step 3 — Verify the HTTP download
+## Step 3 - Verify the HTTP download
 
-From the client or any host that can reach the server address, request the payload with curl. Use the address configured in step 2 and the filename created in step 1.
+From the client or any host that can reach the server, request the payload with curl. Use the address from step 2 and the filename from step 1.
 
 **Shell**
 ```bash
 curl http://192.168.1.10/payload.txt
 ```
 
-The response should match the file content, `payload-ready` in this example. If the connection is refused, confirm the address and port and ensure no other service already occupies port `80`. If the response is a directory listing or 404, check `http.server.path` and the requested filename.
+The response should match the file content, `payload-ready` in this example. If the connection is refused, check the address and port.
+
+Make sure no other service already occupies port `80`.
+
+If the response is a directory listing or 404, check `http.server.path` and the requested filename.
 
 **Checkpoint:** curl returns the payload contents over HTTP from the server address.
 
-## Step 4 — Start the HTTPS server and generate a certificate
+## Step 4 - Start the HTTPS server and generate a certificate
 
-`https.server` mirrors `http.server` with TLS settings. Set `https.server.path` and `https.server.port` (default `443`). The certificate defaults to `~/.bettercap-httpd.cert.pem` and the key to `~/.bettercap-httpd.key.pem`; missing files are auto-generated. Override fields with `https.server.certificate.bits` (default `4096`), `https.server.certificate.commonname` (default `bettercap`), `https.server.certificate.country`, `https.server.certificate.locality`, `https.server.certificate.organization` and `https.server.certificate.organizationalunit`.
+`https.server` mirrors `http.server` with TLS settings. Set `https.server.path` and `https.server.port` (default `443`).
+
+The certificate defaults to `~/.bettercap-httpd.cert.pem` and the key to `~/.bettercap-httpd.key.pem`. Missing files are generated for you.
+
+Override fields with `https.server.certificate.bits` (default `4096`) and `https.server.certificate.commonname` (default `bettercap`).
+
+Other fields include `https.server.certificate.country`, `https.server.certificate.locality`, `https.server.certificate.organization` and `https.server.certificate.organizationalunit`.
 
 **Bettercap session**
 ```text
@@ -92,26 +121,38 @@ set https.server.port 443
 https.server on
 ```
 
-The generated certificate is self-signed and mismatches public hostnames unless you set the common name or supply your own certificate with `set https.server.certificate` and `set https.server.key`. Keep keys outside the served directory.
+The generated cert is self-signed and mismatches public hostnames. Set the common name or supply your own cert with `https.server.certificate` and `https.server.key`.
 
-**Checkpoint:** `https.server on` starts, and the default certificate and key files exist under the home directory or at the configured paths.
+Keep keys outside the served directory.
 
-## Step 5 — Verify HTTPS with a self-signed certificate
+**Checkpoint:** `https.server on` starts. The default cert and key files exist under your home directory or at the set paths.
 
-Request the payload over HTTPS. Because the default certificate is self-signed, curl rejects it unless you use `-k` or trust the certificate; a browser shows a warning until accepted or installed as trusted.
+## Step 5 - Verify HTTPS with a self-signed certificate
+
+Request the payload over HTTPS. The default cert is self-signed, so curl rejects it unless you use `-k` or trust the cert.
+
+A browser shows a warning until you accept the cert or mark it trusted.
 
 **Shell**
 ```bash
 curl -k https://192.168.1.10/payload.txt
 ```
 
-The response should be the payload. If curl fails to connect, check port `443` and `https.server.address`. If the handshake fails, confirm the certificate and key files exist and are readable.
+The response should be the payload. If curl fails to connect, check port `443` and `https.server.address`.
 
-**Checkpoint:** curl with `-k` returns the payload over HTTPS while a strict client warns or fails on the self-signed certificate.
+If the handshake fails, confirm the certificate and key files exist and are readable.
 
-## Step 6 — Point clients at the server with dns.spoof
+**Checkpoint:** curl with `-k` returns the payload over HTTPS. A strict client warns or fails on the self-signed cert.
 
-To make clients resolve a hostname to the payload server, enable DNS spoofing. `dns.spoof` needs queries from other hosts, so activate `arp.spoof` or `dhcp6.spoof` for the targets. Set `dns.spoof.address` to the server address with `dns.spoof.domains`, or answer every request with `dns.spoof.all true`. `dns.spoof.ttl` defaults to `1024`.
+## Step 6 - Point clients at the server with dns.spoof
+
+To make clients resolve a name to the payload server, enable DNS spoofing. `dns.spoof` needs queries from other hosts.
+
+Activate `arp.spoof` or `dhcp6.spoof` for the targets first.
+
+Set `dns.spoof.address` to the server address with `dns.spoof.domains`. Or answer every request with `dns.spoof.all true`.
+
+`dns.spoof.ttl` defaults to `1024`.
 
 **Bettercap session**
 ```text
@@ -123,13 +164,17 @@ set dns.spoof.address 192.168.1.10
 dns.spoof on
 ```
 
-For many names, use `set dns.spoof.hosts ./dns.spoof.hosts` then `dns.spoof on`. With `dns.spoof.all true`, every DNS request gets the spoofed answer; with `false`, only requests targeting the local PC are answered.
+For many names, use `set dns.spoof.hosts ./dns.spoof.hosts` then `dns.spoof on`. With `all true`, every DNS request gets the spoofed answer.
 
-**Checkpoint:** a fresh client DNS query resolves the chosen domain to the payload server and fetches the payload by name.
+With `all false`, only requests targeting the local PC are answered.
 
-## Step 7 — Stop the servers and DNS redirection
+**Checkpoint:** a fresh client DNS query resolves the chosen domain to the payload server. The client then fetches the payload by name.
 
-Turn off DNS spoofing, restore ARP before stopping the servers, then stop both servers. Stopping `arp.spoof` restores target ARP caches unless `arp.spoof.skip_restore` is `true`. Verify from the client that the old payload URL no longer loads and name resolution returns to normal.
+## Step 7 - Stop the servers and DNS redirection
+
+Turn off DNS spoofing, restore ARP before stopping the servers, then stop both servers. Stopping `arp.spoof` restores target ARP caches unless `arp.spoof.skip_restore` is `true`.
+
+Verify from the client that the old payload URL no longer loads. Name resolution should also return to normal.
 
 **Bettercap session**
 ```text
@@ -142,6 +187,20 @@ http.server off
 Stopping the servers releases ports `80` and `443`. The auto-generated `~/.bettercap-httpd.cert.pem` and `~/.bettercap-httpd.key.pem` remain on disk unless removed.
 
 **Checkpoint:** all four modules report stopped and clients can no longer fetch the payload from the server.
+
+## Choose a port and resolution path
+
+A direct client can use the server IP without DNS spoofing. This isolates the web server; add name resolution only after the direct request works.
+
+Use an unprivileged port for quick tests if you cannot run as root. Ports `8080` and `8443` avoid extra setup, but clients still need the matching URL.
+
+Spoofed DNS answers work best for a small set of names. A hosts file keeps each name explicit, while `dns.spoof.all true` answers every query.
+
+Cached answers can hide a DNS change from a client. Flush its resolver cache or use a fresh host, and check the name before web tests.
+
+Keep the document root small during tests. A large tree hides path errors, so remove private keys and unrelated files first.
+
+Stop the servers, DNS spoof, and ARP spoof in a clear order. Restoring ARP first lets clients reach their real gateway, so the old name should then fail.
 
 ## Server options and limits
 

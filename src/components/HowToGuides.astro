@@ -20,7 +20,7 @@ const guides = (await getCollection("docs", ({ data }) => !data.draft && data.ho
           <span>{data.howto!.time}</span>
         </div>
         <h3><a href={`/${id}/`}>{data.title}</a></h3>
-        <p>{data.description}</p>
+        <p>{data.howto!.card ?? data.description}</p>
         <ul class="howto-tags" aria-label="Modules used">
           {data.howto!.modules.map((module) => <li>{module}</li>)}
         </ul>

@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: wifi
+  card: "Map a router's Wi-Fi weaknesses and pick the right attack path."
   kind: procedure
   modules: [wifi, wifi.wps, wifi.assoc, wifi.deauth]
   difficulty: beginner
@@ -17,27 +18,41 @@ howto:
   reference: Bettercap 2.43.0; WPS post-2.43.0
   order: 10
   steps:
-    - name: Step 1 — Start Wi-Fi recon and select the target
+    - name: Step 1 - Start Wi-Fi recon and select the target
       text: Run wifi.recon with the correct adapter and list nearby access points with wifi.show. Note the target BSSID, channel, encryption and connected clients.
-    - name: Step 2 — Check whether the router exposes WPS
+    - name: Step 2 - Check whether the router exposes WPS
       text: Query the target with wifi.show.wps. An enabled, unlocked WPS setup is the shortest path to the PSK; otherwise continue to PMKID and handshake capture.
-    - name: Step 3 — Try the clientless PMKID path
+    - name: Step 3 - Try the clientless PMKID path
       text: Run wifi.assoc against the target BSSID and watch for a handshake event containing a PMKID. Not every access point returns one.
-    - name: Step 4 — Force a client handshake capture
+    - name: Step 4 - Force a client handshake capture
       text: Run wifi.deauth against the target AP and make a connected client reconnect. Bettercap writes the EAPOL exchange to the handshake file automatically.
-    - name: Step 5 — Run Pixie Dust if WPS is enabled
+    - name: Step 5 - Run Pixie Dust if WPS is enabled
       text: Turn wifi.recon off, then run wifi.wps against the BSSID. The built-in attack tries the offline Pixie Dust solver and enrolls with the recovered PIN to obtain the PSK.
-    - name: Step 6 — Verify the capture and choose the offline path
+    - name: Step 6 - Verify the capture and choose the offline path
       text: Convert the capture with hcxpcapngtool and count the resulting hash lines. Only a complete WPA2 capture or PMKID becomes a hashcat 22000 hash.
 ---
 
-“Hacking a WiFi router” with Bettercap means attacking the wireless layer: WPS, PMKID, the WPA2 handshake and client trust. There is no router admin-panel exploit here, and the router’s firmware version is irrelevant. What matters is which wireless protections the router exposes and whether a client is connected.
+“Hacking a WiFi router” with Bettercap means attacking the wireless layer. The paths are WPS, PMKID, the WPA2 handshake and client trust.
 
-The router is only as strong as its weakest Wi-Fi path. A WPS-enabled access point can give up its PSK through a Pixie Dust attack in seconds. A WPA2 access point that answers association requests with an RSN PMKID gives you crackable material without any client. If neither works, a brief deauthentication makes a connected client reconnect so Bettercap can save the four-way handshake. WPA3-SAE with protected management frames changes the picture: the handshake is not offline-crackable.
+There is no router admin-panel exploit here, and the router’s firmware version is irrelevant.
 
-You need a monitor-mode adapter with frame injection, Bettercap with the Wi-Fi module, and `hcxpcapngtool` plus hashcat for checking the capture. The commands below run in one interactive Bettercap session; replace `wlan0` and the example BSSID with your values. Start with the [adapter guide](/project/wifi-compatibility/) if `wifi.show` stays empty.
+What matters is which wireless protections the router exposes and whether a client is connected.
 
-## Step 1 — Start Wi-Fi recon and select the target
+The router is only as strong as its weakest Wi-Fi path. A WPS-enabled access point can give up its PSK through a Pixie Dust attack in seconds.
+
+A WPA2 access point may answer association requests with an RSN PMKID. That gives you crackable material without any client.
+
+If neither works, a brief deauthentication makes a connected client reconnect. Bettercap then saves the four-way handshake.
+
+WPA3-SAE with protected management frames changes the picture: the handshake is not offline-crackable.
+
+You need a monitor-mode adapter with frame injection and Bettercap with the Wi-Fi module. You also need `hcxpcapngtool` and hashcat to check the capture.
+
+The commands below run in one interactive Bettercap session. Replace `wlan0` and the example BSSID with your values.
+
+Start with the [adapter guide](/project/wifi-compatibility/) if `wifi.show` stays empty.
+
+## Step 1 - Start Wi-Fi recon and select the target
 
 Start Bettercap, point the Wi-Fi module at the adapter, and turn on reconnaissance. `wifi.recon on` scans channels and starts collecting access points, clients, handshakes and PMKIDs at the same time.
 
@@ -53,11 +68,13 @@ wifi.recon on
 wifi.show
 ```
 
-Read the target row: the BSSID is the router’s Wi-Fi MAC address, ESSID is the network name, and the encryption column tells you whether this is WPA2, WPA3 or an open network. The clients column shows whether anyone is associated.
+Read the target row carefully. The BSSID is the router’s Wi-Fi MAC address, and the ESSID is the network name.
+
+The encryption column shows whether the network is WPA2, WPA3 or open. The clients column shows whether anyone is associated.
 
 **Checkpoint:** `wifi.show` lists the target BSSID and its channel. If the list is empty, fix the adapter before going further.
 
-## Step 2 — Check whether the router exposes WPS
+## Step 2 - Check whether the router exposes WPS
 
 WPS is a separate enrollment protocol that can bypass the normal WPA passphrase. Ask Bettercap what the target advertises.
 
@@ -66,13 +83,21 @@ WPS is a separate enrollment protocol that can bypass the normal WPA passphrase.
 wifi.show.wps AA:BB:CC:DD:EE:FF
 ```
 
-The response shows the WPS state reported by the access point. If it reports that WPS is enabled and not locked, the WPS path is faster than cracking a handshake. If there is no WPS data or the access point reports it disabled, skip ahead to PMKID.
+The response shows the WPS state reported by the access point. If it reports WPS enabled and not locked, the WPS path is faster.
 
-**Checkpoint:** you know whether WPS is on, off or locked. Do not run the WPS attack yet while `wifi.recon` is still running; it takes over the radio and needs recon off.
+It beats guessing or cracking a handshake.
 
-## Step 3 — Try the clientless PMKID path
+If there is no WPS data or the access point reports it disabled, skip ahead to PMKID.
 
-An RSN PMKID is a key identifier that some access points include in the first EAPOL message. Requesting association gives Bettercap a chance to receive that frame without waiting for a real client. Each `wifi.assoc` call sends an authentication and association request, then waits for the response.
+**Checkpoint:** you know whether WPS is on, off or locked. Do not run the WPS attack yet while `wifi.recon` is still running.
+
+That attack takes over the radio and needs recon off.
+
+## Step 3 - Try the clientless PMKID path
+
+An RSN PMKID is a key identifier that some access points include in the first EAPOL message. Requesting association gives Bettercap a chance to receive that frame without waiting for a real client.
+
+Each `wifi.assoc` call sends an authentication and association request, then waits for the response.
 
 **Bettercap session**
 ```text
@@ -80,13 +105,21 @@ wifi.assoc AA:BB:CC:DD:EE:FF
 events.show 20
 ```
 
-Look for a `wifi.client.handshake` event for that AP. A PMKID capture arrives as a handshake event with PMKID data and is written to the handshake file. If nothing arrives, run `wifi.assoc` again. Many routers simply do not include a PMKID in message 1, and Bettercap cannot pull one from an access point that refuses to send it.
+Look for a `wifi.client.handshake` event for that AP. A PMKID capture arrives as a handshake event with PMKID data.
+
+Bettercap writes it to the handshake file.
+
+If nothing arrives, run `wifi.assoc` again. Many routers do not include a PMKID in message 1.
+
+Bettercap cannot pull one from an access point that refuses to send it.
 
 **Checkpoint:** an event with PMKID data, or several attempts with no result. No PMKID means move to the client handshake path.
 
-## Step 4 — Force a client handshake capture
+## Step 4 - Force a client handshake capture
 
-The four-way handshake happens when a client joins the network. `wifi.deauth` sends a burst of deauthentication frames impersonating the AP, so connected clients drop and reconnect. Passing the AP’s BSSID targets every client associated with that access point.
+The four-way handshake happens when a client joins the network. `wifi.deauth` sends a burst of deauthentication frames impersonating the AP, so connected clients drop and reconnect.
+
+Passing the AP’s BSSID targets every client associated with that access point.
 
 **Bettercap session**
 ```text
@@ -94,13 +127,17 @@ wifi.deauth AA:BB:CC:DD:EE:FF
 events.show 20
 ```
 
-When a client reconnects, Bettercap parses the EAPOL key exchange and saves it to `~/bettercap-wifi-handshakes.pcap` by default. Run `wifi.deauth` again if no client reconnected the first time. If the network uses 802.11w/PMF, the deauth is ignored and you will need a different route.
+When a client reconnects, Bettercap parses the EAPOL key exchange and saves it to `~/bettercap-wifi-handshakes.pcap` by default. Run `wifi.deauth` again if no client reconnected the first time.
+
+If the network uses 802.11w/PMF, the deauth is ignored and you will need a different route.
 
 **Checkpoint:** a `wifi.client.handshake` event appears after the deauth. If no client is connected to the target, this step has nothing to trigger.
 
-## Step 5 — Run Pixie Dust if WPS is enabled
+## Step 5 - Run Pixie Dust if WPS is enabled
 
-WPS attacks take over the wireless interface. Turn recon off first, then run the built-in Pixie Dust attack. Bettercap associates as a WPS Registrar, captures the M1–M3 messages, runs the offline Pixie Dust solver, and — if the PIN is recovered — completes enrollment to obtain the WPA PSK.
+WPS attacks take over the wireless interface. Turn recon off first, then run the built-in Pixie Dust attack.
+
+Bettercap associates as a WPS Registrar and captures messages M1 to M3. It runs the offline solver and, if the PIN is recovered, enrolls to obtain the WPA PSK.
 
 **Bettercap session**
 ```text
@@ -108,17 +145,25 @@ wifi.recon off
 wifi.wps AA:BB:CC:DD:EE:FF
 ```
 
-Watch the session output for the recovered WPS PIN and PSK. A successful run also emits a `wifi.wps.result` event containing the BSSID, ESSID, PIN, PSK and encryption details. If Pixie Dust fails, the [WPS guide](/how-to/wifi/crack-wps-pixie-dust/) covers PRNG modes, parameter inspection and the online brute-force fallback.
+Watch the session output for the recovered WPS PIN and PSK. A successful run also emits a `wifi.wps.result` event containing the BSSID, ESSID, PIN, PSK and encryption details.
+
+If Pixie Dust fails, the [WPS guide](/how-to/wifi/crack-wps-pixie-dust/) covers PRNG modes, parameter inspection and the online brute-force fallback.
 
 :::note[Version check]
-The built-in WPS attack and its parameters are documented in the current Wi-Fi module and include changes made after Bettercap v2.43.0. If `wifi.wps` is missing, check your installed build with `update.check on` and compare it with the [Wi-Fi command reference](/modules/wifi/#commands).
+The built-in WPS attack and its parameters are documented in the current Wi-Fi module. That page includes changes made after Bettercap v2.43.0.
+
+If `wifi.wps` is missing, check your installed build with `update.check on`. Then compare it with the [Wi-Fi command reference](/modules/wifi/#commands).
 :::
 
-**Checkpoint:** a WPS PIN and PSK in the log, or a solver failure. A failure does not mean the router has no WPS bug; it may need a forced PRNG mode.
+**Checkpoint:** a WPS PIN and PSK in the log, or a solver failure. A failure does not mean the router has no WPS bug.
 
-## Step 6 — Verify the capture and choose the offline path
+It may need a forced PRNG mode.
 
-Bettercap saves key material, not ready-to-crack hashes. Convert the capture with `hcxpcapngtool` and count the lines in the output file. Each line is one usable PMKID or EAPOL hash. This example uses the default capture path.
+## Step 6 - Verify the capture and choose the offline path
+
+Bettercap saves key material, not ready-to-crack hashes. Convert the capture with `hcxpcapngtool` and count the lines in the output file.
+
+Each line is one usable PMKID or EAPOL hash. This example uses the default capture path.
 
 **Shell**
 ```bash
@@ -126,14 +171,18 @@ hcxpcapngtool -o hashes.hc22000 ~/bettercap-wifi-handshakes.pcap
 wc -l hashes.hc22000
 ```
 
-If `hcxpcapngtool` reports PMKIDs or EAPOL pairs written and `wc -l` shows at least one line, test the file with hashcat in mode 22000:
+Check that `hcxpcapngtool` reports PMKIDs or EAPOL pairs written. If `wc -l` shows at least one line, test the file with hashcat in mode 22000:
 
 **Shell**
 ```bash
 hashcat -m 22000 hashes.hc22000 /path/to/your/wordlist.txt
 ```
 
-If the hash file is empty, the capture is incomplete, came from a WPA3-SAE exchange, or only contains frames Bettercap could not pair. Return to the capture step or try another AP. A WPA3-only network with PMF will not produce a WPA2-style 22000 hash from the handshake, even though Bettercap may record the SAE exchange.
+If the hash file is empty, the capture is incomplete or came from a WPA3-SAE exchange. It may also contain only frames that Bettercap could not pair.
+
+Return to the capture step or try another AP.
+
+A WPA3-only network with PMF will not produce a WPA2-style 22000 hash. Bettercap may still record the SAE exchange.
 
 **Checkpoint:** a non-empty `hashes.hc22000` file. The WPS path needs no conversion; the PSK is already in the WPS result.
 

@@ -8,7 +8,7 @@ sidebar:
 
 import { YouTube } from "astro-embed";
 
-Bettercap finds Bluetooth Low Energy (BLE) devices on **Linux, macOS and Windows**. It can also list the services a device exposes through the Generic Attribute Profile (GATT).
+Bettercap finds Bluetooth Low Energy (BLE) devices on **Linux, macOS and Windows**. It can also list each service a device offers through the Generic Attribute Profile (GATT).
 
 The BLE module is unavailable on BSD. Proprietary [wireless HID devices](/modules/hid/) use a separate radio protocol.
 
@@ -28,11 +28,11 @@ The [Bettercap v2.43.0 BLE module](https://github.com/bettercap/bettercap/tree/v
 | [Windows](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/ble/ble_platform_windows.go) | Windows Runtime | The operating system supplies the default adapter and ignores the device index. |
 | [FreeBSD, OpenBSD and NetBSD](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/ble/ble_unsupported.go) | Unavailable | This release provides no BLE implementation for these targets. |
 
-A platform entry describes software support. The adapter, system permissions and peripheral still determine what a session can show.
+A platform entry only shows software support. The adapter, system permissions and device still limit what a session can show.
 
 ## Discovery and GATT services
 
-Bettercap can serve as a command-line BLE GATT browser. Services describe functions, and characteristics hold individual values.
+Bettercap works as a command-line BLE GATT browser. Services group functions, and values sit inside each service.
 
 | Stage | What Bettercap can report | What can limit the result |
 | --- | --- | --- |
@@ -40,11 +40,11 @@ Bettercap can serve as a command-line BLE GATT browser. Services describe functi
 | Service enumeration | GATT services and their characteristics | A connection may be required and some services restrict access |
 | Characteristic access | Values exposed by the peripheral | The device's permissions and platform security policy apply |
 
-An advertisement is evidence of a nearby device. It does not show that the device accepts a connection or permits access to every characteristic.
+A nearby advertisement proves the device is present. It does not prove the device accepts a link or allows full access.
 
 ### Reading a service listing
 
-A battery sensor can group several readings under **Battery Service**. Its **Battery Level** characteristic might report a charge of 76%.
+A battery sensor can group its readings under **Battery Service**. Its **Battery Level** field might report a charge of 76%.
 
 | Field | Example | What it tells you |
 | --- | --- | --- |
@@ -52,15 +52,93 @@ A battery sensor can group several readings under **Battery Service**. Its **Bat
 | Characteristic | Battery Level (0x2A19) | What the sensor measures |
 | Value | 76% | The reported charge at the time of the reading |
 
-The [Bluetooth SIG assigned numbers](https://www.bluetooth.com/specifications/assigned-numbers/) identify standard services and characteristics. For custom identifiers, check the device maker’s documentation.
+The [Bluetooth SIG assigned numbers](https://www.bluetooth.com/specifications/assigned-numbers/) name standard services and values. For custom IDs, check the vendor docs.
 
 ### Why a reading might be missing
 
-A scan may show the sensor even when you cannot read its battery level. The device may have moved out of range or stopped accepting connections.
+A scan may list a sensor even when its battery level will not read. The device may be out of range or may refuse new links.
 
-A blank value and a reading of zero have different meanings. Record whether the sensor returned a value before comparing two readings.
+A blank value means something different from a zero reading. Note if the sensor sent a value before you compare results.
 
 See [platform installation](/project/installation/) and the [session event stream](/modules/core/eventsstream/) for related references.
+
+## How discovery works
+
+The `ble.recon on` command starts BLE device discovery. Each device in range that sends ads can appear in the list.
+
+The `ble.recon off` command stops discovery for the current session. Devices already collected stay in memory until you clear them.
+
+Use `ble.show` to view the devices collected so far. The default view puts the closest devices first by signal strength.
+
+Use `ble.clear` to remove the collected device list. Clear it before a new survey so old entries do not mix with fresh ones.
+
+## Reading and writing values
+
+Use `ble.enum` with a device address to list its services and values. The session must have discovery running before enumeration starts.
+
+The command opens a link to the device and asks for its service table. Some devices need a link before they show any service.
+
+Some services have access rules that block reads. A listed service may still refuse a value request.
+
+Use `ble.write` to send data to one value on a device. Pass the address, the value ID and the hex data in that order.
+
+The hex data string must hold complete bytes. Keep the value short and check the target ID before you send it.
+
+## Choosing parameters
+
+`ble.device` picks the Bluetooth adapter on Linux. The value is the HCI index, and `-1` asks for the first adapter.
+
+macOS and Windows use one adapter through the system. Both platforms ignore the `ble.device` value.
+
+`ble.timeout` sets how many seconds a link attempt may take. The default is five seconds, which suits most local devices.
+
+`ble.ttl` sets the idle time before Bettercap drops a device. The default is thirty seconds without activity.
+
+The `ble.show.filter` setting keeps rows that match a text pattern. `ble.show.exclude` hides rows that match its own pattern.
+
+Exclusion wins when a row meets both patterns. Use it to remove known devices after a broad filter.
+
+`ble.show.limit` caps the number of rows in the view. A value of zero or less means no cap is applied.
+
+`ble.show.sort` sets the sort field and the sort order. Valid fields are `rssi`, `mac` and `seen`, with `asc` or `desc` order.
+
+## Practical notes
+
+Start discovery before you run an enumeration or write. A device must be seen and reachable for the command to work.
+
+Keep the adapter close to the target during a short test. Signal strength drops as distance grows, and weak links may time out.
+
+Let a device settle after scanning starts before you compare readings. Time and signal values change while the scan runs.
+
+Use a filter to focus on one vendor or address range. Then sort by signal to find the nearest unit in the list.
+
+Record the service ID and value ID for any reading you plan to repeat. Both IDs are needed to fetch the same value again.
+
+When a read fails, try again after moving closer. Then check whether the device still advertises and accepts links.
+
+## Platform limits
+
+Linux uses BlueZ over D-Bus for Bluetooth access. The adapter index selects which controller Bettercap talks to.
+
+macOS uses Core Bluetooth and lets the system pick the adapter. Windows uses the Windows Runtime and also follows the system choice.
+
+Bettercap provides no BLE support on BSD systems in this release. On those systems, use another tool or a supported host.
+
+Platform support is only one part of the result. Adapter state, system permissions and the device all shape what you can see.
+
+## Common failure modes
+
+An empty scan often means the device is not sending ads. Check that the device is awake, in range and set to advertise.
+
+A device may appear in the scan but fail to list services. It may need an open link that the current state does not allow.
+
+A failed write can come from a wrong value ID or bad hex data. Confirm both inputs before you retry the command.
+
+If the link times out, move closer or raise `ble.timeout`. A longer timeout gives a weak link more time to finish.
+
+If entries vanish from the list, the device may have gone idle. The `ble.ttl` timer drops devices that stay quiet that long.
+
+If the filter hides a device you expect, turn it off or adjust it. Then confirm that the exclude pattern is not matching the row.
 
 ## Commands
 

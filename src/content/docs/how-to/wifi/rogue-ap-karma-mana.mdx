@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: wifi
+  card: "Run a KARMA rogue AP that answers the networks clients probe for."
   kind: procedure
   modules: [wifi, wifi.rogue]
   difficulty: intermediate
@@ -17,29 +18,79 @@ howto:
   reference: Bettercap 2.43.0
   order: 60
   steps:
-    - name: Step 1 — Recon nearby access points and clients
+    - name: Step 1 - Recon nearby access points and clients
       text: Start Bettercap, select the wireless interface and run wifi.recon to discover nearby access points and connected clients before taking over the radio.
-    - name: Step 2 — Turn recon off and set the rogue AP base options
+    - name: Step 2 - Turn recon off and set the rogue AP base options
       text: Stop wifi.recon, set wifi.rogue.ssid, encryption open and the optional upstream interface, and confirm no module still owns the radio.
-    - name: Step 3 — Start wifi.rogue and inspect connected clients
+    - name: Step 3 - Start wifi.rogue and inspect connected clients
       text: Start the rogue access point with wifi.rogue on and use wifi.rogue show to list connected clients, their IP addresses and traffic.
-    - name: Step 4 — Tune KARMA, loud mode and the SSID pool
+    - name: Step 4 - Tune KARMA, loud mode and the SSID pool
       text: Adjust wifi.rogue.karma, wifi.rogue.loud, wifi.rogue.hidden and wifi.rogue.pool to control which probe requests and well-known SSIDs the rogue AP answers.
-    - name: Step 5 — Filter SSIDs and clients
+    - name: Step 5 - Filter SSIDs and clients
       text: Use wifi.rogue.filter.ssid and wifi.rogue.filter.mac with their allow or deny modes to limit impersonation to specific networks or stations.
-    - name: Step 6 — Select the advertised encryption mode
+    - name: Step 6 - Select the advertised encryption mode
       text: Choose wifi.rogue.encryption open, wpa2, wpa3, enterprise or owe depending on whether the goal is internet access, handshakes or credentials.
-    - name: Step 7 — Verify client traffic and internet forwarding
+    - name: Step 7 - Verify client traffic and internet forwarding
       text: Check wifi.rogue show and the event stream for client IP events, and confirm the upstream interface forwards traffic when NAT is enabled.
 ---
 
-Bettercap's `wifi.rogue` module hosts a rogue access point that answers nearby clients with the network names they are probing for. In open mode it runs a DHCP server and forwards client traffic through a second interface, so connected devices get internet access and emit `wifi.rogue.client.ip` events. KARMA answers directed probe requests and learns preferred network lists; loud mode also answers broadcast probes and beacons well-known SSIDs.
+Bettercap's `wifi.rogue` module hosts a rogue access point. It answers nearby clients with the network names they probe for.
 
-The module is Linux-only and takes over the wireless interface. You need an adapter that can inject frames, and `wifi.recon`, `wifi.bruteforce` and `wifi.saenguine` must be off, otherwise `wifi.rogue on` returns `turn off wifi.recon first`. Recon first to see nearby networks and clients, then stop it. Replace the example interface `wlan0`, upstream `eth0` and SSIDs with your values; changing parameters means `wifi.rogue off` followed by `wifi.rogue on`.
+In open mode it runs a DHCP server. It forwards client traffic through a second interface, so devices get internet access.
 
-## Step 1 — Recon nearby access points and clients
+Each lease emits a `wifi.rogue.client.ip` event.
 
-Start Bettercap, select the wireless interface and run reconnaissance. `wifi.show` lists access points with BSSID, channel, encryption and client count, showing what is nearby before the radio is taken over.
+KARMA answers directed probe requests and learns preferred network lists. Loud mode also answers broadcast probes and beacons known SSIDs.
+
+The module is Linux-only and takes over the wireless interface. You need an adapter that can inject frames.
+
+`wifi.recon`, `wifi.bruteforce` and `wifi.saenguine` must be off. Otherwise `wifi.rogue on` returns `turn off wifi.recon first`.
+
+Run recon first to see nearby networks and clients, then stop it. Replace the example interface `wlan0`, upstream `eth0` and SSIDs with your values.
+
+Changing parameters means `wifi.rogue off` followed by `wifi.rogue on`.
+
+## Plan the SSID and upstream
+
+Pick a base SSID that nearby clients already look for. A random name may never be probed, so clients will not see the AP.
+
+Check `wifi.show` and probe events before you choose. Note the client MAC and channel while recon runs.
+
+The AP should use a channel that clients can hear. That detail matters when you test a single target.
+
+Decide whether clients should get internet access. Open mode with an upstream interface is best for that goal.
+
+It needs a second network link with a working route. A laptop with one wireless card and one Ethernet port fits this setup well.
+
+The wireless card runs the rogue AP, while Ethernet provides upstream. Share only that link, and avoid routing the AP back into itself.
+
+Check DHCP before you start. The default subnet and range work for small groups.
+
+For a busy room, pick a wider range and a matching gateway. Stable leases make traffic checks easier.
+
+## What each mode is best for
+
+Open mode is the default and gives the cleanest tests. Clients join with no password and receive a normal lease.
+
+Use it when you want traffic from connected devices. WPA2 mode is for handshakes.
+
+Leave the password empty to collect half handshakes. Set a password when clients need to complete the join.
+
+WPA3 and enterprise modes need extra setup. They are covered in separate guides that explain the extra steps.
+
+Start with open mode until the basic AP and upstream path work. Keep the AP on one channel after recon stops.
+
+Channel changes reset the radio and drop connected clients. Restart only when a new setting needs it.
+
+Filters and pools shape what the AP advertises. A small pool keeps beacon traffic low.
+
+A wide pool may attract more clients but adds noise. Use a short pool that matches nearby networks.
+
+## Step 1 - Recon nearby access points and clients
+
+Start Bettercap, select the wireless interface and run recon. `wifi.show` lists nearby access points with BSSID, channel, encryption and client count.
+
+Use this list to pick an SSID you want to impersonate.
 
 **Shell**
 ```bash
@@ -53,13 +104,19 @@ wifi.recon on
 wifi.show
 ```
 
-Replace `wlan0` with an interface name, a `usb0` selector or a `usb:VID:PID` selector from `wifi.radio.show`. Give recon time to hop channels and populate clients.
+Replace `wlan0` with a name, a `usb0` selector or a `usb:VID:PID` selector. You can list these selectors with `wifi.radio.show`.
 
-**Checkpoint:** `wifi.show` lists nearby access points and at least one network or SSID worth impersonating.
+Give recon time to hop channels and find clients.
 
-## Step 2 — Turn recon off and set the rogue AP base options
+**Checkpoint:** `wifi.show` lists nearby access points and at least one network or SSID worth using.
 
-Stop reconnaissance before configuring the access point. `wifi.rogue.ssid` is the base SSID advertised by default, and `wifi.rogue.encryption open` bridges client traffic through DHCP and NAT. `wifi.rogue.upstream` pins the upstream interface instead of using any routed interface.
+## Step 2 - Turn recon off and set the rogue AP base options
+
+Stop recon before you configure the access point. `wifi.rogue.ssid` sets the base SSID advertised by default.
+
+`wifi.rogue.encryption open` bridges client traffic through DHCP and NAT.
+
+`wifi.rogue.upstream` pins the upstream interface. Without it, Bettercap uses any routed interface.
 
 **Bettercap session**
 ```text
@@ -69,13 +126,15 @@ set wifi.rogue.encryption open
 set wifi.rogue.upstream eth0
 ```
 
-Replace `eth0` with the interface that has internet access, or leave it unset. `wifi.rogue.forward` defaults to `true` and enables forwarding and masquerade.
+Replace `eth0` with the interface that has internet access, or leave it unset. `wifi.rogue.forward` defaults to `true` and enables forwarding and NAT.
 
-**Checkpoint:** recon is off and the base options are set, so `wifi.rogue on` will start without the recon error.
+**Checkpoint:** recon is off and the base options are set. `wifi.rogue on` will start without the recon error.
 
-## Step 3 — Start wifi.rogue and inspect connected clients
+## Step 3 - Start wifi.rogue and inspect connected clients
 
-Start the access point and inspect clients as they connect. `wifi.rogue show` lists connected clients with their IP addresses and traffic counters, and each DHCP lease emits a `wifi.rogue.client.ip` event.
+Start the access point and inspect clients as they connect. `wifi.rogue show` lists connected clients with IP addresses and traffic counters.
+
+Each DHCP lease emits a `wifi.rogue.client.ip` event.
 
 **Bettercap session**
 ```text
@@ -83,13 +142,17 @@ wifi.rogue on
 wifi.rogue show
 ```
 
-The default subnet is `10.0.0.0/24`, with clients receiving addresses from `.100` to `.199`. If a client associates without receiving an address, check that `wifi.rogue.dhcp` is enabled.
+The default subnet is `10.0.0.0/24`, and clients get addresses from `.100` to `.199`. If a client joins without an address, check that `wifi.rogue.dhcp` is enabled.
 
-**Checkpoint:** `wifi.rogue show` reports the AP running, and connected clients appear after associating.
+**Checkpoint:** `wifi.rogue show` reports the AP running. Connected clients appear after they join.
 
-## Step 4 — Tune KARMA, loud mode and the SSID pool
+## Step 4 - Tune KARMA, loud mode and the SSID pool
 
-`wifi.rogue.karma` answers directed probe requests with the requested SSID and learns each client's preferred network list. `wifi.rogue.loud` also answers broadcast probes and beacons the globally learned SSID list, while `wifi.rogue.hidden` sends a blank-SSID beacon to trigger hidden-network probes. `wifi.rogue.pool` adds well-known SSIDs on top of learned ones.
+`wifi.rogue.karma` answers directed probes with the requested SSID. It also learns each client's preferred network list.
+
+`wifi.rogue.loud` answers broadcast probes and beacons the learned SSID list. `wifi.rogue.hidden` sends a blank-SSID beacon to trigger hidden-network probes.
+
+`wifi.rogue.pool` adds common SSID names on top of learned ones.
 
 **Bettercap session**
 ```text
@@ -101,13 +164,19 @@ wifi.rogue off
 wifi.rogue on
 ```
 
-The default pool already contains several common names; replace it with SSIDs relevant to nearby clients. Loud mode is noisier because every learned SSID is beaconed.
+The default pool already holds several common names. Replace it with SSIDs for nearby clients.
 
-**Checkpoint:** after restarting, clients probing for a listed or learned SSID can see it advertised and associate.
+Loud mode is noisier because the AP beacons every learned SSID.
 
-## Step 5 — Filter SSIDs and clients
+**Checkpoint:** after a restart, clients can see listed or learned SSIDs. They can then associate with the AP.
 
-The filters decide which networks and stations the AP serves. `wifi.rogue.filter.ssid` takes a comma-separated list and `wifi.rogue.filter.ssid.mode` chooses `allow` or `deny`; the base SSID is always served. Client filtering works the same way with `wifi.rogue.filter.mac` and `wifi.rogue.filter.mac.mode`.
+## Step 5 - Filter SSIDs and clients
+
+The filters decide which networks and stations the AP serves. `wifi.rogue.filter.ssid` takes a comma-separated list.
+
+`wifi.rogue.filter.ssid.mode` chooses `allow` or `deny`. The base SSID is always served.
+
+Client filtering uses `wifi.rogue.filter.mac` and `wifi.rogue.filter.mac.mode` in the same way.
 
 **Bettercap session**
 ```text
@@ -121,13 +190,13 @@ wifi.rogue off
 wifi.rogue on
 ```
 
-An empty `wifi.rogue.ssid` serves only the attraction set. Use `deny` to exclude one network or station while keeping everything else.
+An empty `wifi.rogue.ssid` serves only the attraction set. Use `deny` to block one network or station while keeping the rest.
 
-**Checkpoint:** only allowed SSIDs are advertised and only allowed client MAC addresses can associate.
+**Checkpoint:** only allowed SSIDs are advertised. Only allowed client MAC addresses can join.
 
-## Step 6 — Select the advertised encryption mode
+## Step 6 - Select the advertised encryption mode
 
-`wifi.rogue.encryption` chooses what happens after association.
+`wifi.rogue.encryption` chooses what happens after a client joins.
 
 | Mode | Behavior | Use when |
 | --- | --- | --- |
@@ -138,7 +207,7 @@ An empty `wifi.rogue.ssid` serves only the attraction set. Use `deny` to exclude
 | `enterprise` | Runs a PEAP server and captures credentials | You target enterprise SSIDs |
 | `owe` | Runs Enhanced Open | You want an encrypted open-style network |
 
-To capture WPA2 half handshakes instead of forwarding traffic:
+To capture WPA2 half handshakes instead of forwarding traffic, use these settings:
 
 **Bettercap session**
 ```text
@@ -148,11 +217,13 @@ wifi.rogue off
 wifi.rogue on
 ```
 
-Leave `wifi.rogue.password` empty for a half handshake, or set it to give clients a working encrypted connection. The [enterprise guide](/how-to/wifi/wpa2-enterprise-rogue-ap/) and [WPA3 guide](/how-to/wifi/attack-wpa3-sae-pmf/) cover those modes.
+Leave `wifi.rogue.password` empty for a half handshake. Set it to give clients a working encrypted connection.
 
-**Checkpoint:** `wifi.rogue show` reports the intended encryption mode and clients associate using it.
+The [enterprise guide](/how-to/wifi/wpa2-enterprise-rogue-ap/) and [WPA3 guide](/how-to/wifi/attack-wpa3-sae-pmf/) cover those modes.
 
-## Step 7 — Verify client traffic and internet forwarding
+**Checkpoint:** `wifi.rogue show` reports the intended encryption mode. Clients join using that mode.
+
+## Step 7 - Verify client traffic and internet forwarding
 
 Watch the event stream while clients connect. The trigger below prints rogue status each time a client gets an IP address.
 
@@ -162,9 +233,11 @@ events.on wifi.rogue.client.ip "wifi.rogue show"
 wifi.rogue show
 ```
 
-If clients associate but have no internet access, check that `wifi.rogue.forward` is `true`, that `wifi.rogue.upstream` names the routed interface, and that the host has connectivity through it. Disable `wifi.rogue.forward_mcast` if host broadcast traffic clutters the rogue network.
+If clients join but have no internet access, check `wifi.rogue.forward`. Make sure it is `true` and that `wifi.rogue.upstream` names the routed interface.
 
-**Checkpoint:** a client gets a DHCP lease, `wifi.rogue.client.ip` appears in `events.show`, and traffic passes through the upstream interface.
+Check that the host has connectivity through that interface. Disable `wifi.rogue.forward_mcast` if host broadcast traffic clutters the network.
+
+**Checkpoint:** a client gets a DHCP lease and `wifi.rogue.client.ip` appears in `events.show`. Traffic passes through the upstream interface.
 
 ## Troubleshooting
 

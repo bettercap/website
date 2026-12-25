@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: wifi
+  card: "Capture PEAP identities, passwords or MSCHAPv2 hashes with a rogue AP."
   kind: procedure
   modules: [wifi, wifi.rogue]
   difficulty: intermediate
@@ -17,29 +18,43 @@ howto:
   reference: Bettercap 2.43.0
   order: 80
   steps:
-    - name: Step 1 — Recon and identify an enterprise SSID
+    - name: Step 1 - Recon and identify an enterprise SSID
       text: Start wifi.recon, list nearby access points with wifi.show and choose a WPA2-Enterprise or WPA3-Enterprise SSID to impersonate.
-    - name: Step 2 — Stop recon and configure the PEAP server
+    - name: Step 2 - Stop recon and configure the PEAP server
       text: Turn wifi.recon off, set wifi.interface, wifi.rogue.ssid, encryption enterprise and the certificate common name or custom cert and key.
-    - name: Step 3 — Start the enterprise rogue AP
+    - name: Step 3 - Start the enterprise rogue AP
       text: Run wifi.rogue on and confirm with wifi.rogue show that the PEAP server is running and ready for clients.
-    - name: Step 4 — Watch enterprise identity events
+    - name: Step 4 - Watch enterprise identity events
       text: Use events.show to observe wifi.rogue.enterprise.identity events as clients connect and reveal outer or inner identities.
-    - name: Step 5 — Collect credentials from wifi.rogue.cred
+    - name: Step 5 - Collect credentials from wifi.rogue.cred
       text: Inspect wifi.rogue.cred events for cleartext passwords or MSCHAPv2 hashes in hashcat format as clients complete authentication.
-    - name: Step 6 — Handle certificate trust and upstream forwarding
+    - name: Step 6 - Handle certificate trust and upstream forwarding
       text: Configure a custom certificate or upstream interface when clients validate the server certificate or need internet access after connecting.
 ---
 
-`wifi.rogue` with `wifi.rogue.encryption enterprise` turns Bettercap into a rogue PEAP access point. Clients trying to join the impersonated SSID start an EAP exchange with the PEAP server, which records the outer and inner identity and, depending on the client, captures a cleartext password or an MSCHAPv2 hash in hashcat format. Each credential set generates a `wifi.rogue.cred` event.
+`wifi.rogue` can run a rogue PEAP access point. Set `wifi.rogue.encryption enterprise` to enable this mode.
 
-The feature is Linux-only and takes over the wireless interface, so recon must be off before the AP starts. The PEAP server needs a certificate; Bettercap generates one on first use and reuses it, so clients that trust it keep accepting it. Clients that validate the server certificate against a trusted CA refuse the connection unless you supply a trusted certificate.
+Clients that try to join the fake SSID start an EAP exchange with the PEAP server. The server records the outer and inner identity.
 
-Replace the example SSID `CorpWiFi`, common name `radius.corp.example.com` and interface `wlan0` with your values. Use a Linux adapter that can inject frames; check `raw_tx` in `wifi.radio.info` if the AP fails to start.
+It may also capture a cleartext password or an MSCHAPv2 hash. The hash is stored in hashcat format.
 
-## Step 1 — Recon and identify an enterprise SSID
+Each credential set generates a `wifi.rogue.cred` event.
 
-Start Bettercap, select the wireless interface and run reconnaissance. Enterprise networks advertise 802.1X/EAP security, and their clients usually carry a saved profile that probes for the SSID.
+The feature is Linux-only and takes over the wireless interface. Turn recon off before the AP starts.
+
+The PEAP server needs a certificate. Bettercap makes one on first use and reuses it, so trusting clients keep accepting it.
+
+Some clients check the server cert against a trusted CA. They refuse the link unless you supply a trusted cert.
+
+Replace the example SSID `CorpWiFi`, common name and interface with your values. Use a Linux adapter that can inject frames.
+
+Check `raw_tx` in `wifi.radio.info` if the AP fails to start.
+
+## Step 1 - Recon and identify an enterprise SSID
+
+Start Bettercap, select the wireless interface and run recon. Enterprise networks advertise 802.1X/EAP security.
+
+Their clients often have a saved profile that probes for the SSID.
 
 **Shell**
 ```bash
@@ -57,9 +72,11 @@ Record the exact SSID, BSSID, channel and encryption. A network with no nearby c
 
 **Checkpoint:** `wifi.show` lists an enterprise SSID and its exact spelling is recorded.
 
-## Step 2 — Stop recon and configure the PEAP server
+## Step 2 - Stop recon and configure the PEAP server
 
-Stop recon and switch the rogue AP to enterprise mode. `wifi.rogue.enterprise.cn` sets the common name of the generated certificate; `wifi.rogue.enterprise.cert` and `wifi.rogue.enterprise.key` point at your own PEM certificate and key if you have them.
+Stop recon and switch the rogue AP to enterprise mode. `wifi.rogue.enterprise.cn` sets the common name of the generated cert.
+
+`wifi.rogue.enterprise.cert` and `wifi.rogue.enterprise.key` point at your own PEM files. Use them when you already have a cert and key.
 
 **Bettercap session**
 ```text
@@ -70,13 +87,15 @@ set wifi.rogue.encryption enterprise
 set wifi.rogue.enterprise.cn radius.corp.example.com
 ```
 
-Replace `CorpWiFi` with the target SSID and the common name with the name the client expects or your certificate uses.
+Replace `CorpWiFi` with the target SSID. Set the common name to the value the client expects or your cert uses.
 
-**Checkpoint:** recon is off and enterprise options are set, so `wifi.rogue on` will start without the recon error.
+**Checkpoint:** recon is off and enterprise options are set. `wifi.rogue on` will start without the recon error.
 
-## Step 3 — Start the enterprise rogue AP
+## Step 3 - Start the enterprise rogue AP
 
-Start the rogue access point and inspect its status. The AP beacons the configured SSID, and clients with a matching saved profile associate and begin EAP authentication against the PEAP server.
+Start the rogue access point and inspect its status. The AP beacons the configured SSID to nearby clients.
+
+Clients with a matching saved profile join and start EAP auth with the PEAP server.
 
 **Bettercap session**
 ```text
@@ -84,13 +103,17 @@ wifi.rogue on
 wifi.rogue show
 ```
 
-If the SSID is not probed automatically, enable `wifi.rogue.loud`, add it to `wifi.rogue.pool`, or steer clients; the [rogue AP guide](/how-to/wifi/rogue-ap-karma-mana/) covers those options.
+If the SSID is not probed on its own, enable `wifi.rogue.loud` or add it to `wifi.rogue.pool`. The [rogue AP guide](/how-to/wifi/rogue-ap-karma-mana/) also covers client steering.
 
 **Checkpoint:** `wifi.rogue show` reports the AP running, and nearby clients attempt to associate.
 
-## Step 4 — Watch enterprise identity events
+## Step 4 - Watch enterprise identity events
 
-As clients connect, the PEAP server captures identity information before inner authentication completes. The outer identity appears during the EAP identity exchange and the inner identity inside the TLS tunnel. Each captured identity generates a `wifi.rogue.enterprise.identity` event.
+As clients connect, the PEAP server captures identity data before inner auth completes. The outer identity appears during the EAP identity exchange.
+
+The inner identity sits inside the TLS tunnel.
+
+Each captured identity generates a `wifi.rogue.enterprise.identity` event.
 
 **Bettercap session**
 ```text
@@ -102,9 +125,11 @@ Look for `wifi.rogue.enterprise.identity` entries naming a user, machine or real
 
 **Checkpoint:** at least one `wifi.rogue.enterprise.identity` event confirms a client started EAP.
 
-## Step 5 — Collect credentials from wifi.rogue.cred
+## Step 5 - Collect credentials from wifi.rogue.cred
 
-During inner authentication, MSCHAPv2 clients send a challenge/response that Bettercap records as a hashcat-format hash, while GTC or clear-password clients produce a cleartext credential. Each result emits a `wifi.rogue.cred` event.
+During inner auth, MSCHAPv2 clients send a challenge and response. Bettercap records that as a hashcat-format hash.
+
+GTC or clear-password clients send a cleartext credential instead. Each result emits a `wifi.rogue.cred` event.
 
 **Bettercap session**
 ```text
@@ -112,13 +137,17 @@ events.show 50
 events.on wifi.rogue.cred "wifi.rogue show"
 ```
 
-Read the `wifi.rogue.cred` event to see whether a client yielded a password or an MSCHAPv2 hash. Clients that fail to negotiate MSCHAPv2 often send a plaintext password instead.
+Read the `wifi.rogue.cred` event to see whether a client gave a password or an MSCHAPv2 hash. Clients that fail to negotiate MSCHAPv2 often send a plaintext password instead.
 
-**Checkpoint:** a `wifi.rogue.cred` event contains a password or MSCHAPv2 hash, or clients fail inner authentication without yielding credentials.
+**Checkpoint:** a `wifi.rogue.cred` event contains a password or MSCHAPv2 hash. Otherwise, clients fail inner auth without yielding credentials.
 
-## Step 6 — Handle certificate trust and upstream forwarding
+## Step 6 - Handle certificate trust and upstream forwarding
 
-Clients that validate the PEAP server certificate abort unless the certificate chain is trusted. Supply a matching PEM certificate and key if needed; otherwise the generated certificate stays the same across runs. For clients that should reach the internet after authentication, set the upstream interface for DHCP and NAT forwarding.
+Clients that check the PEAP server cert abort unless the cert chain is trusted. Supply a matching PEM cert and key if needed.
+
+Otherwise, the generated cert stays the same across runs.
+
+For clients that need internet access after auth, set the upstream interface. That interface handles DHCP and NAT forwarding.
 
 **Bettercap session**
 ```text
@@ -129,9 +158,49 @@ wifi.rogue off
 wifi.rogue on
 ```
 
-Replace the paths with your PEM files, or omit the cert and key settings to keep the generated certificate. Vulnerable clients can also be accepted after the TLS handshake with `wifi.rogue.enterprise.tlv_bypass true` (CVE-2023-52160), emitting `wifi.rogue.enterprise.bypass` events instead of credentials.
+Replace the paths with your PEM files, or omit them to keep the generated cert. Vulnerable clients can also pass with `wifi.rogue.enterprise.tlv_bypass true` (CVE-2023-52160).
 
-**Checkpoint:** clients that trust the certificate complete authentication; clients that reject it show TLS failures instead of sending credentials.
+Those clients emit `wifi.rogue.enterprise.bypass` events instead of credentials.
+
+**Checkpoint:** clients that trust the cert complete auth. Clients that reject it show TLS failures instead of sending credentials.
+
+## How PEAP and inner auth work
+
+PEAP builds a TLS tunnel before the client sends its inner login. The outer identity is visible first, and the inner identity is hidden inside that tunnel.
+
+The client checks the server cert as the TLS tunnel opens. If it trusts the cert, it continues to the inner EAP method.
+
+Bettercap supports common inner methods such as MSCHAPv2 and GTC. The inner method decides whether you get a hash or a clear password.
+
+A client that uses MSCHAPv2 sends a challenge and a response. That pair can be turned into a hash for offline testing.
+
+A client that uses GTC may send the password as text. Captured text is readable at once, so no cracking step is needed.
+
+Some clients also send a domain or realm with the identity. That detail helps you tell a user login from a machine login.
+
+## Reading the captured results
+
+Each identity event appears as soon as the client reaches the identity step. It does not prove that inner auth completed.
+
+A `wifi.rogue.cred` event means the client sent credential material. Read the event to see if it holds a password or a hash.
+
+If you see an identity but no credential event, the client may have stopped. Check the event log for a TLS or auth error.
+
+If no client connects at all, confirm the SSID spelling first. Then check whether any client has a saved profile for that network.
+
+A client that rejects your cert will drop before any inner exchange. In that case, a custom cert or a matching common name may help.
+
+Keep one test client at a time if possible. That makes it clear which event belongs to which device.
+
+## Using captured credentials in tests
+
+A clear password can be checked by joining the real network as a normal client. An MSCHAPv2 hash can be tested offline with hashcat.
+
+Match the hash format to the hashcat mode shown in the event. A format mismatch looks like a wrong password.
+
+If the hash does not crack, the wordlist may be too small or the password strong. That result does not mean the capture is bad.
+
+Note the SSID, identity and event time in your test log. Those three fields make later review much easier.
 
 ## Troubleshooting
 

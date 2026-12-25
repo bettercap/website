@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: devices
+  card: "Scan BLE devices, map GATT services and write characteristic values."
   kind: procedure
   modules: [ble]
   difficulty: beginner
@@ -17,29 +18,47 @@ howto:
   reference: Bettercap 2.43.0
   order: 20
   steps:
-    - name: Step 1 — Start BLE discovery
+    - name: Step 1 - Start BLE discovery
       text: Launch Bettercap and run ble.recon on so the BLE module scans for advertising peripherals and records signal strength and identifiers.
-    - name: Step 2 — Filter and pick a target by RSSI
+    - name: Step 2 - Filter and pick a target by RSSI
       text: Use ble.show with a filter, sort and limit to list nearby devices, then choose a target by its MAC address and received signal strength.
-    - name: Step 3 — Enumerate services and characteristics
+    - name: Step 3 - Enumerate services and characteristics
       text: Run ble.enum against the target MAC to connect, enumerate its GATT services and characteristics, and read the exposed values.
-    - name: Step 4 — Inspect the characteristic values
+    - name: Step 4 - Inspect the characteristic values
       text: Read the enumeration output to map each service and characteristic UUID to its value, access rules and whether it looks writable.
-    - name: Step 5 — Write hex data to a characteristic
+    - name: Step 5 - Write hex data to a characteristic
       text: Use ble.write with the target MAC, the characteristic UUID and a hex payload to update that characteristic.
-    - name: Step 6 — Re-enumerate to confirm the change
+    - name: Step 6 - Re-enumerate to confirm the change
       text: Run ble.enum again or watch the session output to see whether the value or device state changed after the write.
-    - name: Step 7 — Stop discovery and clear the device list
+    - name: Step 7 - Stop discovery and clear the device list
       text: Turn ble.recon off and run ble.clear to remove collected devices before finishing or starting a new scan.
 ---
 
-Bettercap's BLE module discovers Bluetooth Low Energy peripherals, lists the services and characteristics each one exposes through the Generic Attribute Profile (GATT), and writes raw hex values to writable characteristics. A typical run goes from a broad scan to one target, then to a GATT map and a single write.
+Bettercap's BLE module discovers nearby Bluetooth Low Energy devices. It lists the services and characteristics each device exposes through the Generic Attribute Profile (GATT).
 
-BLE peripherals advertise a small packet with an address, name and signal strength; connecting reveals GATT services that group characteristics with readable or writable values. Bettercap handles the scan, connection and attribute operations from the interactive session, using the host Bluetooth stack: BlueZ over D-Bus on Linux, Core Bluetooth on macOS and the Windows Runtime on Windows.
+It can also write raw hex values to characteristics that allow writes.
 
-You need a working Bluetooth adapter and a peripheral that is advertising nearby. Platform support differs: Linux lets you select an HCI index with `ble.device`, while macOS and Windows use their default adapter and ignore the index. BSD targets have no BLE implementation in this release. A device can advertise without accepting a connection, and some characteristics hide values or reject writes.
+A typical run goes from a broad scan to one target. From there it builds a GATT map and performs one write.
 
-## Step 1 — Start BLE discovery
+BLE peripherals send small advertising packets. These packets carry an address, a name and signal strength.
+
+Connecting to a device reveals GATT services. Those services group characteristics with readable or writable values.
+
+Bettercap handles the scan, connection and attribute operations from the interactive session. It uses the host Bluetooth stack for these operations.
+
+Linux uses BlueZ over D-Bus. On macOS, Core Bluetooth handles the stack.
+
+Windows uses the Windows Runtime.
+
+You need a working Bluetooth adapter and a peripheral that is advertising nearby. Platform support differs between systems.
+
+On Linux, set `ble.device` to pick an HCI index. macOS and Windows use the default adapter and ignore the index.
+
+BSD targets have no BLE implementation in this release. A device can advertise without accepting a connection.
+
+Some characteristics hide values or reject writes.
+
+## Step 1 - Start BLE discovery
 
 Start an interactive Bettercap session and enable BLE reconnaissance. Bettercap scans continuously while the module is on and prunes devices after the inactivity TTL.
 
@@ -53,13 +72,17 @@ sudo bettercap
 ble.recon on
 ```
 
-On Linux, set `ble.device 0` to pick a specific HCI index before starting. Both `ble.enum` and `ble.write` require `ble.recon on` to be active. If discovery does not start, check that the adapter is powered and not blocked.
+On Linux, set `ble.device 0` to pick a specific HCI index before starting. Both `ble.enum` and `ble.write` require `ble.recon on` to be active.
+
+If discovery does not start, check that the adapter is powered and not blocked.
 
 **Checkpoint:** the session logs BLE scan activity and `ble.show` returns rows.
 
-## Step 2 — Filter and pick a target by RSSI
+## Step 2 - Filter and pick a target by RSSI
 
-List nearby devices sorted by signal strength, which is the default `rssi desc` order. Tighten the list with a regular expression filter and a row limit while you look for a known name or address.
+List nearby devices sorted by signal strength. The default sort order is `rssi desc`.
+
+Tighten the list with a regular expression filter and row limit. Use those filters when you look for a known name or address.
 
 **Bettercap session**
 ```text
@@ -69,11 +92,13 @@ set ble.show.filter (?i)lock
 ble.show
 ```
 
-The listing reports address, RSSI, last-seen time and other discovery fields. RSSI is a rough proximity indicator only; radio noise and antenna orientation change it. Pick the target by MAC address, then clear the filter with `set ble.show.filter ""` when you want the full list again.
+The listing reports address, RSSI, last-seen time and other discovery fields. RSSI is a rough proximity indicator only; radio noise and antenna orientation change it.
+
+Pick the target by MAC address. Clear the filter with `set ble.show.filter ""` to see the full list again.
 
 **Checkpoint:** you have a target MAC address and a short list of nearby contenders sorted by RSSI.
 
-## Step 3 — Enumerate services and characteristics
+## Step 3 - Enumerate services and characteristics
 
 Connect to the chosen device and enumerate its GATT tree. The connection uses `ble.timeout`, which defaults to 5 seconds.
 
@@ -82,50 +107,72 @@ Connect to the chosen device and enumerate its GATT tree. The connection uses `b
 ble.enum 04:52:de:ad:be:ef
 ```
 
-The output lists services and their characteristics with UUIDs and values where the peripheral exposes them. An advertisement does not prove the device accepts a connection, so a timeout here can mean the device is advertising-only or has moved out of range.
+The output lists services and their characteristics with UUIDs and values where the peripheral exposes them. An advertisement does not prove that the device accepts a connection.
+
+A timeout here can mean the device is advertising-only. It may also have moved out of range.
 
 **Checkpoint:** the enumeration returns at least one service and characteristic for the target.
 
-## Step 4 — Inspect the characteristic values
+## Step 4 - Inspect the characteristic values
 
-Read through the service tree and map what each characteristic does. Standard UUIDs such as Battery Service (`0x180F`) and Battery Level (`0x2A19`) have assigned meanings; custom UUIDs need the maker's documentation or comparison between devices.
+Read through the service tree and map what each characteristic does. Standard UUIDs have assigned meanings.
+
+Battery Service (`0x180F`) and Battery Level (`0x2A19`) are two examples. Custom UUIDs need the maker's documentation.
+
+You can also compare values between devices.
 
 **Bettercap session**
 ```text
 ble.show
 ```
 
-Compare the enumeration output with the device listing and note characteristics that expose a non-empty value or look like commands. A blank value means no value was returned, not that the value is zero. Some services require pairing or restrict access before returning anything, and those restrictions come from the peripheral and the platform stack.
+Compare the enumeration output with the device listing. Note characteristics that expose a non-empty value.
+
+Also note characteristics that look like commands. A blank value means no value was returned, not that the value is zero.
+
+Some services require pairing or restrict access before returning anything. Those restrictions come from the peripheral and the platform stack.
 
 **Checkpoint:** you have identified a characteristic UUID and its observed value or purpose.
 
-## Step 5 — Write hex data to a characteristic
+## Step 5 - Write hex data to a characteristic
 
-Write a hex buffer to the chosen characteristic. The payload is raw bytes encoded as hex, so the same eight-byte value must be written as sixteen hex characters.
+Write a hex buffer to the chosen characteristic. The payload is raw bytes encoded as hex.
+
+An eight-byte value must be written as sixteen hex characters.
 
 **Bettercap session**
 ```text
 ble.write 04:52:de:ad:be:ef 234bfbd5e3b34536a3fe723620d4b78d ffffffffffffffff
 ```
 
-Use the exact characteristic UUID from the enumeration. A write can fail if the characteristic is read-only, requires authentication, exceeds the negotiated MTU or uses an unexpected payload format. Start with short buffers and change one byte at a time so you can tell which write caused a state change.
+Use the exact characteristic UUID from the enumeration. A write can fail for several reasons.
+
+The characteristic may be read-only or require authentication. The payload may exceed the negotiated MTU.
+
+It may also use an unexpected format.
+
+Start with short buffers. Change one byte at a time to see which write caused a state change.
 
 **Checkpoint:** the write command returns without an error.
 
-## Step 6 — Re-enumerate to confirm the change
+## Step 6 - Re-enumerate to confirm the change
 
-Reconnect and enumerate again to see whether the value or the device state changed. Some characteristics acknowledge writes only through a notification or a separate status characteristic, so a second enumeration is the simplest check.
+Reconnect and enumerate again to see whether the value or the device state changed. Some characteristics acknowledge writes only through a notification.
+
+Others use a separate status characteristic. A second enumeration is the simplest check.
 
 **Bettercap session**
 ```text
 ble.enum 04:52:de:ad:be:ef
 ```
 
-If the value reverts, the device may require a specific command sequence or timeout. If the device disconnects after the write, the payload likely violated its expected format or length. For locks and other access-controlled peripherals, see the dedicated [smart lock guide](/how-to/devices/hack-ble-smart-lock/).
+If the value reverts, the device may require a specific command sequence or timeout. If the device disconnects after the write, the payload likely violated its expected format or length.
 
-**Checkpoint:** the value or device state reflects the write, or you have a clear failure reason to investigate.
+For locks and other access-controlled peripherals, see the dedicated [smart lock guide](/how-to/devices/hack-ble-smart-lock/).
 
-## Step 7 — Stop discovery and clear the device list
+**Checkpoint:** the value or state reflects the write. You should also have a clear reason if it failed.
+
+## Step 7 - Stop discovery and clear the device list
 
 Stop the scan and clear collected devices when you are done. Leaving reconnaissance running keeps the radio scanning and retains stale rows until `ble.ttl` expires.
 
@@ -136,6 +183,40 @@ ble.clear
 ```
 
 **Checkpoint:** reconnaissance is off and `ble.show` no longer lists old devices.
+
+## Reading BLE output
+
+BLE scans produce rows instead of live connections. Each row shows the device address, signal strength and last-seen time.
+
+Rows expire after the TTL period. They return on the next advertisement from that device.
+
+The `ble.show` filters apply to those rows. A narrow filter hides other nearby devices.
+
+Clear the filter when you want a full survey. A zero limit means no row cap.
+
+`ble.enum` opens a connection to one address. It reads the GATT tree and prints each service and characteristic.
+
+Some values appear directly in that output. Others appear only after a notification or a read.
+
+A missing value is not the same as a zero value.
+
+`ble.write` sends raw bytes as hex. The UUID must match a characteristic that allows writes.
+
+The length must fit the device format and the negotiated MTU. A valid write can still leave the value unchanged.
+
+That can happen when the device requires authentication. Check permissions and device state before repeating a write.
+
+Use short payloads when you test a device. Change one byte at a time.
+
+Enumerate again after each change. That makes the effect easy to attribute.
+
+It also helps separate a protocol error from a permissions error.
+
+The BLE module does not emulate a peripheral. It acts as a central that scans and connects.
+
+For a full GATT sweep, keep the device nearby and powered. Keep the scan running during enumeration.
+
+Stop recon when the capture is complete.
 
 ## Platform and parameter limits
 

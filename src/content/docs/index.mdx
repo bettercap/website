@@ -52,6 +52,66 @@ New to Bettercap? [Read a sample device list and choose your first task](/projec
   </Card>
 </CardGrid>
 
+## How a session works
+
+Bettercap runs as a single program with one shared session. The session holds the data that its modules collect.
+
+Modules are features you can turn on and off. Each module reads settings from the same session.
+
+Every setting has a name and a value. Commands let you read a value or set a new one.
+
+You can start a module with a command or at startup. The session keeps track of which modules are active.
+
+The console, web page and API all talk to the same session. Data shown in one view matches the others.
+
+A session can last for one command or for hours. Long sessions keep collecting events in the event buffer.
+
+## Views of a session
+
+The interactive console is a text prompt inside the terminal. You type commands there and read their output.
+
+The console shows logs as they happen. It also accepts caplet files and session scripts at startup.
+
+The web page is served by the UI module on a local address. It displays events and devices in a browser.
+
+The default address uses the loopback interface and port 8080. It only accepts local connections by default.
+
+The REST API returns session data as JSON over HTTP. The web page uses this API for its own data.
+
+WebSocket events push new records to a connected client. This suits a tool that must follow changes live.
+
+## Finding devices and events
+
+Host discovery finds devices on the local network. The ARP table gives a starting list of IPv4 neighbors.
+
+Active probing sends packets and listens for replies. It can reveal hosts that the ARP table missed.
+
+Each new device creates an endpoint event in the session. The event holds the address and other known fields.
+
+A device may vanish because an entry expired or left the network. Compare discovery results before you trust a gap.
+
+The event stream records many kinds of module activity. Each event has a tag and a data map attached.
+
+You can filter events or wait for a tag in the console. Scripts can also subscribe to a tag and run code.
+
+## Wireless and bus modules
+
+The Wi-Fi module works with a system interface or a USB radio. It scans nearby access points and client stations.
+
+Monitor mode lets the radio capture frames from the air. Frame injection needs hardware that supports it.
+
+The BLE module discovers Bluetooth Low Energy devices and services. It reads characteristics that a device exposes.
+
+The HID module covers wireless keyboards and mice using 2.4 GHz links. It tracks devices that use those links.
+
+The CAN bus module reads vehicle network traffic from supported adapters. It can decode signals from DBC files.
+
+IP modules cover hosts, graphs, packet capture, proxies and servers. They share session data with the wireless modules.
+
+Session data helps you understand how devices relate to each other. Graphs turn endpoint records into a visual map of connections.
+
+Configuration files store defaults so a setup is easy to repeat. Review those files when a session behaves differently on another machine.
+
 ## Next steps
 
 - **Follow a walkthrough** in the [Wi-Fi how-tos](/how-to/wifi/) or start with [How to Hack a WiFi Router](/how-to/wifi/hack-a-wifi-router/).
@@ -59,6 +119,44 @@ New to Bettercap? [Read a sample device list and choose your first task](/projec
 - **Automate** routine tasks with [caplets](/modules/core/caplets/) and [JavaScript](/usage/scripting/).
 - **Integrate** with the [REST API and WebSocket events](/modules/core/apirest/) or the [MCP server](/modules/mcp/).
 - **Compare** [network proxies](/modules/ethernet/proxies/introduction/) and [built-in servers](/modules/ethernet/servers/introduction/).
+
+## Learning path
+
+Begin with the install guide for your operating system. It lists the system packages and build steps you need.
+
+The first session guide uses sample records instead of live traffic. It shows how to read a device list and event history.
+
+Each how-to guide covers one task with a short command sequence. Read the step text before you copy the commands.
+
+Wi-Fi guides cover adapter choice, handshakes, rogue access points and raw frames. Network guides cover discovery, ARP spoofing and packet analysis.
+
+Tooling guides connect scripts, events, triggers and the REST API. They show how to turn a manual task into a reusable one.
+
+## Scripts and extensions
+
+A caplet is a text file of session commands. You can run it with the caplet argument or from the console.
+
+A session script runs JavaScript inside the Bettercap process. It can call session functions and listen for events.
+
+Proxy plugins use JavaScript callbacks with an API set by the protocol module. Each plugin runs inside the proxy that loads it.
+
+A local application can use the REST API over HTTP. It can fetch a snapshot or follow events on a socket.
+
+The MCP module exposes session tools to a trusted client. Keep that access limited because tools can run commands.
+
+## Hardware, builds and releases
+
+Linux, macOS, Windows, BSD and Android have separate install notes. Some features depend on the kernel or device drivers.
+
+USB Wi-Fi adapters may share a retail name but use different chips. Check the USB ID and chipset before you buy one.
+
+Prebuilt binaries are offered for common targets. You can also build from source with the Go toolchain.
+
+Docker images are available for testing in a container. Direct radio access needs extra device settings in the container.
+
+Release notes and the installed version help explain a missing feature. Old packages can lack modules that upstream added.
+
+The update module checks your build against the latest release. Compare version numbers when a command is not found.
 
 ## Release and community
 

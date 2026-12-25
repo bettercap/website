@@ -5,6 +5,7 @@ sidebar:
   hidden: true
 howto:
   category: tooling
+  card: "Run commands from event triggers and named tickers."
   kind: procedure
   modules: [events.stream, ticker]
   difficulty: intermediate
@@ -17,31 +18,49 @@ howto:
   reference: Bettercap 2.43.0
   order: 80
   steps:
-    - name: Step 1 — Inspect available event names
+    - name: Step 1 - Inspect available event names
       text: Use events.show with an optional limit to see event tags, and review the documented event names before writing a trigger.
-    - name: Step 2 — Enable discovery to produce events
+    - name: Step 2 - Enable discovery to produce events
       text: Start net.probe, net.recon and wifi.recon as appropriate, then use events.waitfor with a timeout to block until a chosen event arrives.
-    - name: Step 3 — Create a trigger for a new Wi-Fi client
+    - name: Step 3 - Create a trigger for a new Wi-Fi client
       text: Define an events.on trigger that runs wifi.deauth with the Client/mac placeholder whenever a wifi.client.new event is emitted.
-    - name: Step 4 — Use payload placeholders in a second trigger
+    - name: Step 4 - Use payload placeholders in a second trigger
       text: Add an events.on trigger for wifi.ap.new that runs wifi.assoc with the mac placeholder, then inspect the trigger list.
-    - name: Step 5 — Add a named ticker for periodic commands
+    - name: Step 5 - Add a named ticker for periodic commands
       text: Create a named ticker with ticker.create to repeat a deauthentication command every five seconds, and compare it with the main ticker parameters.
-    - name: Step 6 — Verify trigger, ticker and filter behavior
+    - name: Step 6 - Verify trigger, ticker and filter behavior
       text: List triggers, inspect recent events and use events.ignore and events.include to test how filters affect the event stream without disabling triggers.
-    - name: Step 7 — Remove triggers and stop the ticker
+    - name: Step 7 - Remove triggers and stop the ticker
       text: Delete individual triggers by ID or clear all triggers, destroy the named ticker, stop the main ticker and confirm the additions are gone.
 ---
 
-Bettercap's **events.stream** module reports session changes as tagged events and can run commands automatically when a matching event occurs. The `events.on` command creates a trigger that runs one or more Bettercap commands when a specific event tag is emitted, with placeholders that substitute fields from the event payload. This turns observations such as a new client, access point or host into an immediate action without an external script.
+Bettercap's **events.stream** module reports session changes as tagged events. It can also run commands automatically when a matching event occurs.
 
-This guide inspects the event stream, waits for events with `events.waitfor`, creates two triggers from the documented examples, adds a named ticker for periodic work, verifies the result and removes everything again. The event tags, trigger syntax and filter commands are documented in the [events.stream reference](/modules/core/eventsstream/); periodic timers are documented in the [ticker reference](/modules/core/ticker/).
+The `events.on` command creates a trigger for one event tag. The trigger runs one or more Bettercap commands when that tag appears.
 
-You need Bettercap 2.43.0 and discovery modules appropriate to the network; `wifi.recon` needs a monitor-mode wireless adapter. Triggers run in the current session, so recreate them in a caplet or startup command if you need them after a restart. Avoid trigger commands that generate the same event they listen for, because that can produce a self-sustaining loop of events and actions.
+Placeholders in the command text are replaced with fields from the event payload.
 
-## Step 1 — Inspect available event names
+This turns a new client, access point or host into an immediate action. No external script is needed.
 
-The event stream prints events as they occur. Run `events.show` with an optional limit to print recent entries and read the tag field on each line, then compare tags with the documented list, which includes `wifi.client.new`, `wifi.ap.new`, `endpoint.new`, `ble.device.new` and `tick`. The tag is the identifier you pass to `events.on` and `events.waitfor`.
+This guide inspects the event stream and waits for events with `events.waitfor`. It creates two triggers from the documented examples and adds a named ticker.
+
+It then verifies the result and removes everything again. Event tags, trigger syntax and filter commands are in the [events.stream reference](/modules/core/eventsstream/).
+
+Periodic timers are in the [ticker reference](/modules/core/ticker/).
+
+You need Bettercap 2.43.0 and discovery modules suited to the network. `wifi.recon` needs a monitor-mode wireless adapter.
+
+Triggers run only in the current session. Recreate them in a caplet or startup command after a restart.
+
+Avoid commands that generate the same event they listen for. That can create a self-sustaining loop of events and actions.
+
+## Step 1 - Inspect available event names
+
+The event stream prints events as they occur. Run `events.show` with an optional limit to print recent entries.
+
+Read the tag field on each line and compare it with the documented list. That list includes `wifi.client.new`, `wifi.ap.new`, `endpoint.new`, `ble.device.new` and `tick`.
+
+The tag is the identifier you pass to `events.on` and `events.waitfor`.
 
 **Bettercap session**
 ```text
@@ -49,11 +68,15 @@ events.show
 events.show 10
 ```
 
-**Checkpoint:** the output shows tagged events from the session, and you have identified the tag you want to trigger on.
+**Checkpoint:** the output shows tagged events from the session. You have identified the tag to trigger on.
 
-## Step 2 — Enable discovery to produce events
+## Step 2 - Enable discovery to produce events
 
-Triggers only fire when their event is emitted, so start the modules that generate the observations you need. `net.probe` and `net.recon` produce LAN endpoint events, while `wifi.recon` produces access point and client events on a monitor-mode interface. `events.waitfor TAG TIMEOUT` waits until that event arrives or the timeout in seconds expires, which gives you a synchronous way to confirm the event stream is active.
+Triggers only fire when their event is emitted. Start the modules that generate the observations you need.
+
+`net.probe` and `net.recon` produce LAN endpoint events. `wifi.recon` produces access point and client events on a monitor-mode interface.
+
+`events.waitfor TAG TIMEOUT` waits until that event arrives or the timeout expires. This gives you a synchronous way to confirm the event stream is active.
 
 **Bettercap session**
 ```text
@@ -63,11 +86,15 @@ wifi.recon on
 events.waitfor wifi.client.new 60
 ```
 
-**Checkpoint:** `events.waitfor` returns when a `wifi.client.new` event arrives or after 60 seconds, and `events.show 20` lists discovery events.
+**Checkpoint:** `events.waitfor` returns when the event arrives or after 60 seconds. `events.show 20` lists discovery events.
 
-## Step 3 — Create a trigger for a new Wi-Fi client
+## Step 3 - Create a trigger for a new Wi-Fi client
 
-`events.on TAG COMMANDS` registers a trigger that runs `COMMANDS` whenever `TAG` is emitted. The documented Wi-Fi example runs `wifi.deauth` with the `{{Client/mac}}` placeholder so the client MAC from a `wifi.client.new` event is substituted into the command. Register it in the interactive session and confirm it appears in the trigger list.
+`events.on TAG COMMANDS` registers a trigger that runs commands when that tag is emitted. The documented Wi-Fi example runs `wifi.deauth` with the `{{Client/mac}}` placeholder.
+
+The placeholder takes the client MAC from a `wifi.client.new` event and puts it in the command.
+
+Register it in the interactive session and confirm it appears in the trigger list.
 
 **Bettercap session**
 ```text
@@ -75,11 +102,15 @@ events.on wifi.client.new wifi.deauth {{Client/mac}}
 events.triggers
 ```
 
-**Checkpoint:** `events.triggers` lists one trigger for `wifi.client.new` with its assigned trigger ID, and new client events now cause the command to run.
+**Checkpoint:** `events.triggers` lists one trigger for `wifi.client.new` with its trigger ID. New client events now cause the command to run.
 
-## Step 4 — Use payload placeholders in a second trigger
+## Step 4 - Use payload placeholders in a second trigger
 
-Placeholders in the command string are replaced from the event payload, and the documentation also notes that bracketed XPath queries on JSON payload fields are supported. The documented access point example uses `{{mac}}` with `wifi.ap.new` to run `wifi.assoc` for the discovered AP. Add it, then inspect both triggers with their IDs before testing.
+Placeholders in the command string are replaced from the event payload. Bracketed XPath queries on JSON payload fields are also supported.
+
+The documented access point example uses `{{mac}}` with `wifi.ap.new`. It runs `wifi.assoc` for the discovered AP.
+
+Add it, then inspect both triggers with their IDs before testing.
 
 **Bettercap session**
 ```text
@@ -87,11 +118,15 @@ events.on wifi.ap.new wifi.assoc {{mac}}
 events.triggers
 ```
 
-**Checkpoint:** `events.triggers` shows two triggers, one for `wifi.client.new` using `{{Client/mac}}` and one for `wifi.ap.new` using `{{mac}}`.
+**Checkpoint:** `events.triggers` shows two triggers with their IDs. One uses `{{Client/mac}}` and the other uses `{{mac}}`.
 
-## Step 5 — Add a named ticker for periodic commands
+## Step 5 - Add a named ticker for periodic commands
 
-The ticker module runs commands on a timer rather than in response to events. `ticker.create NAME PERIOD COMMANDS` creates and starts a named ticker that repeats `COMMANDS` every `PERIOD` seconds, while the main ticker uses `ticker.period` and `ticker.commands` when `ticker on` is run. The documented named-ticker example repeats a `wifi.deauth` command for one BSSID every five seconds.
+The ticker module runs commands on a timer instead of on an event. `ticker.create NAME PERIOD COMMANDS` creates a named ticker.
+
+It repeats COMMANDS every PERIOD seconds. The main ticker uses `ticker.period` and `ticker.commands` when you run `ticker on`.
+
+The documented named-ticker example repeats a `wifi.deauth` command for one BSSID every five seconds.
 
 **Bettercap session**
 ```text
@@ -100,11 +135,15 @@ get ticker.period
 get ticker.commands
 ```
 
-**Checkpoint:** the session starts the named ticker without an argument error, and the wrapped `wifi.deauth` command runs about every five seconds in the console output.
+**Checkpoint:** the session starts the named ticker without an argument error. The wrapped `wifi.deauth` command runs about every five seconds.
 
-## Step 6 — Verify trigger, ticker and filter behavior
+## Step 6 - Verify trigger, ticker and filter behavior
 
-Use `events.triggers` to confirm the active triggers and `events.show 30` to watch recent events, including `tick` events from the ticker module. Filters hide matching tags from the stream with `events.ignore`, and `events.include` removes a previously added filter; `events.filters` prints the current ignore list. Filtering affects what is displayed or forwarded from the stream, so use it to reduce noise while checking trigger output.
+Use `events.triggers` to confirm the active triggers. Use `events.show 30` to watch recent events, including `tick` events.
+
+`events.ignore` hides matching tags from the stream, and `events.include` removes a filter. `events.filters` prints the current ignore list.
+
+Filtering affects what the stream displays or forwards. Use it to reduce noise while checking trigger output.
 
 **Bettercap session**
 ```text
@@ -116,11 +155,17 @@ events.include endpoint.lost
 events.filters.clear
 ```
 
-**Checkpoint:** `events.triggers` still lists both triggers, `events.show` shows recent discovery and ticker activity, and `endpoint.lost` disappears after `events.ignore` and returns after `events.include`.
+**Checkpoint:** `events.triggers` still lists both triggers. `events.show` shows recent discovery and ticker activity.
 
-## Step 7 — Remove triggers and stop the ticker
+`endpoint.lost` disappears after `events.ignore` and returns after `events.include`.
 
-`events.trigger.delete TRIGGER_ID` removes one trigger using the ID printed by `events.triggers`, and `events.triggers.clear` removes all event triggers at once. `ticker.destroy NAME` stops and removes the named ticker you created, while `ticker off` stops the main ticker if it is running. Confirm the cleanup with a final `events.triggers` call.
+## Step 7 - Remove triggers and stop the ticker
+
+`events.trigger.delete TRIGGER_ID` removes one trigger by its printed ID. `events.triggers.clear` removes all event triggers at once.
+
+`ticker.destroy NAME` stops and removes the named ticker you created. `ticker off` stops the main ticker if it is running.
+
+Confirm the cleanup with a final `events.triggers` call.
 
 **Bettercap session**
 ```text
@@ -132,7 +177,31 @@ ticker off
 events.triggers
 ```
 
-**Checkpoint:** `events.triggers` returns no triggers, the named ticker no longer repeats its command, and `ticker off` has no main ticker left to stop.
+**Checkpoint:** `events.triggers` returns no triggers. The named ticker stops repeating, and `ticker off` has no main ticker left.
+
+## Using triggers and filters together
+
+Triggers are useful when a new device should change the session state. A client event can launch a targeted command with its MAC.
+
+Keep the command short and specific. A trigger that runs broad scans will add noise and slow the session.
+
+Check the payload fields before writing a placeholder. The field name must match the event that fires the trigger.
+
+A missing placeholder often produces an empty address. Watch the console output for the first trigger run.
+
+Test one trigger at a time. That makes it clear which command produced the output.
+
+Named tickers fit tasks that repeat on a schedule. Choose a period that gives the previous command time to finish.
+
+Main ticker settings affect the whole session. Named tickers let one task use its own period and commands.
+
+Filters are for viewing and forwarding noise control. They do not stop triggers from running in the session.
+
+Use `events.include` to restore a hidden tag. Use `events.filters.clear` to reset the whole list.
+
+List triggers before cleanup and after it. That confirms which IDs were removed and that none remain.
+
+Save useful triggers in a caplet so they can be recreated after a restart. Then remove runtime edits as part of cleanup.
 
 ## Trigger and ticker quick reference
 
