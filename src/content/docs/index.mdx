@@ -28,40 +28,6 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid } from "@astrojs/starlight/components";
-import { release } from "../../release";
+import HomeContent from "../../components/HomeContent.astro";
 
-## Choose a network or device
-
-Bettercap is an open-source toolkit for network analysis. Its web interface, command line and REST API share the same session.
-
-New to Bettercap? [Read a sample device list and choose your first task](/project/getting-started/).
-
-<CardGrid>
-  <Card title="Wi-Fi" icon="link-alt">
-    Explore [Wi-Fi analysis and monitor mode](/modules/wifi/) and check [adapter compatibility](/project/wifi-compatibility/) for Linux, macOS and Windows.
-  </Card>
-  <Card title="Bluetooth and HID" icon="laptop">
-    Explore [Bluetooth LE services and characteristics](/modules/ble/) or check the scope of [2.4 GHz wireless HID](/modules/hid/) research.
-  </Card>
-  <Card title="CAN bus" icon="setting">
-    Interpret [vehicle network data](/modules/canbus/) with SocketCAN, DBC signal definitions and the built-in OBD-II decoder.
-  </Card>
-  <Card title="IPv4 and IPv6" icon="code-branch">
-    Compare [connected devices](/modules/ethernet/), [network maps](/modules/core/graph/), [packet analysis](/modules/ethernet/netsniff/) and [spoofing defenses](/modules/ethernet/spoofers/introduction/).
-  </Card>
-</CardGrid>
-
-## Next steps
-
-- **Follow a walkthrough** in the [Wi-Fi how-tos](/how-to/wifi/) or start with [How to Hack a WiFi Router](/how-to/wifi/hack-a-wifi-router/).
-- **Explore** the [web interface](/usage/web_ui/) or [interactive console](/usage/interactive_session/).
-- **Automate** routine tasks with [caplets](/modules/core/caplets/) and [JavaScript](/usage/scripting/).
-- **Integrate** with the [REST API and WebSocket events](/modules/core/apirest/) or the [MCP server](/modules/mcp/).
-- **Compare** [network proxies](/modules/ethernet/proxies/introduction/) and [built-in servers](/modules/ethernet/servers/introduction/).
-
-## Release and community
-
-Check the <a href={release.url}>release notes</a> and [Wi-Fi platform table](/modules/wifi/#interfaces-and-platform-support) for supported features.
-
-[All releases](https://github.com/bettercap/bettercap/releases) · [Contribute](/project/contributing/) · [Join the community](https://discord.gg/btZpkp45gQ)
+<HomeContent />

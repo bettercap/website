@@ -1,0 +1,447 @@
+---
+import { getCollection } from "astro:content";
+import { Icon } from "@astrojs/starlight/components";
+import { release } from "../release";
+
+const guides = await getCollection("docs", ({ data }) => !data.draft && Boolean(data.howto));
+const guideCount = (category: string) => guides.filter(({ data }) => data.howto?.category === category).length;
+const counts = {
+  wifi: guideCount("wifi"),
+  network: guideCount("network"),
+  devices: guideCount("devices"),
+  tooling: guideCount("tooling"),
+};
+---
+
+<div class="home-sections">
+  <section aria-labelledby="start-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Start here</p>
+        <h2 id="start-title">Popular how-tos</h2>
+      </div>
+      <a class="section-link" href="/how-to/">All how-tos <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="section-lede">Task-first guides with exact commands, expected output and the failure cases that matter.</p>
+    <div class="featured-grid">
+      <a class="feature-card" href="/how-to/wifi/hack-a-wifi-router/">
+        <span class="feature-top"><span class="mini-tag tag-blue">Wi-Fi</span><span class="feature-kind">Guide</span></span>
+        <h3>How to Hack a WiFi Router</h3>
+        <p>Map the router's Wi-Fi attack surface first, then pick the right path through WPS, PMKID or handshake capture.</p>
+        <span class="feature-link">Read guide <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="feature-card" href="/how-to/network/arp-spoofing-mitm/">
+        <span class="feature-top"><span class="mini-tag tag-cyan">Network</span><span class="feature-kind">Guide</span></span>
+        <h3>How to MITM a LAN with ARP Spoofing</h3>
+        <p>Put Bettercap in the path between IPv4 clients and their gateway, verify the relay and restore the ARP tables.</p>
+        <span class="feature-link">Read guide <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="feature-card" href="/how-to/tooling/control-bettercap-mcp-ai/">
+        <span class="feature-top"><span class="mini-tag tag-violet">Automation</span><span class="feature-kind">Guide</span></span>
+        <h3>Control Bettercap with AI Agents via MCP</h3>
+        <p>Expose a live session to an MCP client and test the five tools that read state, run commands and collect events.</p>
+        <span class="feature-link">Read guide <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section aria-labelledby="capabilities-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">One toolkit</p>
+        <h2 id="capabilities-title">Every layer in one session</h2>
+      </div>
+      <a class="section-link" href="/project/introduction/">Module overview <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="section-lede">Wireless, wired and embedded networks share the same inventory, events and command interface.</p>
+    <div class="cap-grid">
+      <article class="cap-card cap-blue">
+        <div class="cap-head">
+          <span class="cap-icon"><Icon name="laptop" /></span>
+          <span class="cap-count">{counts.wifi} how-tos</span>
+        </div>
+        <h3>Wi-Fi</h3>
+        <p>Monitor mode, handshake capture, PMKID, WPS, deauth, rogue APs, WPA3 and raw 802.11 frames.</p>
+        <ul class="chips" aria-label="Wi-Fi capabilities">
+          <li>Monitor mode</li><li>PMKID</li><li>WPS</li><li>Rogue AP</li><li>Raw 802.11</li>
+        </ul>
+        <div class="cap-links">
+          <a href="/modules/wifi/">Reference</a>
+          <a href="/how-to/wifi/">How-tos <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+
+      <article class="cap-card cap-cyan">
+        <div class="cap-head">
+          <span class="cap-icon"><Icon name="code-branch" /></span>
+          <span class="cap-count">{counts.network} how-tos</span>
+        </div>
+        <h3>Network</h3>
+        <p>ARP and IPv6 spoofing, DNS, HTTPS and SSH interception, sniffing, fuzzing, proxies and rogue services.</p>
+        <ul class="chips" aria-label="Network capabilities">
+          <li>ARP + IPv6</li><li>DNS</li><li>HTTPS</li><li>SSH</li><li>Sniffing</li>
+        </ul>
+        <div class="cap-links">
+          <a href="/modules/ethernet/">Reference</a>
+          <a href="/how-to/network/">How-tos <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+
+      <article class="cap-card cap-amber">
+        <div class="cap-head">
+          <span class="cap-icon"><Icon name="setting" /></span>
+          <span class="cap-count">{counts.devices} how-tos</span>
+        </div>
+        <h3>Devices</h3>
+        <p>Bluetooth LE and GATT, wireless HID, CAN bus, GPS, Zeroconf impersonation and fake AirPrint services.</p>
+        <ul class="chips" aria-label="Device capabilities">
+          <li>BLE</li><li>Wireless HID</li><li>CAN bus</li><li>Zeroconf</li><li>GPS</li>
+        </ul>
+        <div class="cap-links">
+          <a href="/modules/ble/">Reference</a>
+          <a href="/how-to/devices/">How-tos <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+
+      <article class="cap-card cap-violet">
+        <div class="cap-head">
+          <span class="cap-icon"><Icon name="link-alt" /></span>
+          <span class="cap-count">{counts.tooling} how-tos</span>
+        </div>
+        <h3>Automation</h3>
+        <p>Caplets, REST API, WebSocket events, MCP agents, IRC control, replay, graphs and event triggers.</p>
+        <ul class="chips" aria-label="Automation capabilities">
+          <li>REST API</li><li>MCP</li><li>Caplets</li><li>WebSocket</li><li>IRC</li>
+        </ul>
+        <div class="cap-links">
+          <a href="/modules/core/apirest/">Reference</a>
+          <a href="/how-to/tooling/">How-tos <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="interfaces" aria-labelledby="interfaces-title">
+    <div class="interfaces-intro">
+      <p class="eyebrow">One session</p>
+      <h2 id="interfaces-title">Four ways to drive it</h2>
+      <p>Every interface reads the same live session. Start in the console, switch to the browser, or wire it into a script or an AI agent.</p>
+    </div>
+    <div class="interface-grid">
+      <a class="interface-card" href="/usage/interactive_session/">
+        <span class="interface-num">01</span>
+        <strong>Console</strong>
+        <span>Interactive commands, caplets and JavaScript scripting.</span>
+      </a>
+      <a class="interface-card" href="/usage/web_ui/">
+        <span class="interface-num">02</span>
+        <strong>Web UI</strong>
+        <span>Live events, device inventory and network graphs in the browser.</span>
+      </a>
+      <a class="interface-card" href="/modules/core/apirest/">
+        <span class="interface-num">03</span>
+        <strong>REST API</strong>
+        <span>Session snapshots, command posts and WebSocket event streams.</span>
+      </a>
+      <a class="interface-card" href="/modules/mcp/">
+        <span class="interface-num">04</span>
+        <strong>MCP</strong>
+        <span>Let an AI agent inspect the session and run Bettercap tools.</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="cta-copy">
+      <p class="eyebrow">Open source</p>
+      <h2 id="cta-title">Install it. Break things carefully.</h2>
+      <p>Bettercap is free and open source. Read the docs, follow a guide, or dig straight into the source.</p>
+    </div>
+    <div class="cta-side">
+      <div class="cta-actions">
+        <a class="cta-btn primary" href="/project/installation/">Install bettercap</a>
+        <a class="cta-btn" href="https://github.com/bettercap/bettercap">View on GitHub</a>
+        <a class="cta-btn" href="https://discord.gg/btZpkp45gQ">Join Discord</a>
+      </div>
+      <p class="cta-meta">
+        Latest release v{release.version} · <a href={release.url}>release notes</a> · <a href="/project/contributing/">contribute</a>
+      </p>
+    </div>
+  </section>
+</div>
+
+<style>
+  .home-sections {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2.75rem, 5vw, 4.5rem);
+    margin-top: clamp(0.5rem, 1.5vw, 1.25rem);
+  }
+  .home-sections :global(.eyebrow),
+  .eyebrow {
+    margin: 0 0 0.5rem;
+    color: var(--sl-color-text-accent);
+    font-family: var(--sl-font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.6rem;
+  }
+  .home-sections h2 {
+    margin: 0;
+    color: var(--sl-color-white);
+    font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .section-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-bottom: 0.15rem;
+    color: var(--sl-color-text-accent);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .section-link:hover { text-decoration: underline; }
+  .section-lede {
+    max-width: 48rem;
+    margin: 0 0 1.25rem;
+    color: var(--sl-color-gray-2);
+    font-size: 0.98rem;
+    line-height: 1.6;
+  }
+
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+  }
+  .home-sections a.feature-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 1.15rem 1.2rem 1rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.85rem;
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-text);
+    text-decoration: none;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .home-sections a.feature-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--sl-color-text-accent);
+    box-shadow: 0 16px 34px -26px rgba(35, 58, 150, 0.75);
+  }
+  .feature-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .mini-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.35rem;
+    font-family: var(--sl-font-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .tag-blue { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
+  .tag-cyan { background: rgba(6, 182, 212, 0.14); color: #0e7490; }
+  .tag-violet { background: rgba(139, 92, 246, 0.15); color: #6d28d9; }
+  .feature-kind { color: var(--sl-color-gray-3); font-size: 0.74rem; }
+  .home-sections .feature-card h3 {
+    margin: 0.15rem 0 0;
+    color: var(--sl-color-white);
+    font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+    line-height: 1.3;
+  }
+  .home-sections .feature-card p {
+    flex: 1;
+    margin: 0;
+    color: var(--sl-color-gray-2);
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+  .feature-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.25rem;
+    color: var(--sl-color-text-accent);
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+
+  .cap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+  }
+  .cap-card {
+    --cap-accent: #3b82f6;
+    --cap-soft: rgba(59, 130, 246, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1.2rem 1.2rem 1rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.85rem;
+    background: var(--sl-color-bg);
+  }
+  .cap-blue { --cap-accent: #3b82f6; --cap-soft: rgba(59, 130, 246, 0.14); }
+  .cap-cyan { --cap-accent: #0891b2; --cap-soft: rgba(6, 182, 212, 0.13); }
+  .cap-amber { --cap-accent: #d97706; --cap-soft: rgba(245, 158, 11, 0.15); }
+  .cap-violet { --cap-accent: #7c3aed; --cap-soft: rgba(139, 92, 246, 0.14); }
+  .cap-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .cap-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    border: 1px solid color-mix(in srgb, var(--cap-accent) 28%, transparent);
+    border-radius: 0.6rem;
+    background: var(--cap-soft);
+    color: var(--cap-accent);
+  }
+  .cap-icon :global(svg) { width: 1.2rem; height: 1.2rem; }
+  .cap-count { color: var(--sl-color-gray-3); font-family: var(--sl-font-mono); font-size: 0.68rem; }
+  .home-sections .cap-card h3 { margin: 0.15rem 0 0; color: var(--sl-color-white); font-size: 1.2rem; line-height: 1.2; }
+  .home-sections .cap-card p { margin: 0; color: var(--sl-color-gray-2); font-size: 0.9rem; line-height: 1.6; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+  .chips li {
+    padding: 0.16rem 0.42rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.32rem;
+    color: var(--sl-color-gray-3);
+    font-family: var(--sl-font-mono);
+    font-size: 0.66rem;
+    line-height: 1.4;
+  }
+  .cap-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1rem;
+    margin-top: auto;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  .home-sections .cap-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    color: var(--sl-color-text-accent);
+    font-size: 0.84rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .cap-links a:hover { text-decoration: underline; }
+  :global(:root[data-theme="dark"]) .tag-blue { color: #93c5fd; }
+  :global(:root[data-theme="dark"]) .tag-cyan { color: #67e8f9; }
+  :global(:root[data-theme="dark"]) .tag-violet { color: #c4b5fd; }
+  :global(:root[data-theme="dark"]) .cap-blue { --cap-accent: #60a5fa; --cap-soft: rgba(96, 165, 250, 0.16); }
+  :global(:root[data-theme="dark"]) .cap-cyan { --cap-accent: #22d3ee; --cap-soft: rgba(34, 211, 238, 0.14); }
+  :global(:root[data-theme="dark"]) .cap-amber { --cap-accent: #fbbf24; --cap-soft: rgba(251, 191, 36, 0.14); }
+  :global(:root[data-theme="dark"]) .cap-violet { --cap-accent: #c084fc; --cap-soft: rgba(192, 132, 252, 0.15); }
+
+  .interfaces {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.35fr);
+    gap: 1.5rem 2.5rem;
+    align-items: start;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 1rem;
+    background:
+      radial-gradient(28rem 18rem at 100% 0%, rgba(79, 124, 255, 0.13), transparent 70%),
+      var(--sl-color-gray-6);
+  }
+  .home-sections .interfaces h2 { margin-bottom: 0.7rem; }
+  .interfaces-intro > p:last-child { margin: 0; color: var(--sl-color-gray-2); font-size: 0.94rem; line-height: 1.65; }
+  .interface-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+  .home-sections a.interface-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-height: 8.25rem;
+    padding: 0.85rem 0.9rem 0.8rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.65rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    text-decoration: none;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+  .home-sections a.interface-card:hover { border-color: var(--sl-color-text-accent); transform: translateY(-1px); }
+  .interface-num { color: var(--sl-color-gray-3); font-family: var(--sl-font-mono); font-size: 0.65rem; letter-spacing: 0.08em; }
+  .interface-card strong { color: var(--sl-color-white); font-size: 0.95rem; line-height: 1.25; }
+  .interface-card span:last-child { color: var(--sl-color-gray-2); font-size: 0.78rem; line-height: 1.5; }
+
+  .cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem 2.5rem;
+    flex-wrap: wrap;
+    padding: clamp(1.35rem, 3.5vw, 2.25rem);
+    border: 1px solid rgba(123, 150, 255, 0.3);
+    border-radius: 1rem;
+    background:
+      radial-gradient(35rem 18rem at 0% 100%, rgba(34, 211, 238, 0.16), transparent 70%),
+      linear-gradient(135deg, #071021 0%, #0c1730 100%);
+    color: #f4f7ff;
+  }
+  .cta .eyebrow { color: #8fb3ff; }
+  .home-sections .cta h2 { margin: 0 0 0.55rem; color: #ffffff; }
+  .cta-copy { min-width: min(100%, 20rem); flex: 1 1 24rem; }
+  .home-sections .cta-copy p:last-child { max-width: 38rem; margin: 0; color: #aebce0; font-size: 0.92rem; line-height: 1.6; }
+  .cta-side { display: flex; flex-direction: column; gap: 0.8rem; min-width: min(100%, 20rem); }
+  .cta-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+  .home-sections a.cta-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid rgba(166, 188, 255, 0.28);
+    border-radius: 0.55rem;
+    background: rgba(255, 255, 255, 0.06);
+    color: #ecf2ff;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+  .home-sections a.cta-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(194, 209, 255, 0.6); color: #ffffff; }
+  .home-sections a.cta-btn.primary { border-color: #819dff; background: linear-gradient(135deg, #5b82ff, #3d5ee6); color: #ffffff; }
+  .home-sections a.cta-btn.primary:hover { background: linear-gradient(135deg, #6e91ff, #4b6df0); }
+  .cta-meta { margin: 0; color: #8fa2cc; font-size: 0.75rem; line-height: 1.5; }
+  .home-sections .cta-meta a { color: #b7c9f5; text-decoration: underline; text-underline-offset: 2px; }
+
+  @media (max-width: 60rem) {
+    .interfaces { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  }
+  @media (max-width: 40rem) {
+    .interface-grid { grid-template-columns: minmax(0, 1fr); }
+    .home-sections a.interface-card { min-height: 0; }
+    .home-sections a.feature-card { padding: 1rem; }
+    .section-head { align-items: flex-start; }
+    .cta { align-items: flex-start; }
+    .cta-actions { flex-direction: column; align-items: stretch; }
+    .home-sections a.cta-btn { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-sections a.feature-card, .home-sections a.interface-card { transition: none; }
+    .home-sections a.feature-card:hover, .home-sections a.interface-card:hover { transform: none; }
+  }
+</style>

@@ -1,0 +1,391 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+import { release } from "../release";
+---
+
+<section class="hero-shell" aria-labelledby="hero-title">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="hero-glow hero-glow-a" aria-hidden="true"></div>
+  <div class="hero-glow hero-glow-b" aria-hidden="true"></div>
+
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <p class="hero-eyebrow">
+        <span class="pulse" aria-hidden="true"></span>
+        Open source network security toolkit
+        <span class="version">v{release.version}</span>
+      </p>
+      <h1 id="_top" data-page-title>bettercap</h1>
+      <p class="hero-lead">
+        The open-source <strong>Swiss Army knife</strong> for Wi-Fi, Bluetooth LE,
+        wireless HID, CAN bus and IPv4/IPv6 network security.
+      </p>
+      <p class="hero-sub">
+        Recon, MITM, interception and device attacks from one session. Drive it from
+        the console, browser, REST API or an AI agent.
+      </p>
+      <div class="hero-actions">
+        <a class="hero-btn primary" href="/project/installation/">
+          <Icon name="download" />
+          Install bettercap
+        </a>
+        <a class="hero-btn" href="/how-to/">
+          <Icon name="open-book" />
+          Explore how-tos
+        </a>
+      </div>
+      <nav class="hero-links" aria-label="Explore Bettercap">
+        <a href="/project/introduction/">Docs</a>
+        <a href="/modules/wifi/">Modules</a>
+        <a href="/how-to/">How Tos</a>
+        <a href="/modules/core/apirest/">API</a>
+        <a href="/modules/mcp/">MCP</a>
+        <a href="https://github.com/bettercap/bettercap">GitHub</a>
+        <a href="https://x.com/bettercap">X</a>
+      </nav>
+    </div>
+
+    <div class="hero-stage">
+      <div class="hero-aura" aria-hidden="true"></div>
+      <span class="float-tag tag-wifi" aria-hidden="true">Wi-Fi</span>
+      <span class="float-tag tag-ble" aria-hidden="true">BLE</span>
+      <span class="float-tag tag-can" aria-hidden="true">CAN</span>
+      <span class="float-tag tag-mitm" aria-hidden="true">MITM</span>
+      <span class="float-tag tag-mcp" aria-hidden="true">MCP</span>
+      <img
+        class="hero-mascot"
+        src="/mascot.webp"
+        alt="Bettercap mascot"
+        width="720"
+        height="540"
+        fetchpriority="high"
+      />
+      <div class="terminal" aria-hidden="true">
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span>bettercap session</span>
+        </div>
+        <div class="term-body">
+          <div><span class="prompt">root@bettercap</span><span class="dim">:~#</span> sudo bettercap</div>
+          <div><span class="ok">▸</span> wifi.recon on</div>
+          <div><span class="ok">▸</span> net.probe on</div>
+          <div><span class="dim">[+]</span> 12 access points · 7 clients</div>
+          <div><span class="prompt">»</span> <span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-shell {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+    border: 1px solid rgba(126, 153, 255, 0.26);
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(60rem 32rem at 88% -12%, rgba(79, 124, 255, 0.4), transparent 62%),
+      radial-gradient(34rem 24rem at 4% 110%, rgba(34, 211, 238, 0.16), transparent 66%),
+      linear-gradient(135deg, #050a16 0%, #091127 52%, #0b1732 100%);
+    color: #f6f8ff;
+    box-shadow: 0 28px 80px -48px rgba(8, 22, 70, 0.95);
+  }
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background-image:
+      linear-gradient(rgba(133, 158, 255, 0.075) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(133, 158, 255, 0.075) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95), transparent 92%);
+    pointer-events: none;
+  }
+  .hero-glow {
+    position: absolute;
+    z-index: -1;
+    width: 24rem;
+    height: 24rem;
+    border-radius: 999px;
+    filter: blur(90px);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .hero-glow-a { top: -9rem; right: 6%; background: #3d63ff; }
+  .hero-glow-b { bottom: -12rem; left: -6rem; background: #0ea5b7; opacity: 0.32; }
+
+  .hero-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: center;
+    gap: 1.5rem 2.5rem;
+    padding: clamp(2.25rem, 4.5vw, 4rem) clamp(1.5rem, 4vw, 4rem) clamp(2rem, 3.6vw, 3.2rem);
+  }
+  .hero-copy { min-width: 0; }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1.2rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid rgba(160, 183, 255, 0.22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.055);
+    color: #b9c8ee;
+    font-family: var(--sl-font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.075em;
+    line-height: 1.35;
+    text-transform: uppercase;
+  }
+  .pulse {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #5eead4;
+    box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.55);
+    animation: pulse 2.8s ease-out infinite;
+  }
+  .version {
+    padding-left: 0.5rem;
+    border-left: 1px solid rgba(160, 183, 255, 0.25);
+    color: #8fa6dd;
+  }
+  .hero-shell h1 {
+    margin: 0;
+    color: #ffffff;
+    font-size: clamp(3.2rem, 7.4vw, 5.9rem);
+    font-weight: 700;
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+  }
+  .hero-lead {
+    max-width: 36rem;
+    margin: 1.35rem 0 0;
+    color: #dce6ff;
+    font-size: clamp(1.04rem, 1.55vw, 1.3rem);
+    line-height: 1.55;
+  }
+  .hero-lead strong { color: #ffffff; font-weight: 600; }
+  .hero-sub {
+    max-width: 37rem;
+    margin: 0.85rem 0 0;
+    color: #9eb0d9;
+    font-size: 0.96rem;
+    line-height: 1.65;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 1.65rem;
+  }
+  .hero-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    padding: 0.65rem 1.1rem;
+    border: 1px solid rgba(165, 187, 255, 0.3);
+    border-radius: 0.65rem;
+    background: rgba(255, 255, 255, 0.06);
+    color: #eef3ff;
+    font-size: 0.93rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  }
+  .hero-btn :global(svg) { width: 1.1rem; height: 1.1rem; }
+  .hero-btn:hover {
+    transform: translateY(-1px);
+    border-color: rgba(190, 208, 255, 0.55);
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+  }
+  .hero-btn.primary {
+    border-color: #819dff;
+    background: linear-gradient(135deg, #5b82ff, #3d5ee6);
+    color: #ffffff;
+    box-shadow: 0 14px 34px -16px rgba(86, 124, 255, 0.95);
+  }
+  .hero-btn.primary:hover { background: linear-gradient(135deg, #6e91ff, #4b6df0); }
+  .hero-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 1.6rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid rgba(148, 170, 236, 0.14);
+  }
+  .hero-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2rem;
+    padding: 0.3rem 0.42rem;
+    border-radius: 0.35rem;
+    color: #a8b9e2;
+    font-family: var(--sl-font-mono);
+    font-size: 0.72rem;
+    text-decoration: none;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .hero-links a:hover { background: rgba(139, 164, 255, 0.14); color: #ffffff; }
+
+  .hero-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 27rem;
+  }
+  .hero-aura {
+    position: absolute;
+    top: 5%;
+    left: 50%;
+    width: min(22rem, 85%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(69, 108, 255, 0.38) 0%, rgba(41, 63, 145, 0.16) 46%, transparent 70%);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .hero-mascot {
+    position: relative;
+    z-index: 2;
+    width: min(86%, 21.5rem);
+    height: auto;
+    margin-bottom: -1.4rem;
+    filter: drop-shadow(0 24px 36px rgba(0, 0, 0, 0.6));
+    animation: float 6s ease-in-out infinite;
+  }
+  .float-tag {
+    position: absolute;
+    z-index: 4;
+    padding: 0.22rem 0.55rem;
+    border: 1px solid rgba(162, 185, 255, 0.24);
+    border-radius: 0.4rem;
+    background: rgba(6, 13, 31, 0.78);
+    color: #d8e3ff;
+    font-family: var(--sl-font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.7);
+  }
+  .tag-wifi { top: 15%; left: 2%; transform: rotate(-5deg); color: #93c5fd; }
+  .tag-ble { top: 4%; right: 8%; transform: rotate(4deg); color: #c4b5fd; }
+  .tag-can { bottom: 34%; left: 0; transform: rotate(3deg); color: #86efac; }
+  .tag-mitm { top: 39%; right: -1%; transform: rotate(-4deg); color: #fca5a5; }
+  .tag-mcp { bottom: 34%; right: 3%; transform: rotate(5deg); color: #fcd34d; }
+
+  .terminal {
+    position: relative;
+    z-index: 3;
+    width: min(100%, 24.5rem);
+    overflow: hidden;
+    border: 1px solid rgba(128, 155, 255, 0.26);
+    border-radius: 0.7rem;
+    background: rgba(4, 9, 20, 0.86);
+    box-shadow: 0 22px 50px -22px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.025) inset;
+    backdrop-filter: blur(10px);
+    color: #c8d5f5;
+    font-family: var(--sl-font-mono);
+    font-size: 0.69rem;
+    line-height: 1.8;
+    text-align: left;
+  }
+  .term-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid rgba(128, 155, 255, 0.14);
+    background: rgba(255, 255, 255, 0.035);
+    color: #7f93bf;
+    font-size: 0.64rem;
+  }
+  .term-dots { display: inline-flex; gap: 0.28rem; }
+  .term-dots i {
+    display: block;
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: #fb7185;
+  }
+  .term-dots i:nth-child(2) { background: #fbbf24; }
+  .term-dots i:nth-child(3) { background: #34d399; }
+  .term-body { padding: 0.75rem 0.9rem 0.85rem; white-space: nowrap; }
+  .term-body .prompt { color: #93c5fd; }
+  .term-body .dim { color: #6e82ad; }
+  .term-body .ok { color: #5eead4; }
+  .term-body .cursor {
+    display: inline-block;
+    width: 0.42rem;
+    height: 0.9em;
+    vertical-align: -0.12em;
+    background: #93c5fd;
+    animation: blink 1.15s steps(1) infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+  }
+  @keyframes blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.5); }
+    70%, 100% { box-shadow: 0 0 0 0.45rem rgba(94, 234, 212, 0); }
+  }
+
+  @media (max-width: 62rem) {
+    .hero-inner {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+      padding: 2rem clamp(1.25rem, 5vw, 2.5rem) 2rem;
+    }
+    .hero-stage { min-height: 0; margin-top: 0.35rem; }
+    .hero-mascot { width: min(58%, 15rem); margin-bottom: -0.9rem; }
+    .terminal { width: min(100%, 26rem); font-size: 0.66rem; }
+    .tag-wifi { top: 12%; left: 2%; }
+    .tag-ble { top: 5%; right: 3%; }
+    .tag-can { bottom: 35%; left: 0; }
+    .tag-mitm { top: 37%; right: 0; }
+    .tag-mcp { bottom: 35%; right: 3%; }
+  }
+  @media (max-width: 34rem) {
+    .hero-shell { border-radius: 1.1rem; }
+    .hero-eyebrow { font-size: 0.6rem; letter-spacing: 0.05em; }
+    .hero-eyebrow .version { display: none; }
+    .hero-shell h1 { font-size: clamp(2.8rem, 15vw, 4rem); }
+    .hero-actions { flex-direction: column; align-items: stretch; }
+    .hero-btn { width: 100%; }
+    .hero-btn.primary { order: 0; }
+    .hero-links { gap: 0.1rem; margin-top: 1.35rem; padding-top: 0.9rem; }
+    .hero-links a { min-width: 1.75rem; padding: 0.25rem; font-size: 0.68rem; }
+    .hero-stage { margin-top: 0.35rem; }
+    .hero-mascot { width: min(56%, 12.5rem); }
+    .terminal { font-size: 0.58rem; }
+    .term-body { padding-inline: 0.7rem; }
+    .float-tag { font-size: 0.58rem; padding: 0.16rem 0.4rem; }
+    .tag-wifi { top: 8%; left: 0; }
+    .tag-ble { top: 2%; right: 0; }
+    .tag-can { bottom: 38%; left: -2%; }
+    .tag-mitm { top: 37%; right: -2%; }
+    .tag-mcp { bottom: 38%; right: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-mascot, .pulse, .cursor { animation: none; }
+    .hero-btn { transition: none; }
+  }
+</style>
