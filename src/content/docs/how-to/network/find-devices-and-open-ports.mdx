@@ -1,0 +1,155 @@
+---
+title: "How to Find Every Device and Open Port on a LAN"
+description: "Map LAN hosts with Bettercap net.recon and net.probe, then validate TCP ports on one host with syn.scan and read the open-port metadata."
+sidebar:
+  hidden: true
+howto:
+  category: network
+  kind: procedure
+  modules: [net.probe, net.recon, syn.scan]
+  difficulty: beginner
+  time: "15 min"
+  duration: PT15M
+  requirements:
+    - Bettercap 2.43.0 with the Ethernet modules available
+    - IPv4 connectivity on the target LAN segment
+    - Root or packet-capture privileges on the chosen interface
+  reference: Bettercap 2.43.0
+  order: 10
+  steps:
+    - name: Step 1 — Start passive host recognition
+      text: Enable net.recon so Bettercap reads the system ARP table and adds known IPv4 neighbors to its host list without sending probe packets.
+    - name: Step 2 — Turn on active probing
+      text: Enable net.probe to send mDNS, NBNS, UPnP and WSD probes, with a throttle that spaces probe packets across the link.
+    - name: Step 3 — List hosts and inspect metadata
+      text: Run net.show to read the endpoint table, enable net.show.meta and inspect metadata such as vendor, hostname and services for one address.
+    - name: Step 4 — Scan one host for open TCP ports
+      text: Run syn.scan against a chosen IP address and port range, then watch for syn.scan events as open ports are recorded.
+    - name: Step 5 — Track scan progress and results
+      text: Use syn.scan.progress and the progress interval setting to follow the scan, then read the tcp-ports metadata with net.show.meta.
+    - name: Step 6 — Stop scans and clear stale records
+      text: Stop any running SYN scan, turn off probing and reconciliation, and run net.clear to empty the cached host list.
+---
+
+Bettercap can inventory an IPv4 LAN segment in two layers: passive knowledge already present in the operating system's ARP table and active probes that ask local devices to identify themselves. Running both gives a broader host list, and `syn.scan` tests TCP ports on a specific address while storing the results in endpoint metadata.
+
+`net.recon` periodically polls the system ARP table for IPv4 neighbors. `net.probe` adds multicast and broadcast probes for mDNS, NetBIOS name service, UPnP and WSD, each of which can be toggled and throttled. `syn.scan` sends TCP SYN probes and records the ports that answer into the `tcp-ports` metadata field.
+
+You need access to the LAN segment and elevated privileges on the interface. Coverage is bounded by what is visible: a host with no ARP entry and no answer to any probe stays missing, and an open port is an observation at one point in time that says nothing about the service version or application state. Cached records also persist after devices leave until the list is cleared.
+
+## Step 1 — Start passive host recognition
+
+`net.recon on` starts passive host discovery by periodically checking the system ARP table for IPv4 neighbors and adding them to the endpoint list. No probe packets are generated at this stage, so coverage is limited to addresses the operating system has already resolved.
+
+**Shell**
+```bash
+sudo bettercap -iface eth0
+```
+
+**Bettercap session**
+```text
+net.recon on
+events.show 20
+```
+
+**Checkpoint:** `events.show` reports module startup and any `endpoint.new` entries for hosts already in the ARP table. If `net.show` stays empty, send traffic through the gateway or confirm the interface name.
+
+## Step 2 — Turn on active probing
+
+`net.probe on` adds active discovery by sending mDNS, NBNS, UPnP and WSD probes that local devices answer. All four probe types are enabled by default, and `net.probe.throttle` delays packets in milliseconds, so raise it when the initial burst is too dense for the link.
+
+**Bettercap session**
+```text
+set net.probe.throttle 10
+net.probe on
+```
+
+**Checkpoint:** `events.show 20` shows new `endpoint.new` lines as devices answer. Hosts that ignore all of these protocols remain invisible to active probing.
+
+## Step 3 — List hosts and inspect metadata
+
+`net.show` prints the cached endpoint table and can be sorted or filtered. Setting `net.show.meta true` includes metadata in the listing, while `net.show.meta` with an address prints everything collected for that host.
+
+**Bettercap session**
+```text
+set net.show.sort seen desc
+set net.show.meta true
+net.show
+net.show.meta 192.168.1.3
+```
+
+**Checkpoint:** each row shows an IP and MAC address, and the metadata view for the target includes fields such as vendor, hostname or discovered services. Record the target IP for the port scan.
+
+## Step 4 — Scan one host for open TCP ports
+
+`syn.scan ADDRESS START END` sends TCP SYN probes across the port range and writes ports that answer into the endpoint's `tcp-ports` metadata. Scanning generates active traffic and can run for a while on large ranges, so keep the first pass to one address and a bounded range.
+
+**Bettercap session**
+```text
+syn.scan 192.168.1.3 1 1000
+```
+
+**Checkpoint:** `syn.scan` events appear for each open port found. A host that answers none of the probes produces no port results rather than a failure message.
+
+## Step 5 — Track scan progress and results
+
+The scan reports progress according to `syn.scan.show-progress-every`, measured in seconds. `syn.scan.progress` prints the current state of the active scan, and the same discoveries are readable from host metadata.
+
+**Bettercap session**
+```text
+set syn.scan.show-progress-every 1
+syn.scan.progress
+net.show.meta 192.168.1.3
+```
+
+**Checkpoint:** progress advances toward completion and `tcp-ports` lists the ports that responded. Ports with no response do not appear in the result.
+
+## Step 6 — Stop scans and clear stale records
+
+Stop the scan if it is still running, turn off discovery, and empty the collected endpoints. `net.clear` clears the host list maintained by the discovery module; it changes nothing on the network itself.
+
+**Bettercap session**
+```text
+syn.scan stop
+net.probe off
+net.recon off
+net.clear
+net.show
+```
+
+**Checkpoint:** `net.show` returns no endpoints and `syn.scan stop` ends further port probes.
+
+## Decision and limits
+
+| Goal | Commands | What the result means | Limit |
+| --- | --- | --- | --- |
+| Existing neighbors | `net.recon on` | IPv4 ARP entries the OS already knows | No traffic or resolution means no entry |
+| New hosts | `net.probe on` | Answers to mDNS, NBNS, UPnP or WSD probes | Silent devices and filtered protocols stay missing |
+| Open TCP ports | `syn.scan 192.168.1.3 1 1000` | Ports that answered a SYN during the scan | No service identification; filtered ports stay silent |
+| Host and port view | `net.show.meta` | Combined vendor, hostname and port observations | Cached until `net.clear` runs |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `net.show` is empty | Wrong interface or no resolved ARP neighbors on it | Start Bettercap on the LAN interface and pass traffic through the gateway |
+| A known device never appears | It answers none of the probe types, or probing is off or slow | Enable `net.probe`, check the protocol toggles and lower `net.probe.throttle` |
+| `syn.scan` finds nothing | Firewall drops SYNs, wrong address or raw-packet privilege missing | Run as root, test a known-open port and confirm the target is reachable |
+| Port results look incomplete | Scan is still running or a previous scan holds the module | Read `syn.scan.progress` and end stale scans with `syn.scan stop` |
+| Metadata columns are absent | `net.show.meta` is false | Set `net.show.meta true` before calling `net.show` |
+| Departed hosts stay listed | The endpoint list is a cache | Run `net.clear` and collect fresh results |
+
+## Related guides
+
+- [How to MITM a LAN with ARP Spoofing](/how-to/network/arp-spoofing-mitm/)
+- [How to Sniff Network Traffic into Wireshark](/how-to/network/sniff-traffic-wireshark/)
+- [All network how-tos](/how-to/network/)
+
+## Reference
+
+- [Ethernet module overview](/modules/ethernet/)
+- [Passive ARP monitoring](/modules/ethernet/netrecon/)
+- [Active host discovery](/modules/ethernet/netprobe/)
+- [TCP SYN scan results](/modules/ethernet/synscan/)
+- [Session events](/modules/core/eventsstream/)
+- Bettercap 2.43.0

@@ -1,0 +1,185 @@
+---
+title: "How to Control Bettercap with AI Agents via MCP"
+description: "Expose a Bettercap session to an MCP client over Streamable HTTP or stdio, add a bearer token, and test the five tools that control the session."
+sidebar:
+  hidden: true
+howto:
+  category: tooling
+  kind: procedure
+  modules: [mcp]
+  difficulty: intermediate
+  time: "20 min"
+  duration: PT20M
+  requirements:
+    - Bettercap 2.43.0 with the mcp module
+    - An MCP-capable client that supports Streamable HTTP or stdio
+    - A token value for the HTTP transport
+  reference: Bettercap 2.43.0
+  order: 40
+  steps:
+    - name: Step 1 — Choose the transport
+      text: Compare Streamable HTTP and stdio, read the current mcp parameters, and decide whether the client will connect to a URL or launch Bettercap as a child process.
+    - name: Step 2 — Start the MCP server with a token or over stdio
+      text: Set mcp.token and turn mcp on for HTTP, or launch Bettercap with mcp.transport stdio so it speaks newline-delimited JSON-RPC on standard input and output.
+    - name: Step 3 — Connect an MCP client
+      text: Add the Bettercap endpoint or child-process command to the client configuration, including the Authorization Bearer header for HTTP.
+    - name: Step 4 — Inspect commands and session state
+      text: Call list_commands, help with the wifi module name and get_session from the client to confirm the server exposes the session.
+    - name: Step 5 — Run commands and read events
+      text: Use run_command to enable net.probe, net.recon and wifi.recon, then call read_events with a limit to retrieve recent session events.
+    - name: Step 6 — Verify event output and stop the server
+      text: Inspect the session with net.show, read events again to confirm discovery output, and turn mcp off from the interactive session when the HTTP server is no longer needed.
+---
+
+The Bettercap **mcp** module exposes the running session to an AI agent through the Model Context Protocol. A connected client receives five tools: `run_command`, `list_commands`, `help`, `get_session` and `read_events`. Those tools reach the session command dispatcher, so the agent can run any Bettercap command and every module loaded in the session expands what it can do.
+
+The server supports Streamable HTTP on `http://127.0.0.1:8083/mcp` for one or more clients, and stdio for clients that launch Bettercap as a child process. HTTP is bound to loopback and has no authentication unless `mcp.token` is set; when set, requests need `Authorization: Bearer` with that token. A connected client inherits the Bettercap process privileges, which are commonly root, so treat the endpoint and token as privileged configuration and keep HTTP on loopback.
+
+You need Bettercap 2.43.0, an MCP client and, for HTTP, a token string. The module reference is [Model Context Protocol server](/modules/mcp/); the [REST API](/modules/core/apirest/) and [event stream](/modules/core/eventsstream/) are separate interfaces with different access models.
+
+## Step 1 — Choose the transport
+
+`mcp.transport` defaults to `http`, which serves Streamable HTTP at `http://<mcp.address>:<mcp.port>/mcp`. In that mode the interactive session remains available while clients connect. Setting `mcp.transport` to `stdio` instead makes Bettercap speak newline-delimited JSON-RPC on standard input and output; the interactive prompt is not started, and the startup banner and logs go to standard error. Read the current parameters before committing to a mode.
+
+**Bettercap session**
+```text
+get mcp.transport
+get mcp.address
+get mcp.port
+get mcp.token
+```
+
+**Checkpoint:** you have recorded whether the default transport is `http`, the address is `127.0.0.1`, the port is `8083` and whether a token is currently set.
+
+## Step 2 — Start the MCP server with a token or over stdio
+
+For HTTP, set `mcp.token` to a value you choose and turn the module on; the token is required as a bearer header on every request. For stdio, start Bettercap with the transport set to `stdio` and the module enabled through `-eval`. The stdio form is intended to be launched by the client, not typed into an interactive terminal, because the prompt does not start in that mode.
+
+**Bettercap session**
+```text
+set mcp.token change-me
+mcp on
+```
+
+**Shell**
+```bash
+sudo bettercap -eval "set mcp.transport stdio; mcp on"
+```
+
+**Checkpoint:** in HTTP mode `active` lists `mcp` and port `8083` is listening on loopback, while the stdio command waits for JSON-RPC input instead of printing a prompt.
+
+## Step 3 — Connect an MCP client
+
+Add a server entry to the MCP client configuration. Field names vary slightly between clients, but the HTTP entry needs the endpoint URL and an `Authorization` header carrying the same token from step 2. The stdio entry needs the executable and arguments that launch Bettercap; if the client runs as an unprivileged user, configure sudo or client privileges so the child process can start without an interactive password prompt.
+
+**JSON (HTTP)**
+```json
+{
+  "mcpServers": {
+    "bettercap": {
+      "url": "http://127.0.0.1:8083/mcp",
+      "headers": {
+        "Authorization": "Bearer change-me"
+      }
+    }
+  }
+}
+```
+
+**JSON (stdio)**
+```json
+{
+  "mcpServers": {
+    "bettercap": {
+      "command": "sudo",
+      "args": ["bettercap", "-eval", "set mcp.transport stdio; mcp on"]
+    }
+  }
+}
+```
+
+**Checkpoint:** the client lists the `bettercap` server as connected and shows five available tools, without a token rejection or connection error.
+
+## Step 4 — Inspect commands and session state
+
+The `list_commands` tool returns the core commands plus each module with its description, handlers and running state. The `help` tool returns general help, or the commands and parameters of one module when passed its name, and `get_session` returns a JSON snapshot containing the interface, gateway, LAN, Wi-Fi and BLE state, environment variables and module status. The lines below name each tool and its argument; your client wraps them in MCP requests.
+
+**MCP client**
+```text
+list_commands
+help "wifi"
+get_session
+```
+
+**Checkpoint:** `list_commands` includes `net.probe`, `wifi.recon` and `mcp`; `help "wifi"` returns Wi-Fi parameters; and `get_session` returns a JSON snapshot with the current interface and module state.
+
+## Step 5 — Run commands and read events
+
+`run_command` executes one or more Bettercap commands separated by `;` exactly as typed at the interactive prompt and returns their textual output. Use it to start discovery, then call `read_events` to pull the recent event list as JSON; the `limit` argument caps how many events come back. Starting `wifi.recon` also requires a suitable wireless interface, while `net.probe` and `net.recon` operate on the selected LAN interface.
+
+**MCP client**
+```text
+run_command "net.probe on; net.recon on"
+run_command "wifi.recon on"
+run_command "active"
+read_events limit 20
+```
+
+**Checkpoint:** `run_command "active"` output lists the started modules, and `read_events` returns event records with tags such as `session.started` or discovery events.
+
+## Step 6 — Verify event output and stop the server
+
+Ask the session for its current inventory and read events again after giving discovery a few seconds to run. A populated `net.show` or event list confirms the agent is talking to the live session rather than a stale snapshot. When finished in HTTP mode, turn the module off from the interactive session; with stdio, disconnect or close the child process from the client.
+
+**MCP client**
+```text
+run_command "net.show"
+read_events limit 50
+```
+
+**Bettercap session**
+```text
+mcp off
+```
+
+**Checkpoint:** the client returns discovered hosts and events, and after `mcp off` the HTTP endpoint refuses new connections and `active` no longer lists `mcp`.
+
+## Transport and tool reference
+
+| Item | Value or behavior |
+| --- | --- |
+| HTTP endpoint | `http://127.0.0.1:8083/mcp` by default |
+| HTTP authentication | None unless `mcp.token` set; then `Authorization: Bearer` header |
+| `mcp.address` / `mcp.port` | `127.0.0.1` / `8083` |
+| `mcp.transport` | `http` or `stdio` |
+| stdio behavior | JSON-RPC on stdin/stdout; prompt not started; logs on stderr |
+| `run_command` | Runs `;`-separated Bettercap commands and returns output |
+| `list_commands` | Lists core commands and module handlers with running state |
+| `help` | General help or module parameters and commands |
+| `get_session` | Session snapshot as JSON |
+| `read_events` | Recent session events as JSON, bounded by `limit` |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Client cannot connect to port 8083 | Module not started, wrong port or wrong path | Run `active`, check `get mcp.port` and use the `/mcp` path |
+| HTTP request is rejected | Missing or wrong `Authorization: Bearer` value | Set `mcp.token` and match the header exactly |
+| stdio client hangs or receives no response | Client did not start Bettercap as the child process or wrote extra text to stdin | Use the exact stdio command and keep logs on stderr |
+| Client launches `sudo` and stalls | sudo prompts for a password with no terminal | Configure the client to run with the needed privileges or allow non-interactive sudo |
+| `wifi.recon` fails through `run_command` | No monitor-mode wireless interface in the session | Set `wifi.interface` and verify the adapter before enabling recon |
+| `read_events` returns an empty list | No events yet or buffer was cleared | Start discovery, wait briefly and call `read_events` again |
+
+## Related guides
+
+- [How to Automate Bettercap with the REST API](/how-to/tooling/automate-bettercap-rest-api/)
+- [How to Control Bettercap over IRC](/how-to/tooling/control-bettercap-irc/)
+- [How to Write a Bettercap Caplet for an Attack](/how-to/tooling/bettercap-caplet-attack-chain/)
+- [Automation and Tooling guides](/how-to/tooling/)
+
+## Reference
+
+- [Model Context Protocol server](/modules/mcp/)
+- [Caplets reference](/modules/core/caplets/)
+- [Session scripting](/usage/scripting/)
+- [REST API and WebSocket events](/modules/core/apirest/)

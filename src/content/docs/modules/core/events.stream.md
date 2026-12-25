@@ -17,6 +17,11 @@ Each event has a type and data from the module that reported it. For example, a 
 | [REST API or WebSocket](/modules/core/apirest/#routes) | Event data for other apps |
 | [Network graph](/modules/core/graph/) | Links between devices |
 
+## How Tos
+
+- [How to Trigger Attacks from Network Events](/how-to/tooling/trigger-attack-from-events/)
+- [How to Automate Bettercap with the REST API](/how-to/tooling/automate-bettercap-rest-api/)
+
 ## Events
 
 Use the event ID to look up what happened.

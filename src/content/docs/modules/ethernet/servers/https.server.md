@@ -11,6 +11,10 @@ The certificate identifies the server to clients. Protect the private key and ke
 
 A file server hosts local content, while the [HTTPS proxy](/modules/ethernet/proxies/httpsproxy/) handles connections between endpoints.
 
+## How Tos
+
+- [How to Host Payloads with a Built-In Web Server](/how-to/network/host-payloads-web-server/)
+
 ## Commands
 
 ### `https.server on`

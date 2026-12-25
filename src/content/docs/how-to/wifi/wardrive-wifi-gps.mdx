@@ -1,0 +1,185 @@
+---
+title: "How to Wardrive Wi-Fi Networks with GPS"
+description: "Log GPS-tagged Wi-Fi access points with Bettercap: configure a serial GPS or manual coordinates, run recon and append APs to a CSV with a session script."
+sidebar:
+  hidden: true
+howto:
+  category: wifi
+  kind: procedure
+  modules: [gps, wifi]
+  difficulty: beginner
+  time: "15 min"
+  duration: PT15M
+  requirements:
+    - Monitor-mode Wi-Fi adapter supported by Bettercap
+    - Serial GPS receiver, or manual latitude and longitude
+    - Bettercap 2.43.0 or newer
+  reference: Bettercap 2.43.0
+  order: 150
+  steps:
+    - name: Step 1 — Configure the GPS receiver or manual coordinates
+      text: Set gps.device and gps.baudrate for a serial receiver, or use gps.set to supply fixed latitude and longitude, then start and check GPS with gps on and gps.show.
+    - name: Step 2 — Write the wardrive session script
+      text: Create an ES5 JavaScript file that listens for wifi.ap.new events and appends the MAC, hostname, latitude and longitude to a CSV using saveToFile.
+    - name: Step 3 — Load the script and start GPS
+      text: Launch Bettercap with -script, then run gps on and gps.show in the session to confirm position updates are available.
+    - name: Step 4 — Start Wi-Fi reconnaissance
+      text: Run wifi.recon on so access points are discovered and wifi.ap.new events fire while the radio hops across channels.
+    - name: Step 5 — Verify captured AP events in the session
+      text: Use events.show to confirm wifi.ap.new events include the expected MAC and hostname fields before checking the CSV file.
+    - name: Step 6 — Inspect the CSV output
+      text: Stop recon and inspect the CSV file with wc and head to confirm each discovered access point was written with coordinates.
+---
+
+Bettercap can tag discovered Wi-Fi access points with the position reported by a serial GPS receiver. The `gps` module reads coordinates, while a session script listens for `wifi.ap.new` events and writes each access point with the current latitude and longitude to a CSV. The result lists MAC addresses, network names and coordinates for mapping or later analysis. The script rewrites the file on every event using a growing string and `saveToFile`.
+
+Configure a serial device with `gps.device` and `gps.baudrate`, or use manual coordinates with `gps.set LAT LON`. The Wi-Fi module needs a monitor-mode adapter; `wifi.recon` hops channels across the bands the radio supports. With no GPS fix, coordinates stay at their current values, often zero, so confirm a fix before collecting data.
+
+The script below uses ES5 syntax for the embedded JavaScript engine and reads `session.GPS.Latitude` and `Longitude`. `wifi.ap.new` carries `mac` and `hostname` fields; `hostname` holds the network name and can be `<hidden>`. Replace the output path and device values with your own.
+
+## Step 1 — Configure the GPS receiver or manual coordinates
+
+For a serial receiver, set the device path and baud rate, start the module and show the coordinates. Without a receiver or for a fixed position, use `gps.set` instead of `gps on`.
+
+**Bettercap session**
+```text
+set gps.device /dev/ttyUSB0
+set gps.baudrate 19200
+gps on
+gps.show
+```
+
+Change `gps.device` if the receiver appears elsewhere, such as `/dev/ttyACM0`; the default baud rate is `19200`. For manual coordinates:
+
+**Bettercap session**
+```text
+gps.set 37.7749 -122.4194
+gps.show
+```
+
+**Checkpoint:** `gps.show` returns coordinates from the receiver fix or from the values passed to `gps.set`.
+
+## Step 2 — Write the wardrive session script
+
+Create a script with `onEvent("wifi.ap.new", ...)` and a global `rows` string. Each event appends a CSV line built from `event.data.mac`, `event.data.hostname`, `session.GPS.Latitude` and `session.GPS.Longitude`, then calls `saveToFile` to rewrite the file. Keep the script ES5: use `var` and `function`, not `let`, `const` or arrow functions.
+
+**JavaScript file**
+```js
+var rows = "time,mac,hostname,lat,lon\n";
+
+function csvField(value) {
+  if (value === null || value === undefined) {
+    return "";
+  }
+  var text = String(value).replace(/"/g, '""');
+  return '"' + text + '"';
+}
+
+onEvent("wifi.ap.new", function (event) {
+  var data = event.data;
+  var gps = session.GPS;
+  var line =
+    gps.Updated.String() + "," +
+    csvField(data.mac) + "," +
+    csvField(data.hostname) + "," +
+    gps.Latitude + "," +
+    gps.Longitude + "\n";
+
+  rows += line;
+  saveToFile("./wardrive.csv", rows);
+  log("logged " + data.mac + " " + data.hostname);
+});
+```
+
+Save the file as `wardrive.js` in the launch directory. Quoting the hostname handles names containing commas, and `gps.Updated.String()` records the last position update time.
+
+**Checkpoint:** `wardrive.js` exists and uses only `var`, `function` and string concatenation.
+
+## Step 3 — Load the script and start GPS
+
+Start Bettercap with `-script`. If using manual coordinates, run `gps.set` inside the session after launch; for a serial receiver, `gps on` begins reading the device.
+
+**Shell**
+```bash
+sudo bettercap -script ./wardrive.js
+```
+
+**Bettercap session**
+```text
+gps on
+gps.show
+```
+
+Check the startup log for JavaScript errors. With a receiver, wait for a fix before starting Wi-Fi recon.
+
+**Checkpoint:** the session starts with `wardrive.js` loaded and `gps.show` reports coordinates.
+
+## Step 4 — Start Wi-Fi reconnaissance
+
+Turn on reconnaissance so access points are discovered and `wifi.ap.new` events fire. `wifi.show` confirms discovery while the script writes each new AP to the CSV.
+
+**Bettercap session**
+```text
+wifi.recon on
+wifi.show
+```
+
+Set `wifi.interface` before `wifi.recon on` for a USB radio or specific kernel interface. Use `wifi.recon.channel` only to narrow a survey.
+
+**Checkpoint:** `wifi.show` populates with access points and the log shows `logged ...` lines from the script.
+
+## Step 5 — Verify captured AP events in the session
+
+Check the event stream to confirm the fields the script relies on are present. `events.show` lists recent events including `wifi.ap.new` entries with MAC addresses and network names.
+
+**Bettercap session**
+```text
+events.show 20
+```
+
+Look for a `wifi.ap.new` entry containing `mac` and `hostname`. If the script logs events but names are missing, the network may be hidden and report `<hidden>`.
+
+**Checkpoint:** recent events include a `wifi.ap.new` with a MAC address and network name matching the script's log output.
+
+## Step 6 — Inspect the CSV output
+
+Stop recon, then inspect the file. `wc -l` counts rows including the header and `head` shows the first entries with coordinates.
+
+**Bettercap session**
+```text
+wifi.recon off
+```
+
+**Shell**
+```bash
+wc -l wardrive.csv
+head -n 5 wardrive.csv
+```
+
+Each row should contain a GPS update time, MAC address, quoted network name, latitude and longitude. If coordinates are zero, GPS had no fix; collect again after `gps.show` reports real values.
+
+**Checkpoint:** `wardrive.csv` has a header plus one row per access point and contains plausible coordinates.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `gps.show` returns zeros or does not update | No fix or wrong serial device | Check `gps.device` and `gps.baudrate`, wait for a fix, or use `gps.set` |
+| `gps on` cannot open the device | Wrong path or device busy | Point `gps.device` at the actual port such as `/dev/ttyACM0` and free it |
+| No APs and no `wifi.ap.new` events | Wrong Wi-Fi interface, recon off, or no monitor mode | Set `wifi.interface`, run `wifi.recon on`, verify with `wifi.show` |
+| Script syntax error | ES6 syntax unsupported | Replace `let`, `const` and arrow functions with `var` and `function` |
+| CSV not written | Wrong working directory or unwritable path | Use an absolute path in `saveToFile` and check directory permissions |
+| Rows contain zero coordinates | GPS had no fix when events fired | Wait for `gps.show` to report a fix before starting recon, or use `gps.set` |
+
+## Related guides
+
+- [All Wi-Fi how-tos](/how-to/wifi/)
+- [How to Pick a Wi-Fi Adapter for Monitor Mode](/how-to/wifi/wifi-adapter-monitor-mode/)
+- [How to Capture a WPA2/WPA3 Handshake](/how-to/wifi/capture-wpa-handshake/)
+
+## Reference
+
+- [GPS module reference](/modules/utils/gps/)
+- [Wi-Fi module reference](/modules/wifi/)
+- [Session events and triggers](/modules/core/eventsstream/)
+- [JavaScript scripting](/usage/scripting/)

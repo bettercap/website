@@ -9,6 +9,11 @@ The Bettercap REST API gives local apps access to the current session. The [web 
 
 The API returns JSON and supports [session events](/modules/core/eventsstream/) over HTTP or WebSocket. See the [interface comparison](/project/introduction/#choose-an-interface) for other options.
 
+## How Tos
+
+- [How to Automate Bettercap with the REST API](/how-to/tooling/automate-bettercap-rest-api/)
+- [How to Record and Replay a Bettercap Session](/how-to/tooling/record-replay-bettercap-session/)
+
 ## Choosing an integration
 
 Choose the smallest interface that meets your application's needs. The links below point to the Bettercap v2.43.0 implementation.

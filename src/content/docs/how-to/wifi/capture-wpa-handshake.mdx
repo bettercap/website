@@ -1,0 +1,172 @@
+---
+title: How to Capture a WPA2/WPA3 Handshake
+description: Capture a WPA2/WPA3 handshake with Bettercap, save the pcap, and verify it is complete with hcxpcapngtool before spending time cracking it.
+sidebar:
+  hidden: true
+howto:
+  category: wifi
+  kind: procedure
+  modules: [wifi, wifi.deauth]
+  difficulty: beginner
+  time: 15 min
+  duration: PT15M
+  requirements:
+    - Monitor-mode Wi-Fi adapter with frame injection
+    - A client connected to the target access point
+    - hcxtools and hashcat for verification
+  reference: Bettercap 2.43.0
+  order: 20
+  steps:
+    - name: Step 1 — Set the capture file and start recon
+      text: Launch Bettercap, point the Wi-Fi module at the monitor-mode adapter, choose the handshake output file and start wifi.recon.
+    - name: Step 2 — Pin the channel and choose an AP with clients
+      text: List access points with wifi.show, then pin recon to the target channel with wifi.recon.channel so the adapter stays on the AP instead of hopping.
+    - name: Step 3 — Trigger a reconnection with deauth
+      text: Run wifi.deauth against the target BSSID. Connected clients drop and reconnect, which produces the EAPOL exchange Bettercap needs.
+    - name: Step 4 — Confirm the handshake event
+      text: Check the recent event stream for wifi.client.handshake. That event confirms key material was parsed and written to the capture file.
+    - name: Step 5 — Verify the pcap with hcxpcapngtool
+      text: Convert the capture to hashcat mode 22000 with hcxpcapngtool and count the output lines. Zero lines means the capture is not usable.
+    - name: Step 6 — Test the hash with hashcat
+      text: Run hashcat in mode 22000 against the converted file. If hashcat cannot start but the file has lines, the capture is fine and only the cracking environment is missing.
+---
+
+Bettercap captures a WPA2 handshake by watching EAPOL key messages while a client associates with an access point. When it sees enough messages from the same exchange, it parses them and writes the raw frames to a pcap file. Nothing needs to be converted inside Bettercap; `hcxpcapngtool` turns the capture into a hashcat mode 22000 file afterwards.
+
+A “full handshake” is not a single frame. It is a set of EAPOL-Key messages exchanged between one client and one access point. Depending on the frames Bettercap observes, it can save a full handshake or a half handshake with enough data for mode 22000. That is why you should always run `hcxpcapngtool` and count the resulting hashes instead of assuming a pcap file means success.
+
+You need a monitor-mode adapter that can inject frames, a target access point with at least one connected client, and `hcxtools` plus hashcat for verification. WPA3-SAE is different from WPA2: Bettercap can record the SAE exchange, but `hcxpcapngtool` does not turn a WPA3-only SAE handshake into a 22000 hash. This guide shows where that distinction becomes visible.
+
+## Step 1 — Set the capture file and start recon
+
+Start an interactive Bettercap session, select the wireless adapter, choose where handshakes should be written, and turn on Wi-Fi reconnaissance. The default capture path is `~/bettercap-wifi-handshakes.pcap`; setting it explicitly makes the later commands predictable.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+set wifi.interface wlan0
+set wifi.handshakes.file ~/handshakes.pcap
+wifi.recon on
+```
+
+Replace `wlan0` with your adapter name or USB radio selector. With `wifi.handshakes.aggregate` left at its default `true`, all captures go into this one file. Setting it to `false` makes Bettercap write per-network pcap files instead.
+
+**Checkpoint:** `wifi.recon on` starts channel hopping and capture. Run `wifi.radio.info` if you are unsure whether the adapter has injection support; `raw_tx` must be true.
+
+## Step 2 — Pin the channel and choose an AP with clients
+
+List the discovered networks and find a target that has at least one client connected. Deauthentication only produces a handshake if a client is associated and reconnects. Each access point row includes its channel, encryption, BSSID and client count.
+
+**Bettercap session**
+```text
+wifi.show
+```
+
+Note the target BSSID, channel and encryption. Then pin reconnaissance to that channel so the adapter stops hopping across other channels while you wait for the reconnect.
+
+**Bettercap session**
+```text
+wifi.recon.channel 6
+```
+
+Replace `6` with the channel from `wifi.show`. Passing a single channel leaves the radio tuned there; `wifi.recon.channel clear` restores hopping across all supported channels.
+
+**Checkpoint:** `wifi.show` shows the target with a non-zero client count, and you have recorded its BSSID and channel.
+
+## Step 3 — Trigger a reconnection with deauth
+
+Send a deauthentication burst for the access point. Passing the AP’s BSSID targets all of its connected clients. Each client that reconnects begins a new EAPOL exchange, which Bettercap is already listening for.
+
+**Bettercap session**
+```text
+wifi.deauth AA:BB:CC:DD:EE:FF
+```
+
+Replace the BSSID with the target’s. If no handshake appears, repeat the command after a few seconds. A client that needs several seconds to reconnect may miss the first burst. If the access point uses 802.11w/PMF, the client ignores forged deauthentication frames and this step will not produce a reconnect.
+
+**Checkpoint:** the client disconnects and reconnects, or you see the deauth log line naming the client and AP.
+
+## Step 4 — Confirm the handshake event
+
+Bettercap parses EAPOL frames as they arrive. A usable exchange emits a `wifi.client.handshake` event and is written to the capture file selected in step 1.
+
+**Bettercap session**
+```text
+events.show 20
+```
+
+Look for a `wifi.client.handshake` line containing the target AP and a client address. A PMKID captured from the same AP also arrives under this event type, so read the fields: PMKID-only material is handled in the [PMKID guide](/how-to/wifi/pmkid-without-a-client/), while EAPOL messages from a reconnect are what this guide is capturing.
+
+**Checkpoint:** at least one `wifi.client.handshake` event for the target. If there is none, repeat the deauth or check that a client is still connected.
+
+## Step 5 — Verify the pcap with hcxpcapngtool
+
+Leave Bettercap running or stop it; the file is written as handshakes arrive. Convert the capture to a hashcat mode 22000 file and count the lines. Each line in `hashes.hc22000` is one PMKID or EAPOL hash that hashcat can use.
+
+**Shell**
+```bash
+hcxpcapngtool -o hashes.hc22000 ~/handshakes.pcap
+wc -l hashes.hc22000
+```
+
+Read the `hcxpcapngtool` summary. Lines reporting PMKIDs or EAPOL pairs written to the 22000 hash file tell you what was extracted. `wc -l` gives the final count: zero means there is no usable hash, regardless of how large the pcap is.
+
+If you are capturing a WPA3-only network, the conversion is where the difference shows up: SAE exchanges are not represented as WPA2 EAPOL pairs in a 22000 hash. A non-empty file from this step is the confirmation that you have a WPA/WPA2-style hash to test.
+
+**Checkpoint:** `hashes.hc22000` contains at least one line. If not, do not run hashcat; fix the capture first.
+
+## Step 6 — Test the hash with hashcat
+
+Run hashcat in mode 22000 against the converted file and a wordlist. This does two things at once: it proves the hash is formatted correctly, and it starts an actual offline test against the passphrase.
+
+**Shell**
+```bash
+hashcat -m 22000 hashes.hc22000 /path/to/your/wordlist.txt
+```
+
+Use a small test wordlist first if you only want to confirm the hash and runtime. If hashcat exits with “No devices found” or an OpenCL error, the hash file is still valid; move it to a machine with a supported GPU or OpenCL runtime.
+
+**Checkpoint:** hashcat loads the hash count from `hashes.hc22000` and starts a cracking session. If it reports zero hashes, return to step 5.
+
+## What a complete capture needs
+
+A WPA2 four-way handshake consists of four EAPOL-Key messages between the access point and the client. The access point sends message 1 with the ANonce, the client replies with message 2 containing the SNonce and MIC, the access point sends message 3, and the client confirms with message 4. Tools can work with a full handshake or with an EAPOL pair that contains enough of those values.
+
+Bettercap also captures PMKID frames when an AP includes them in message 1. Those are valid mode 22000 hashes too, but they do not require a client. The conversion step is the source of truth for what your pcap actually contains.
+
+| Target encryption | What Bettercap records | What hcxpcapngtool produces |
+| --- | --- | --- |
+| WPA2-PSK | EAPOL-Key exchange from a client reconnect | EAPOL hash in mode 22000 when the capture is complete |
+| WPA2-PSK with PMKID | RSN PMKID from an association response | PMKID hash in mode 22000 without a client |
+| WPA3-SAE only | SAE authentication exchange | No WPA2-style 22000 EAPOL hash from SAE |
+| WPA2-Enterprise | EAP exchange, not a PSK handshake | No PSK hash; enterprise capture uses a rogue AP |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `wifi.show` is empty | Wrong interface or adapter without monitor mode | Set `wifi.interface` and check [adapter compatibility](/project/wifi-compatibility/) |
+| Target shows zero clients | No client is associated, so there is no handshake to trigger | Wait for a client, use the [PMKID path](/how-to/wifi/pmkid-without-a-client/) or a rogue AP |
+| `wifi.deauth` runs but no handshake | Client did not reconnect, or PMF protected the link | Repeat deauth, target a different AP, or use a method that does not rely on deauth |
+| Handshake event appears, but `hcxpcapngtool` writes no EAPOL pairs | Capture is incomplete or contains only SAE/unsupported material | Capture again and make sure the client fully reconnects while the channel is pinned |
+| Output file is missing | Handshake file path was changed or the write location is not writable | Check `wifi.handshakes.file`; use an absolute path |
+| Hashcat starts but finds no devices | OpenCL/GPU environment issue | Copy `hashes.hc22000` to a supported cracking machine |
+
+## Related guides
+
+- [How to Hack a WiFi Router](/how-to/wifi/hack-a-wifi-router/)
+- [How to Pull a PMKID Without a Client](/how-to/wifi/pmkid-without-a-client/)
+- [How to Deauthenticate Wi-Fi Clients](/how-to/wifi/deauthenticate-wifi-clients/)
+- [All Wi-Fi how-tos](/how-to/wifi/)
+
+## Reference
+
+- [Wi-Fi module reference](/modules/wifi/)
+- [Session events and `events.show`](/modules/core/eventsstream/)
+- [Wi-Fi adapter compatibility](/project/wifi-compatibility/)
+- [hcxtools](https://github.com/ZerBea/hcxtools)
+- [hashcat](https://hashcat.net/hashcat/)

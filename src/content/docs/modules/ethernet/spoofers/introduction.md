@@ -6,6 +6,13 @@ sidebar:
   order: 1
 ---
 
+## How Tos
+
+- [How to MITM a LAN with ARP Spoofing](/how-to/network/arp-spoofing-mitm/)
+- [How to Hack DNS with Spoofing](/how-to/network/dns-spoofing/)
+- [How to Hack IPv6 with NDP and DHCPv6 Spoofing](/how-to/network/ipv6-ndp-dhcpv6-spoofing/)
+- [How to Cut a Device Off the Internet with ARP](/how-to/network/arp-ban/)
+
 ## What is network spoofing?
 
 Network spoofing means presenting false information as genuine. Bettercap covers four forms of spoofing in authorized security tests.

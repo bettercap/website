@@ -1,0 +1,115 @@
+---
+title: "Bettercap vs Ettercap, aircrack-ng and nmap"
+description: "Compare Bettercap with Ettercap, aircrack-ng, nmap and Wireshark by task, then choose workflows that combine each tool where it fits best."
+sidebar:
+  hidden: true
+howto:
+  category: tooling
+  kind: explainer
+  modules: [wifi, arp.spoof, syn.scan, net.sniff]
+  difficulty: beginner
+  time: "10 min"
+  duration: PT10M
+  requirements:
+    - Familiarity with basic network and 802.11 concepts
+    - Bettercap 2.43.0 installed for the command examples
+  reference: Bettercap 2.43.0
+  order: 30
+---
+
+Bettercap is an integrated network toolkit that keeps Wi-Fi, LAN, spoofing, proxying, sniffing and device discovery in one interactive session. Ettercap, aircrack-ng, nmap and Wireshark overlap with parts of that feature set, but each is strongest at a different stage of a workflow. Choosing between them is mostly a question of whether you want one live session or a specialized capture and analysis step.
+
+This comparison looks at the tasks each tool handles well, the technical limits that show up in practice, and where handing off to another utility produces better data. It covers Bettercap, Ettercap, the aircrack-ng suite, nmap and Wireshark without ranking them as interchangeable replacements.
+
+Bettercap 2.43.0 is the reference version. Command behavior and module availability depend on the platform and network adapter; see the module links below.
+
+## What each tool is best at
+
+### Bettercap
+
+Bettercap runs a single session that can combine discovery and action. The [Wi-Fi module](/modules/wifi/) covers access point and client recon, WPA/WPA2 handshake and PMKID capture, deauthentication, WPS handling and a rogue access point on Linux. On the wired side it provides ARP, DNS and IPv6 spoofing, several [protocol proxies](/modules/ethernet/proxies/introduction/), packet [sniffing and protocol dissection](/modules/ethernet/netsniff/) and basic TCP SYN port scanning. Bluetooth Low Energy, wireless HID and CAN bus modules live in the same runtime.
+
+The practical advantage is shared session state. A host discovered by `net.probe` or `wifi.recon` is immediately available to spoofing, proxy and capture modules, and the web UI or REST API reads the same data. Depth is the limit: each module is focused, and some Wi-Fi features depend on Linux or a specific adapter.
+
+### Ettercap
+
+Ettercap is a long-standing tool for local-network man-in-the-middle work, host discovery and protocol dissection. It is usually associated with ARP-based traffic interception, filtering, scripted content modification and its plugin interface. It works well for a classic ARP spoofing session with fine-grained protocol filters.
+
+Its model is closer to a dedicated interception utility than a session manager. It does not provide Bettercap's integrated Wi-Fi suite, and coordinating it with separate capture and graph tools takes more manual setup. ARP spoofing also faces the same obstacles in both tools, including static ARP entries, switch protections and encrypted protocols.
+
+### aircrack-ng
+
+The aircrack-ng suite is a collection of focused 802.11 utilities rather than a single session. Tools such as `airmon-ng`, `airodump-ng`, `aireplay-ng` and `aircrack-ng` cover monitor-mode activation, capture, frame injection and offline key testing. Capture and cracking are separate stages by design.
+
+Compared with Bettercap, aircrack-ng does not manage LAN discovery, ARP spoofing, proxies, BLE or session reporting. Bettercap can capture handshakes and PMKIDs in the same session that runs recon and deauthentication, while aircrack-ng suits standalone capture files and a familiar cracking pipeline. For either tool, the passphrase test happens offline after `hcxpcapngtool` conversion, for example with hashcat.
+
+### nmap
+
+nmap is the standard choice for port discovery, service and version detection, operating system fingerprinting and scripted probes. It supports TCP and UDP scanning with many timing options, and its output is well understood by other tools.
+
+Bettercap includes `syn.scan`, which reports observed open TCP ports in the host list. That is useful inside a live session, but it does not aim to replace nmap's version detection, fingerprinting or script engine. Use Bettercap to find hosts, then run nmap against those addresses for service-level detail.
+
+### Wireshark
+
+Wireshark is a desktop capture and analysis application. Its protocol dissectors, display filters, stream reconstruction and statistical views go far beyond a live console event list. It is the right place to inspect a pcap after collection, especially for malformed frames, TLS handshakes or multi-packet application flows.
+
+Bettercap's `net.sniff` can write a pcap file and also parses common application protocols into live events. Treat Bettercap as the live session and collection point, and Wireshark as the offline analysis tool.
+
+## Where workflows combine well
+
+- **Host discovery and service scan:** use Bettercap with `net.probe`, `net.recon` and `syn.scan` for a live inventory, then run nmap against discovered addresses for versions, scripts and OS details.
+- **Wi-Fi capture and cracking:** use Bettercap `wifi.recon`, `wifi.deauth` and `wifi.assoc` to collect a pcap, convert with `hcxpcapngtool`, then test with hashcat. The pcap also feeds aircrack-ng or Wireshark.
+- **ARP interception:** use Bettercap `arp.spoof` with the event stream or a proxy module; keep Ettercap when an existing filter or plugin targets it.
+- **Capture and deep analysis:** write a pcap with `net.sniff` and open it in Wireshark.
+- **Wi-Fi capture only:** use aircrack-ng utilities; use Bettercap when capture should feed deauthentication, association or a LAN session.
+
+## Comparison table
+
+| Task | Bettercap | Ettercap | aircrack-ng | nmap | Wireshark |
+| --- | --- | --- | --- | --- | --- |
+| Live session with shared state | Yes | Limited | No | No | No |
+| Wi-Fi recon and handshake capture | Yes | No | Yes, via capture tools | No | Reads captures |
+| Deauth and rogue AP features | Yes | No | Injection utilities only | No | No |
+| ARP spoofing | Yes | Yes | No | No | No |
+| Protocol proxies | Yes, several modules | Limited by plugins | No | No | No |
+| TCP port scan | Basic `syn.scan` | No | No | Extensive | No |
+| Service and OS fingerprinting | No | No | No | Yes | No |
+| Live protocol dissection | Yes, event stream | Yes | No | No | Yes, deep offline |
+| BLE, HID and CAN | Yes | No | No | No | No |
+
+## Pick this for the job
+
+- **Integrated session:** Bettercap, when Wi-Fi, LAN discovery, spoofing, sniffing and reporting share state.
+- **Deep port, service and OS enumeration:** nmap.
+- **Standalone 802.11 capture and offline cracking:** aircrack-ng followed by hashcat.
+- **Classic ARP interception with existing Ettercap plugins:** Ettercap.
+- **Detailed pcap analysis:** Wireshark.
+- **BLE, HID or CAN bus alongside IP networking:** Bettercap.
+
+## Technical limits to expect
+
+Overlapping tools do not produce identical results. Bettercap's `syn.scan` records open TCP ports in host metadata, while nmap can probe services, UDP ports and scripts. Bettercap's Wi-Fi capture depends on a monitor-mode adapter with injection support, just as aircrack-ng's utilities do. Encrypted traffic remains encrypted unless a proxy or endpoint is involved, and captures can contain sensitive data regardless of which tool wrote them. Capture files are snapshots of what the adapter observed; missing frames, channel hopping and retransmissions affect all of these tools.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Bettercap `wifi.show` is empty | Wrong interface or adapter lacks monitor mode | Set `wifi.interface` and check `wifi.radio.info` |
+| `syn.scan` finds open ports but no versions | Bettercap does not perform service version detection | Run nmap against the discovered host |
+| Handshake pcap yields no hash | Incomplete capture or wrong conversion input | Re-capture and convert with `hcxpcapngtool` before testing |
+| Wireshark shows fewer packets than expected | Capture filter dropped traffic or adapter missed frames | Adjust `net.sniff.filter` or capture on the correct interface |
+| Ettercap and Bettercap behave differently on the same LAN | ARP cache state and spoof targets differ between sessions | Verify target addresses and clear stale ARP entries between runs |
+
+## Related guides
+
+- [How to Write a Bettercap Caplet for an Attack](/how-to/tooling/bettercap-caplet-attack-chain/)
+- [How to Turn a Network Scan into a Graph](/how-to/tooling/network-scan-graph/)
+- [How to Trigger Attacks from Network Events](/how-to/tooling/trigger-attack-from-events/)
+- [Automation and Tooling guides](/how-to/tooling/)
+
+## Reference
+
+- [Bettercap Wi-Fi module](/modules/wifi/)
+- [Active host discovery with net.probe](/modules/ethernet/netprobe/)
+- [Bettercap proxies](/modules/ethernet/proxies/introduction/)
+- [Packet capture with net.sniff](/modules/ethernet/netsniff/)

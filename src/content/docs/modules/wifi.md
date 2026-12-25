@@ -32,6 +32,40 @@ Make sure no other processes are using the same wifi interface.
 
 :::
 
+## How Tos
+
+Step-by-step walkthroughs built on the Wi-Fi module.
+
+### Start here
+
+- [How to Pick a Wi-Fi Adapter for Monitor Mode](/how-to/wifi/wifi-adapter-monitor-mode/)
+- [How to Hack a WiFi Router](/how-to/wifi/hack-a-wifi-router/)
+- [How to Capture a WPA2/WPA3 Handshake](/how-to/wifi/capture-wpa-handshake/)
+- [How to Pull a PMKID Without a Client](/how-to/wifi/pmkid-without-a-client/)
+- [How to Crack WPS with Pixie Dust](/how-to/wifi/crack-wps-pixie-dust/)
+- [How to Deauthenticate Wi-Fi Clients](/how-to/wifi/deauthenticate-wifi-clients/)
+- [How to Kick Someone Off Wi-Fi](/how-to/wifi/kick-someone-off-wifi/)
+
+### Rogue access points
+
+- [How to Set Up a Rogue AP with KARMA and MANA](/how-to/wifi/rogue-ap-karma-mana/)
+- [How to Capture WPA2-Enterprise Credentials](/how-to/wifi/wpa2-enterprise-rogue-ap/)
+- [How to Attack WPA3: SAE, PMF and What Works](/how-to/wifi/attack-wpa3-sae-pmf/)
+- [How to Hack MediaTek Routers with SAEnguine](/how-to/wifi/mediatek-saenguine/)
+- [How to Steer Wi-Fi Clients to a Rogue AP](/how-to/wifi/rogue-ap-client-steering/)
+- [How to Hack eduroam and Passpoint Hotspots](/how-to/wifi/eduroam-passpoint-hotspots/)
+- [How to Build a Fake Captive Portal](/how-to/wifi/fake-captive-portal/)
+- [How to Exploit CVE-2023-52160](/how-to/wifi/cve-2023-52160-enterprise/)
+- [How to Pull a Client Out of Its VPN via Rogue AP](/how-to/wifi/rogue-ap-vpn-pullout/)
+
+### Frames, decoys and mapping
+
+- [How to Sniff and Send Raw 802.11 Frames](/how-to/wifi/raw-80211-frames/)
+- [How to Spawn Fake Wi-Fi Networks and Clients](/how-to/wifi/fake-wifi-networks-phantom-clients/)
+- [How to Wardrive Wi-Fi Networks with GPS](/how-to/wifi/wardrive-wifi-gps/)
+
+[All Wi-Fi how-tos](/how-to/wifi/)
+
 ## Interfaces and platform support
 
 The WiFi module can use two kinds of radios:

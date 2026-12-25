@@ -5,11 +5,12 @@ import Head from "@astrojs/starlight/components/Head.astro";
 import { breadcrumbs, directories } from "../navigation";
 
 const { entry, lastUpdated } = Astro.locals.starlightRoute;
-const { title, description, sidebar } = entry.data;
+const { title, description, sidebar, howto } = entry.data;
 const root = Astro.site!.href;
 const path = Astro.url.pathname;
 const url = new URL(path, root).href;
 const home = path === "/";
+const procedural = howto?.kind === "procedure";
 const repository = "https://github.com/bettercap/bettercap";
 const image = new URL("social.png", root).href;
 const site = { "@id": root + "#website" };
@@ -37,7 +38,13 @@ const publisher = {
   logo: new URL("logo.png", root).href,
 };
 const page = {
-  "@type": home ? "WebPage" : directories.has(path) ? "CollectionPage" : ["WebPage", "TechArticle"],
+  "@type": home
+    ? "WebPage"
+    : directories.has(path)
+      ? "CollectionPage"
+      : procedural
+        ? ["WebPage", "TechArticle", "HowTo"]
+        : ["WebPage", "TechArticle"],
   "@id": url + "#page",
   url, name: title, headline: title, description, image,
   author: publisher,
@@ -45,6 +52,14 @@ const page = {
   dateModified: lastUpdated?.toISOString(),
   isPartOf: site,
   about: app,
+  ...(procedural && howto
+    ? {
+        step: howto.steps?.map(({ name, text }) => ({ "@type": "HowToStep", name, text })),
+        tool: ["Bettercap"],
+        supply: howto.requirements,
+        totalTime: howto.duration,
+      }
+    : {}),
   breadcrumb: home ? undefined : {
     "@type": "BreadcrumbList",
     itemListElement: breadcrumbs(path, sidebar?.label || title).map(({ path, name }, i) => ({

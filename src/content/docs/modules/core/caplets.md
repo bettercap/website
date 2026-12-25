@@ -17,6 +17,10 @@ If a file is missing from the list, compare its folder with the search paths. Re
 
 See the [session guide](/usage/interactive_session/#caplets) for caplet syntax. For tasks that need conditional logic, see [JavaScript scripting](/usage/scripting/).
 
+## How Tos
+
+- [How to Write a Bettercap Caplet for an Attack](/how-to/tooling/bettercap-caplet-attack-chain/)
+
 ## Commands
 
 ### `caplets.show`

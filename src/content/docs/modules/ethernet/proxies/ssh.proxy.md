@@ -16,6 +16,10 @@ An unexpected host key change warrants independent verification with the server 
 
 See the [proxy comparison](/modules/ethernet/proxies/introduction/) for protocol differences.
 
+## How Tos
+
+- [How to Intercept SSH and TCP Traffic](/how-to/network/intercept-ssh-tcp/)
+
 ## Commands
 
 ### `ssh.proxy on`

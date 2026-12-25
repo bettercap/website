@@ -11,6 +11,10 @@ The [REST API](/modules/core/apirest/#authentication-and-transport) handles sign
 
 See [getting started with the web UI](/usage/web_ui/) for the events panel. Review the API credentials before using the interface.
 
+## How Tos
+
+- [How to Turn a Network Scan into a Graph](/how-to/tooling/network-scan-graph/)
+
 ## Commands
 
 ### `ui on`

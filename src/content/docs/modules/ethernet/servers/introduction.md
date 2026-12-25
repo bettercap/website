@@ -10,6 +10,11 @@ Bettercap can host files, announce local services and test how a database client
 
 A server is an endpoint. See the [proxy comparison](/modules/ethernet/proxies/introduction/) for connections between other endpoints.
 
+## How Tos
+
+- [How to Host Payloads with a Built-In Web Server](/how-to/network/host-payloads-web-server/)
+- [How to Steal Files with a Rogue MySQL Server](/how-to/network/rogue-mysql-file-theft/)
+
 ## Compare local servers
 
 | Module | Purpose | What to check |

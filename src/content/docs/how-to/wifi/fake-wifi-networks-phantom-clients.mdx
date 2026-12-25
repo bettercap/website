@@ -1,0 +1,193 @@
+---
+title: "How to Spawn Fake Wi-Fi Networks and Clients"
+description: "Create fake access points with wifi.ap beacons and phantom client probes with Bettercap, filter probe results and understand the limits."
+sidebar:
+  hidden: true
+howto:
+  category: wifi
+  kind: procedure
+  modules: [wifi, wifi.ap]
+  difficulty: intermediate
+  time: "15 min"
+  duration: PT15M
+  requirements:
+    - Monitor-mode Wi-Fi adapter with frame injection
+    - wifi.recon running before any beacon or probe injection
+    - A chosen fake SSID, BSSID and channel
+    - Bettercap 2.43.0
+  reference: Bettercap 2.43.0
+  order: 180
+  steps:
+    - name: Step 1 — Start recon and inspect nearby networks
+      text: Select the wireless interface, start wifi.recon and check wifi.show to see existing SSIDs and channels so the fake network does not collide with a real one.
+    - name: Step 2 — Configure the fake access point beacons
+      text: Set wifi.ap.ssid, wifi.ap.bssid, wifi.ap.channel and wifi.ap.encryption. Encryption true advertises WPA2, false advertises an open network.
+    - name: Step 3 — Inject the fake beacons
+      text: Run wifi.ap while wifi.recon is on. Bettercap injects fake management beacons to create the fake access point in nearby client scans.
+    - name: Step 4 — Verify the fake access point in wifi.show
+      text: Check that the fake SSID and BSSID appear in the survey and that other clients can see and probe the advertised network.
+    - name: Step 5 — Send phantom client probes
+      text: Run wifi.probe with a station BSSID and ESSID to send a fake client probe request searching for that network.
+    - name: Step 6 — Filter probe traffic for useful clients
+      text: Use wifi.client.probe.ap.filter and wifi.client.probe.sta.filter with regular expressions or clear to narrow the client probe listing.
+---
+
+`wifi.ap` injects fake management beacons to create fake access points in nearby Wi-Fi scans. You set the advertised SSID, BSSID, channel and whether the network looks encrypted, and Bettercap transmits beacons while recon runs. On the client side, `wifi.probe` sends a fake probe request from a chosen station address searching for an ESSID, making a phantom client appear in the survey and in probes observed by access points.
+
+These commands only spoof frames. `wifi.ap` broadcasts beacons; it does not run a real AP, serve DHCP or accept associations. Neighboring clients may display the fake network and probe for it, but no AP exists behind it. For a connectable network with DHCP, handshake capture or a portal, use `wifi.rogue`. Beacons are useful for studying scan behavior, adding decoy networks to the survey or observing client probes.
+
+Both commands require `wifi.recon on`; without it they error. They also need a radio that can transmit frames, so receive-only adapters or the macOS kernel driver fail instead of sending beacons. The beacon settings live in `wifi.ap.*`, and probe display is filtered with `wifi.client.probe.*.filter`.
+
+## Step 1 — Start recon and inspect nearby networks
+
+Start Bettercap, select the adapter and run recon. Look at the networks already present so the fake SSID and BSSID do not clash with real access points, and note a free channel.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+set wifi.interface wlan0
+wifi.recon on
+wifi.show
+```
+
+You can keep recon on for all following steps; the beacon and probe commands require it. Pin the radio to the intended channel if you want the fake network to stay on one channel consistently.
+
+**Bettercap session**
+```text
+wifi.recon.channel 6
+```
+
+**Checkpoint:** recon is running and a channel and unused SSID/BSSID are chosen.
+
+## Step 2 — Configure the fake access point beacons
+
+Set the beacon parameters. `wifi.ap.ssid` defaults to `FreeWiFi`, `wifi.ap.bssid` defaults to a random MAC, `wifi.ap.channel` defaults to `1` and `wifi.ap.encryption` defaults to `true`, which advertises WPA2. Set encryption to `false` for an open-looking network.
+
+**Bettercap session**
+```text
+set wifi.ap.ssid Banana
+set wifi.ap.bssid DE:AD:BE:EF:DE:AD
+set wifi.ap.channel 5
+set wifi.ap.encryption false
+```
+
+Choose a channel supported by the radio and consistent with the band you want clients to scan. The docs example uses this exact combination of SSID, BSSID, channel and open encryption.
+
+**Checkpoint:** the SSID, BSSID, channel and encryption flag are set for the fake AP.
+
+## Step 3 — Inject the fake beacons
+
+Run `wifi.ap` while recon is active. Bettercap injects fake management beacons carrying the configured SSID, BSSID and capabilities, so nearby devices treat the network as present in the environment.
+
+**Bettercap session**
+```text
+wifi.ap
+```
+
+The command requires `wifi.recon on` and fails with `this command requires wifi.recon on` otherwise. If the radio cannot transmit, such as a receive-only adapter or the macOS kernel interface, the command returns a single error instead of sending frames.
+
+**Checkpoint:** the command runs without a recon or injection error.
+
+## Step 4 — Verify the fake access point in wifi.show
+
+Check the survey to confirm the fake AP appears with the configured BSSID, SSID, channel and encryption. The fake AP is subject to the normal access point TTL: `wifi.ap.ttl` defaults to 300 seconds, after which an idle access point is considered out of range.
+
+**Bettercap session**
+```text
+wifi.show
+```
+
+Filter the listing to the fake BSSID or SSID if the area is busy.
+
+**Bettercap session**
+```text
+set wifi.show.filter Banana
+wifi.show
+```
+
+Nearby clients should start showing the network in their scan lists, and probes for it or connection attempts may appear in the session output.
+
+**Checkpoint:** the fake beacon entry appears in `wifi.show` with the expected SSID and BSSID.
+
+## Step 5 — Send phantom client probes
+
+`wifi.probe` sends a fake client probe request with the given station BSSID, searching for the given ESSID. This creates a phantom client on the air and can make access points or monitors record a station looking for that network.
+
+**Bettercap session**
+```text
+wifi.probe DE:AD:BE:EF:00:01 CorpWiFi
+```
+
+The first argument is the station address to use for the probe, the second is the ESSID being searched for. The command requires recon to be running and an injecting radio, just like `wifi.ap`. Use a station MAC that does not collide with a real client on the channel. `wifi.fake_auth BSSID CLIENT` is available separately to send a fake authentication frame from a client address to an access point.
+
+**Bettercap session**
+```text
+wifi.fake_auth AA:BB:CC:DD:EE:FF DE:AD:BE:EF:00:01
+```
+
+**Checkpoint:** the probe command runs without error and the phantom station is visible in client or probe listings.
+
+## Step 6 — Filter probe traffic for useful clients
+
+Client probe results can be noisy. Apply a regular expression to the access point name to filter which client probes appear, or filter by station address. Both filters accept `clear` to reset.
+
+**Bettercap session**
+```text
+set wifi.client.probe.ap.filter Corp
+set wifi.client.probe.sta.filter ^DE:AD
+```
+
+Clear a filter when you want the full list again.
+
+**Bettercap session**
+```text
+set wifi.client.probe.ap.filter clear
+set wifi.client.probe.sta.filter clear
+```
+
+The filters affect what Bettercap displays for client probes; they do not change the fake beacons sent by `wifi.ap`. Use `wifi.show.filter` for the access point listing separately.
+
+**Checkpoint:** the probe listing shows only the matching SSIDs or stations, and clearing the filter restores the full view.
+
+## Limits and decisions
+
+| Factor | Behavior | What to do |
+| --- | --- | --- |
+| `wifi.ap` is beacons only | No association, DHCP or data path | Use `wifi.rogue` for a working fake AP |
+| Recon off | Beacon and probe commands error | Run `wifi.recon on` |
+| Receive-only radio or macOS kernel driver | Injection fails with one error | Use a supported USB radio or Linux injecting adapter |
+| Fake BSSID collides with real AP | Survey entries merge or confuse clients | Choose a unique BSSID |
+| Encryption flag true | Beacon advertises WPA2, but no handshake occurs | Set `false` for an open-looking network |
+| AP idle past `wifi.ap.ttl` | Fake AP considered out of range | Keep `wifi.ap` running or raise the TTL |
+| Dense probe noise | Hard to spot the target client | Use `wifi.client.probe.ap.filter` and `sta.filter` |
+| macOS, Windows without USB radio | No frame injection | Select a USB radio with `wifi.interface` |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `this command requires wifi.recon on` | Recon is not running | Run `wifi.recon on` first |
+| `wifi.ap` returns an injection error | Adapter cannot transmit | Use an injecting adapter or USB radio; check compatibility |
+| Fake AP not visible in scans | Wrong channel or beacon not running | Pin `wifi.recon.channel` to the beacon channel and rerun `wifi.ap` |
+| Fake AP vanishes after a while | TTL expired | Keep beacons running or increase `wifi.ap.ttl` |
+| Phantom client not seen | Probe not sent or station filter hides it | Verify recon and radio injection; clear filters |
+| `wifi.probe` argument ignored | Missing ESSID or wrong order | Use `wifi.probe BSSID ESSID` |
+| Probe list overwhelming | No filters configured | Set `wifi.client.probe.ap.filter` or `sta.filter` |
+| `wifi.fake_auth` fails | Recon off or radio cannot inject | Start recon and check `wifi.radio.info` |
+
+## Related guides
+
+- [How to Sniff and Send Raw 802.11 Frames](/how-to/wifi/raw-80211-frames/)
+- [How to Steer Wi-Fi Clients to a Rogue AP](/how-to/wifi/rogue-ap-client-steering/)
+- [How to Kick Someone Off Wi-Fi](/how-to/wifi/kick-someone-off-wifi/)
+- [All Wi-Fi how-tos](/how-to/wifi/)
+
+## Reference
+
+- [Wi-Fi module reference](/modules/wifi/)
+- [Wi-Fi adapter compatibility](/project/wifi-compatibility/)
+- [Session events](/modules/core/eventsstream/)

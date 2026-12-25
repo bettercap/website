@@ -46,6 +46,16 @@ export default defineConfig({
           items: [{ autogenerate: { directory: "usage" } }],
         },
         {
+          label: "How Tos",
+          items: [
+            { label: "All How Tos", slug: "how-to" },
+            { label: "Wi-Fi", slug: "how-to/wifi" },
+            { label: "Network", slug: "how-to/network" },
+            { label: "Devices", slug: "how-to/devices" },
+            { label: "Automation & Tooling", slug: "how-to/tooling" },
+          ],
+        },
+        {
           label: "Modules",
           items: [{ autogenerate: { directory: "modules" } }],
         },

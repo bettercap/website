@@ -1,0 +1,211 @@
+---
+title: "How to Hack MediaTek Routers with SAEnguine"
+description: "Run Bettercap's SAEnguine zero-PMK chain against MediaTek access points, verify the session with DHCP and ping, and kick connected clients."
+sidebar:
+  hidden: true
+howto:
+  category: wifi
+  kind: procedure
+  modules: [wifi, wifi.saenguine]
+  difficulty: advanced
+  time: "35 min"
+  duration: PT35M
+  requirements:
+    - Linux host with a Wi-Fi adapter that supports monitor mode and injection
+    - Target MediaTek access point discovered by recon with its ESSID or BSSID
+    - Bettercap 2.43.0
+    - A pcap file for the optional offline SAE state search
+  reference: Bettercap 2.43.0
+  order: 100
+  steps:
+    - name: Step 1 — Discover and record the target
+      text: Select the wireless adapter, start wifi.recon and list nearby access points with wifi.show. Record the target ESSID, BSSID, channel and authentication type.
+    - name: Step 2 — Stop recon before starting the attack
+      text: Turn wifi.recon off. SAEnguine takes over the radio like wifi.rogue does and returns an error while recon or bruteforce is running.
+    - name: Step 3 — Run the full zero-PMK chain
+      text: Launch wifi.saenguine with the target ESSID or BSSID. Bettercap runs clock recovery, association, the WPS-element bypass, the predicted-nonce handshake and encrypted confirmation.
+    - name: Step 4 — Verify the DHCP lease and encrypted ping
+      text: Keep the zero-key session online with wifi.saenguine.hold and confirm the lease and ICMP replies, or switch confirmation to the encrypted ARP probe.
+    - name: Step 5 — Kick a connected client
+      text: Remove a client with wifi.saenguine.victim during the chain, or use the standalone kick and kick4 modes against the target access point.
+    - name: Step 6 — Recover SAE state offline from a pcap
+      text: Run the state mode against a capture file to search for the SAE LFSR state and recover the PMK without a radio active.
+    - name: Step 7 — Stop the attack and adjust retries
+      text: Use wifi.saenguine stop to end a running attack, and tune retries, clock_window and clock_join when association attempts fail.
+---
+
+`wifi.saenguine` is Bettercap's attack suite for MediaTek-based access points. Given an ESSID or BSSID, it runs a zero-PMK authentication bypass chain: clock recovery, association, a WPS-element association bypass, a handshake with a predicted `GenRandom` nonce, and an encrypted confirmation of the resulting session. On success, Bettercap can obtain a DHCP lease over the zero-key session and verify reachability with encrypted ICMP echo requests.
+
+The attack is Linux-only and needs a radio that can inject frames. It takes over the wireless interface like `wifi.rogue`, so `wifi.recon` and `wifi.bruteforce` must be stopped first. The access point clock is calibrated from a handshake message 1 or an ordinary client exchange, with `wifi.saenguine.clock_window` setting the initial search radius.
+
+Beyond the full chain, SAEnguine exposes individual stages as modes: offline SAE state recovery from a pcap, the WPS-element bypass alone, the encrypted ARP probe, client removal with `kick` or `kick4`, and a PMF probe. Start with recon to learn the target, then stop it before any SAEnguine command.
+
+## Step 1 — Discover and record the target
+
+Start Bettercap, point the Wi-Fi module at the adapter and list nearby access points. Note the target ESSID, BSSID, channel and whether it uses WPA3-SAE, a mixed suite or WPA2; the primer parameter can detect this automatically, but the values are useful for tuning.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+set wifi.interface wlan0
+wifi.recon on
+wifi.show
+```
+
+Replace `wlan0` with your adapter. If several access points share the same ESSID, use the BSSID in later commands.
+
+**Checkpoint:** the target appears in `wifi.show` with its ESSID, BSSID and channel recorded.
+
+## Step 2 — Stop recon before starting the attack
+
+SAEnguine claims the interface and channel control from the Wi-Fi module. Recon must be off, and so must `wifi.bruteforce`.
+
+**Bettercap session**
+```text
+wifi.recon off
+```
+
+Starting SAEnguine while recon is on returns `turn off wifi.recon first`.
+
+**Checkpoint:** `wifi.recon off` completes without error and the radio is idle.
+
+## Step 3 — Run the full zero-PMK chain
+
+Run the complete chain against the target by ESSID, or by BSSID when names collide. This example keeps the session online for two minutes after the lease and suppresses normal progress logs; remove `silent` while debugging.
+
+**Bettercap session**
+```text
+set wifi.saenguine.primer auto
+set wifi.saenguine.hold 120
+set wifi.saenguine.silent false
+wifi.saenguine MTK-Office
+```
+
+To use the BSSID instead:
+
+**Bettercap session**
+```text
+wifi.saenguine DE:AD:BE:EF:DE:AD
+```
+
+`wifi.saenguine.primer` accepts `auto`, `sae`, `mixed` or `wpa2`. `hold 0` is the default and disables keeping the session online after the lease.
+
+**Checkpoint:** logs show clock recovery, association, the WPS-element bypass, handshake confirmation and, when enabled, a DHCP lease.
+
+## Step 4 — Verify the DHCP lease and encrypted ping
+
+DHCP and ping verification are on by default. Keep them enabled when you want proof that the zero-key session actually carries traffic. To switch confirmation from DHCP to an encrypted ARP probe, supply the sender and target addresses and turn DHCP off.
+
+**Bettercap session**
+```text
+set wifi.saenguine.arp 192.168.1.50 192.168.1.1
+set wifi.saenguine.dhcp false
+wifi.saenguine MTK-Office
+```
+
+`wifi.saenguine.dhcp_hostname` sets the host name sent in the DHCP request and defaults to `bettercap-saenguine`. `wifi.saenguine.ping` controls the encrypted ICMP verification.
+
+**Checkpoint:** the chain reports the offered lease and encrypted ping replies, or the ARP confirmation succeeds when DHCP is disabled.
+
+## Step 5 — Kick a connected client
+
+Once the zero-key session is up, `wifi.saenguine.victim` removes a chosen client with a protected 4-address frame. The same removal is available as a standalone mode without running the full chain.
+
+**Bettercap session**
+```text
+set wifi.saenguine.victim DE:AD:BE:EF:00:01
+wifi.saenguine MTK-Office
+```
+
+Standalone removal against a target with `kick` or `kick4`:
+
+**Bettercap session**
+```text
+wifi.saenguine kick MTK-Office DE:AD:BE:EF:00:01
+wifi.saenguine kick4 MTK-Office DE:AD:BE:EF:00:01
+```
+
+The `kick` mode takes an optional authentication algorithm argument. Use the `pmf` mode to probe the client's protected management frames category bit before choosing a removal method.
+
+**Checkpoint:** the client disappears from the target's station list, or the `pmf` probe reports the client's PMF state.
+
+## Step 6 — Recover SAE state offline from a pcap
+
+The `state` mode searches a capture for the SAE LFSR state and recovers the PMK without running the live chain. If the pcap contains several access points, pass the BSSID to select one.
+
+**Bettercap session**
+```text
+wifi.saenguine state ./capture.pcap
+wifi.saenguine state ./capture.pcap DE:AD:BE:EF:DE:AD
+```
+
+You can also run a single live stage. `wps` runs only the WPS-element association bypass, `preauth` sends only the encrypted ARP confirmation probe, and `stale` checks whether the access point still holds an SAE record for a client. These modes are documented under the SAEnguine reference.
+
+**Bettercap session**
+```text
+wifi.saenguine wps MTK-Office
+wifi.saenguine preauth MTK-Office 192.168.1.50 192.168.1.1
+wifi.saenguine stale MTK-Office DE:AD:BE:EF:00:01
+```
+
+**Checkpoint:** the offline mode reports a recovered PMK, or the single-stage mode completes its specific exchange.
+
+## Step 7 — Stop the attack and adjust retries
+
+End a running chain with the `stop` mode. If association fails, widen the clock search with `wifi.saenguine.clock_window` and raise the association attempts with `wifi.saenguine.retries`. Run Bettercap with `-debug` and leave `silent` false to see each phase. Set `clock_join true` to obtain a calibration message 1 by associating as a WPA2-PSK station when no ordinary client handshake is available.
+
+**Bettercap session**
+```text
+wifi.saenguine stop
+set wifi.saenguine.retries 8
+set wifi.saenguine.clock_window 120
+set wifi.saenguine.clock_join true
+wifi.saenguine MTK-Office
+```
+
+Other tuning parameters include `burst`, `probe_repeats`, `clock_timeout` and `boot_to_bss`. Set `shadow false` only if plain monitor injection works for your driver.
+
+**Checkpoint:** the running attack stops, or the retuned chain advances past association and completes the handshake.
+
+## Limits and decisions
+
+| Situation | Behavior | What to change |
+| --- | --- | --- |
+| Non-Linux host | `wifi.saenguine` is not supported | Use a Linux machine with an injecting radio |
+| Radio cannot inject frames | Association and handshake frames are not acknowledged or sent | Check `wifi.radio.info` and the adapter compatibility table |
+| Recon or bruteforce still running | Command returns `turn off wifi.recon first` | Stop both modules first |
+| Target is not MediaTek-based | Predicted nonce and clock chain may fail | Verify the target chipset before spending attempts |
+| Clock calibration fails | Chain stalls before association or handshake | Raise `retries` and `clock_window`, try `clock_join true` |
+| No client handshake for clock calibration | Falls back to beacon and boot timing | Use `clock_join` or adjust `boot_to_bss` |
+| Need to inspect progress | Default logs are brief | Run with `-debug` and `silent false` |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `turn off wifi.recon first` | Recon is still active | Run `wifi.recon off` and retry |
+| No access point found | Wrong adapter or target not discovered | Set `wifi.interface`, run recon, then stop it |
+| Association attempts all fail | Clock window too narrow or wrong primer | Increase `retries` and `clock_window`, try forcing `primer` |
+| DHCP fails but ARP probe works | Target blocks DHCP or the lease is not offered | Use `wifi.saenguine.arp` with `dhcp false` |
+| Session drops immediately after lease | Hold is disabled | Set `wifi.saenguine.hold` to a non-zero number of seconds |
+| `kick` does nothing | Client uses PMF or wrong target address | Probe with `pmf`, try `kick4`, confirm the victim MAC |
+| No output from `state` | Capture lacks the needed SAE exchange for that BSSID | Verify the pcap and pass the correct BSSID |
+| Need to abort | Chain is still running | Run `wifi.saenguine stop` |
+
+## Related guides
+
+- [How to Hack a WiFi Router](/how-to/wifi/hack-a-wifi-router/)
+- [How to Capture a WPA2/WPA3 Handshake](/how-to/wifi/capture-wpa-handshake/)
+- [How to Pull a PMKID Without a Client](/how-to/wifi/pmkid-without-a-client/)
+- [All Wi-Fi how-tos](/how-to/wifi/)
+
+## Reference
+
+- [Wi-Fi module reference](/modules/wifi/)
+- [Ticker module](/modules/core/ticker/)
+- [Session events](/modules/core/eventsstream/)
+- [Wi-Fi adapter compatibility](/project/wifi-compatibility/)

@@ -18,6 +18,10 @@ A dual-stack device can receive DNS configuration over IPv6 while retaining a wo
 
 See [DHCPv6 and router controls](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
 
+## How Tos
+
+- [How to Hack IPv6 with NDP and DHCPv6 Spoofing](/how-to/network/ipv6-ndp-dhcpv6-spoofing/)
+
 ## Commands
 
 ### `dhcp6.spoof on`

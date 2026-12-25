@@ -1,0 +1,100 @@
+---
+import { getCollection } from "astro:content";
+import type { HowToCategory } from "../howto";
+
+interface Props {
+  category: HowToCategory;
+}
+
+const { category } = Astro.props;
+const guides = (await getCollection("docs", ({ data }) => !data.draft && data.howto?.category === category))
+  .sort((a, b) => a.data.howto!.order - b.data.howto!.order);
+---
+
+{guides.length > 0 && (
+  <div class="howto-grid">
+    {guides.map(({ id, data }) => (
+      <article class="howto-card">
+        <div class="howto-card-top">
+          <span class={`howto-badge howto-badge-${data.howto!.difficulty}`}>{data.howto!.difficulty}</span>
+          <span>{data.howto!.time}</span>
+        </div>
+        <h3><a href={`/${id}/`}>{data.title}</a></h3>
+        <p>{data.description}</p>
+        <ul class="howto-tags" aria-label="Modules used">
+          {data.howto!.modules.map((module) => <li>{module}</li>)}
+        </ul>
+      </article>
+    ))}
+  </div>
+)}
+
+<style>
+  .howto-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0 2rem;
+  }
+  .howto-card {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    padding: 1rem 1.05rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: .6rem;
+    background: var(--sl-color-gray-6);
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  .howto-card:hover {
+    border-color: var(--sl-color-text-accent);
+    transform: translateY(-1px);
+  }
+  .howto-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+  }
+  .howto-badge {
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+  .howto-badge-beginner { color: var(--sl-color-green-high); }
+  .howto-badge-intermediate { color: var(--sl-color-orange-high); }
+  .howto-badge-advanced { color: var(--sl-color-red-high); }
+  .howto-card h3 {
+    margin: 0;
+    font-size: var(--sl-text-lg);
+    line-height: 1.3;
+  }
+  .howto-card h3 a {
+    color: var(--sl-color-text);
+    text-decoration: none;
+  }
+  .howto-card h3 a:hover { color: var(--sl-color-text-accent); }
+  .howto-card p {
+    flex: 1;
+    margin: 0;
+    color: var(--sl-color-gray-2);
+    line-height: 1.55;
+  }
+  .howto-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .howto-tags li {
+    padding: .05rem .3rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: .3rem;
+    color: var(--sl-color-gray-2);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+  }
+</style>

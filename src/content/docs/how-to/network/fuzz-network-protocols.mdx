@@ -1,0 +1,165 @@
+---
+title: "How to Fuzz Network Protocols"
+description: "Run Bettercap net.fuzz on filtered packets, mutate chosen gopacket layers at controlled rates and ratios, and apply the documented mDNS and Wi-Fi examples."
+sidebar:
+  hidden: true
+howto:
+  category: network
+  kind: procedure
+  modules: [net.sniff, net.fuzz]
+  difficulty: advanced
+  time: "20 min"
+  duration: PT20M
+  requirements:
+    - Bettercap 2.43.0 with root privileges for packet capture and reinjection
+    - An interface with traffic containing the target layers
+    - Traffic in scope on the local segment or through the Bettercap host
+    - A monitor-mode wireless interface for Dot11 layer fuzzing
+  reference: Bettercap 2.43.0
+  order: 110
+  steps:
+    - name: Step 1 — Scope packets with a BPF filter
+      text: Set net.sniff.filter to a BPF expression that selects only the protocol or host you intend to fuzz, and optionally choose the capture interface and pcap output.
+    - name: Step 2 — Enable verbose sniffing and pick layers
+      text: Set net.sniff.verbose true and list the gopacket layer names in net.fuzz.layers, defaulting to Payload for application data or naming Dot11 layers for Wi-Fi frames.
+    - name: Step 3 — Configure fuzz rate, ratio and reporting
+      text: Set net.fuzz.rate for the share of matching packets to mutate, net.fuzz.ratio for the share of bytes changed per layer, and net.fuzz.silent to control whether changes are logged.
+    - name: Step 4 — Run the mDNS payload fuzz example
+      text: Apply the documented mDNS configuration that targets host 224.0.0.251 and port 5353, then enable net.fuzz on and watch changed-layer events.
+    - name: Step 5 — Run the Wi-Fi layer fuzz example
+      text: Switch the layer list to Dot11InformationElement and Dot11Data, set a full fuzz rate and seventy percent byte ratio, and enable net.fuzz on for wireless frames.
+    - name: Step 6 — Stop fuzzing and validate impact
+      text: Run net.fuzz off, inspect events and any pcap output, compare peer behavior before and after, and turn off net.sniff when finished.
+---
+
+Bettercap ships `net.fuzz` inside the packet-sniffing module. It watches packets processed by the sniffer, selects layers by gopacket layer type name, mutates a configured fraction of bytes, and reinjects the modified packet. The module shares the sniffer's BPF filter, so `net.sniff.filter` is the primary way to keep tests on one protocol or destination.
+
+Two settings control how much is changed. `net.fuzz.rate` is the probability that a matching packet is fuzzed at all, while `net.fuzz.ratio` is the fraction of bytes mutated inside each selected layer. Enabling `net.fuzz on` automatically starts the sniffer if it is not already running. Everything requires root and is Linux-friendly; testing Dot11 layers needs wireless traffic visible to a monitor-mode interface. Because fuzzing alters live traffic and reinjects packets, malformed frames can disrupt peers, crash parsers or trigger retransmissions.
+
+## Step 1 — Scope packets with a BPF filter
+
+The sniffer defaults to `not arp`, too broad for fuzzing. Narrow it with BPF syntax to the exact protocol, host or port. The mDNS example targets multicast address `224.0.0.251` and port `5353`. Set the interface if needed and set an output file to record the run.
+
+**Bettercap session**
+```text
+set net.sniff.filter "host 224.0.0.251 and port 5353"
+set net.sniff.interface eth0
+set net.sniff.output ./fuzz-capture.pcap
+```
+
+`net.sniff.interface` selects which interface the sniffer reads. `net.sniff.output` writes processed packets to the pcap path for reviewing what was seen. Keep the filter tight so unrelated traffic is never mutated.
+
+**Checkpoint:** the BPF expression names the exact host and port or protocol that should be fuzzed.
+
+## Step 2 — Enable verbose sniffing and pick layers
+
+Set `net.sniff.verbose true` so every captured and parsed packet is sent to the event stream; with `false`, only application-layer parses are reported. Then choose `net.fuzz.layers`, a comma-separated list of gopacket layer types. The default is `Payload`, which mutates application data. The layer names come from gopacket's layer registry, for example `Dot11InformationElement` and `Dot11Data` for Wi-Fi frames.
+
+**Bettercap session**
+```text
+set net.sniff.verbose true
+set net.fuzz.layers Payload
+```
+
+Layer names are case-sensitive and must match gopacket type names. Listing a layer that does not appear in captured packets produces no changes. For multi-layer tests, separate names with commas and no spaces: `set net.fuzz.layers Dot11InformationElement, Dot11Data`.
+
+**Checkpoint:** verbose sniffing is on and at least one valid gopacket layer name is configured.
+
+## Step 3 — Configure fuzz rate, ratio and reporting
+
+`net.fuzz.rate` is a decimal in the `[0.0,1.0]` interval controlling how many matching packets are fuzzed. `net.fuzz.ratio`, also in `[0.0,1.0]`, controls how many bytes per selected layer are mutated. `net.fuzz.silent` controls reporting: `false` logs each changed packet, while `true` suppresses the report.
+
+**Bettercap session**
+```text
+set net.fuzz.rate 0.9
+set net.fuzz.ratio 0.4
+set net.fuzz.silent false
+```
+
+A rate of `0.9` mutates 90 percent of matching packets and `0.4` mutates about 40 percent of bytes per layer. Lower the ratio for subtle corruption and raise it for stronger breakage. Rate or ratio at `0.0` disables mutation.
+
+**Checkpoint:** rate and ratio are within `0.0` to `1.0`, and silent mode is set according to whether you want visible change reports.
+
+## Step 4 — Run the mDNS payload fuzz example
+
+This documented example changes 90 percent of mDNS packets by fuzzing 40 percent of their payload and reinjecting the fuzzed packets. It combines verbose sniffing, the fuzz parameters, the layer list and the BPF filter in one block. `net.fuzz on` starts the sniffer automatically if needed.
+
+**Bettercap session**
+```text
+set net.sniff.verbose true
+set net.fuzz.rate 0.9
+set net.fuzz.ratio 0.4
+set net.fuzz.silent false
+set net.fuzz.layers Payload
+set net.sniff.filter "host 224.0.0.251 and port 5353"
+net.fuzz on
+```
+
+Watch for `changed ... bytes in ... layers` reports and events from affected mDNS peers. `net.fuzz on` logs active layer types, rate and ratio when it starts. If nothing appears, confirm mDNS traffic crosses the chosen interface and matches the BPF filter.
+
+**Checkpoint:** `net.fuzz on` reports active on `Payload` with the configured rate and ratio, and the console logs changed bytes as matching packets arrive.
+
+## Step 5 — Run the Wi-Fi layer fuzz example
+
+The second documented example changes 100 percent of Wi-Fi packets by fuzzing 70 percent of their `Dot11InformationElement` and `Dot11Data` layers. It keeps verbose sniffing on and drops the mDNS filter, so clear or replace the previous filter for wireless traffic. The interface must see 802.11 frames.
+
+**Bettercap session**
+```text
+set net.sniff.verbose true
+set net.fuzz.rate 1.0
+set net.fuzz.ratio 0.7
+set net.fuzz.layers Dot11InformationElement, Dot11Data
+net.fuzz on
+```
+
+Multiple layer names are comma separated. Listing both information elements and data frames lets the mutator alter management metadata as well as payloads, which is more disruptive than payload-only fuzzing. Run only against frames your interface can see and reinject.
+
+**Checkpoint:** the fuzzing module starts with both Dot11 layer names and reports changes on captured wireless frames.
+
+## Step 6 — Stop fuzzing and validate impact
+
+Stop mutation with `net.fuzz off`. That command disables fuzzing but can leave the sniffer running, so stop `net.sniff` separately. Review `net.sniff stats` and inspect the pcap or events for malformed frames and peer reactions. Confirm that stopping fuzzing lets the protocol recover.
+
+**Bettercap session**
+```text
+net.fuzz off
+net.sniff stats
+events.show 30
+net.sniff off
+```
+
+Validation checks the effect on the peer: dropped frames, reset sessions, errors or lost responses. Structured protocols often reject corrupted payloads through length fields and checksums, so no reaction does not prove the fuzzer missed the packet. If the peer becomes unreachable, stop fuzzing and let traffic resume before adjusting layer, rate or ratio.
+
+**Checkpoint:** fuzzing is off, the sniffer is stopped or stats are recorded, and you have evidence of how the target handled mutated packets.
+
+## Tuning choices and limits
+
+| Setting | Range or default | Effect | Practical adjustment |
+| --- | --- | --- | --- |
+| `net.fuzz.layers` | `Payload` | Selects which gopacket layers are mutated | Start with one layer, add only layers the protocol uses |
+| `net.fuzz.rate` | `0.0` to `1.0`, default `1.0` | Share of matching packets fuzzed | Lower to reduce disruption |
+| `net.fuzz.ratio` | `0.0` to `1.0`, default `0.4` | Share of bytes changed per layer | Lower for subtle mutations, raise for stronger corruption |
+| `net.fuzz.silent` | `false` | Suppresses change reports when `true` | Keep `false` while tuning |
+| `net.sniff.filter` | `not arp` | Limits which packets the sniffer processes | Always set a tight BPF filter |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| No changed-byte messages | Filter matches no traffic, or selected layers are absent from packets | Broaden or correct the BPF filter and verify layer names with verbose capture |
+| Fuzzing starts but nothing mutates | Rate or ratio is `0.0`, or layer name is misspelled | Set values above zero and match gopacket layer names exactly |
+| Change reports disappear | `net.fuzz.silent true` | Set `net.fuzz.silent false` while tuning |
+| Captured file is not updating | Output path not writable or no packets match the filter | Use a writable absolute path and confirm matching traffic |
+| Wi-Fi example finds nothing | Interface is not capturing Dot11 frames | Use a monitor-mode wireless interface seeing the target frames |
+| Peer stops responding entirely | Rate and ratio too high for the protocol | Stop fuzzing, lower `net.fuzz.rate` and `net.fuzz.ratio`, then retry one layer |
+
+## Related guides
+
+- [How to Sniff Passwords and Hashes on a Network](/how-to/network/sniff-passwords-and-hashes/)
+- [How to Inject JavaScript into HTTP Pages](/how-to/network/inject-javascript-http-pages/)
+- [All network how-tos](/how-to/network/)
+
+## Reference
+
+- [net.sniff and net.fuzz reference](/modules/ethernet/netsniff/)
+- [Event stream events](/modules/core/eventsstream/)

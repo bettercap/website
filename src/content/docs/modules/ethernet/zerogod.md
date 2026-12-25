@@ -16,6 +16,11 @@ Bettercap can find and advertise local services. It also supports service impers
 
 See [service publishing](/modules/ethernet/servers/mdnsserver/) for announcements and [network inventory](/modules/ethernet/) for host records.
 
+## How Tos
+
+- [How to Hack Zeroconf (mDNS and Bonjour)](/how-to/devices/hack-zeroconf/)
+- [How to Fake an AirPrint Printer](/how-to/devices/fake-airprint-printer/)
+
 ## Commands
 
 ### `zerogod.discovery on`

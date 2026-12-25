@@ -14,6 +14,11 @@ Active discovery generates network traffic. Passive discovery relies on existing
 
 A missing response does not prove that a device is offline. See [network inventory](/modules/ethernet/) for the difference between host and service records.
 
+## How Tos
+
+- [How to Find Every Device and Open Port on a LAN](/how-to/network/find-devices-and-open-ports/)
+- [How to MITM a LAN with ARP Spoofing](/how-to/network/arp-spoofing-mitm/)
+
 ## Commands
 
 ### `net.probe on`

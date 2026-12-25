@@ -1,0 +1,27 @@
+---
+title: Network Hacking How Tos and Step-by-Step Guides
+description: Step-by-step Bettercap how-tos for Wi-Fi, LAN, Bluetooth, CAN bus and automation, with exact commands, expected output and failure points.
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+Bettercap how-tos are task-first walkthroughs. Each guide starts with the result the technique produces, explains why it works, then gives the exact commands in the order you type them — with a checkpoint after every step so you know whether to continue or switch approaches.
+
+Guides are grouped by the module family they attack. They answer the “how do I actually do this?” question; the [module reference](/project/introduction/) answers the “which parameter does this?” question. Every guide links back to the reference page for the modules it uses, and every code block is labelled so shell commands, Bettercap session commands and caplet files do not get mixed up.
+
+## Browse by module
+
+<CardGrid>
+  <Card title="Wi-Fi" icon="laptop">
+    WPS, PMKID, WPA2/WPA3 handshake capture, deauthentication, rogue APs, SAEnguine, Passpoint and raw 802.11 frames. Open the [Wi-Fi how-to hub](/how-to/wifi/).
+  </Card>
+  <Card title="Network" icon="code-branch">
+    LAN discovery, ARP and IPv6 spoofing, DNS, HTTPS interception, sniffing, fuzzing, proxies and rogue servers. Open the [Network how-to hub](/how-to/network/).
+  </Card>
+  <Card title="Devices" icon="setting">
+    Bluetooth LE, wireless HID, CAN bus, GPS, Zeroconf and AirPrint impersonation. Open the [Devices how-to hub](/how-to/devices/).
+  </Card>
+  <Card title="Automation & Tooling" icon="link-alt">
+    Caplets, REST API, MCP agents, IRC control, session replay, network graphs and tool comparisons. Open the [Automation & Tooling how-to hub](/how-to/tooling/).
+  </Card>
+</CardGrid>

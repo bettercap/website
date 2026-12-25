@@ -11,6 +11,10 @@ Coordinates describe the receiver's position at the time of the fix. They do not
 
 Redact coordinates and timestamps from [shared reports](/project/contributing/) when they could reveal private locations.
 
+## How Tos
+
+- [How to Wardrive Wi-Fi Networks with GPS](/how-to/wifi/wardrive-wifi-gps/)
+
 ## Commands
 
 ### `gps on`

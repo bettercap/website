@@ -12,6 +12,11 @@ Port redirections are handled automatically.
 
 See [JavaScript extensions](/usage/scripting/) for the runtime and [HTTPS proxy support](/modules/ethernet/proxies/httpsproxy/) for the additional TLS trust requirements.
 
+## How Tos
+
+- [How to Intercept HTTPS Traffic](/how-to/network/intercept-https/)
+- [How to Inject JavaScript into HTTP Pages](/how-to/network/inject-javascript-http-pages/)
+
 ## Commands
 
 ### `http.proxy on`

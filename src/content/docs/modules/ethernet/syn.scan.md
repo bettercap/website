@@ -16,6 +16,10 @@ A TCP port observation reflects a response at a point in time. It does not ident
 
 Compare changes with the approved [network inventory](/modules/ethernet/).
 
+## How Tos
+
+- [How to Find Every Device and Open Port on a LAN](/how-to/network/find-devices-and-open-ports/)
+
 ## Commands
 
 ### `syn.scan IP-RANGE START-PORT END-PORT?`

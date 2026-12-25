@@ -1,0 +1,197 @@
+---
+title: "How to Sniff and Send Raw 802.11 Frames"
+description: "Read captured 802.11 frames as JSON from Bettercap's radio commands, filter by hex bytes, inspect decoded fields and transmit a raw frame."
+sidebar:
+  hidden: true
+howto:
+  category: wifi
+  kind: procedure
+  modules: [wifi, wifi.radio]
+  difficulty: advanced
+  time: "20 min"
+  duration: PT20M
+  requirements:
+    - Linux, macOS or Windows host with a supported Wi-Fi radio
+    - Adapter that supports monitor mode and raw frame injection
+    - Bettercap built from documentation covering post-v2.43.0 radio commands
+    - A target channel or filter for capturing a specific frame
+  reference: Wi-Fi docs, post-2.43.0
+  order: 160
+  steps:
+    - name: Step 1 — Select a radio and start recon
+      text: Set wifi.interface, run wifi.radio.show if you need to list USB adapters, and start wifi.recon. The radio read and write commands require recon to be running.
+    - name: Step 2 — Inspect radio capabilities
+      text: Run wifi.radio.info to see the factory MAC address, tuned channel, supported channels and driver capabilities. Confirm raw_tx is true before attempting to send a frame.
+    - name: Step 3 — Read the next captured frame
+      text: Run wifi.radio.read without a filter to print the next frame as JSON with its hex bytes and decoded fields, optionally with a timeout in seconds.
+    - name: Step 4 — Filter frames by hex payload
+      text: Add a hex byte filter to wifi.radio.read so it waits for a frame containing those bytes, such as 54657374 for the string Test or 888e for EAPOL payloads.
+    - name: Step 5 — Decode the JSON frame output
+      text: Read the type, subtype, addresses, flags, info and information_elements fields to understand the captured frame, and check bad_fcs for frames that failed checksum.
+    - name: Step 6 — Write a raw 802.11 frame
+      text: Use wifi.radio.write with frame bytes in hex to transmit one raw 802.11 frame without a radiotap header or FCS. Check the JSON acknowledgement for the written byte count.
+    - name: Step 7 — Repeat the workflow from a script
+      text: Call wifiRadioRead, wifiRadioWrite, wifiRadioChannel and wifiRadioTxPower from a Bettercap script to automate frame capture and injection.
+---
+
+Bettercap's radio commands expose raw 802.11 frames at the frame level. `wifi.radio.read` waits for the next frame captured by the active radio and prints it as JSON, including the full frame as hexadecimal, capture metadata and the fields gopacket could decode. `wifi.radio.write` transmits bytes supplied as hexadecimal as one raw 802.11 frame, without a radiotap header or FCS. The driver and hardware choose the rate, retries and FCS.
+
+The read command works on any radio while `wifi.recon on` is running and sees every frame, including malformed frames and frames with a bad checksum. `wifi.radio.write` requires a radio that can inject and reports `raw_tx` in `wifi.radio.info`. Both commands act on the radio opened by recon, and neither works while `wifi.rogue`, `wifi.bruteforce` or `wifi.saenguine` owns the interface. `wifi.radio.channel` and `wifi.radio.txpower` are USB-radio-only controls.
+
+:::caution[Post-v2.43.0 changes]
+The raw radio commands and their JSON fields are documented in the Wi-Fi reference that includes changes made after Bettercap v2.43.0. Check the installed release against the `raw_tx` field and command output before relying on these details.
+:::
+
+## Step 1 — Select a radio and start recon
+
+Start Bettercap and point the Wi-Fi module at the adapter. If you use a USB radio, list connected adapters first and select one by `usbN` or `usb:VID:PID`. Then start recon so the radio is opened and channel hopping begins.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+wifi.radio.show
+set wifi.interface wlan0
+wifi.recon on
+```
+
+Replace `wlan0` with the interface or USB selector for your adapter. Keep recon running for all read and write commands in the following steps.
+
+**Checkpoint:** `wifi.recon on` starts and the adapter is not used by another process.
+
+## Step 2 — Inspect radio capabilities
+
+Ask the active radio for its capabilities. `wifi.radio.info` returns JSON with the factory MAC address, tuned channel, supported channels and driver capabilities. Check `raw_tx` to learn whether the radio can inject frames.
+
+**Bettercap session**
+```text
+wifi.radio.info
+```
+
+On USB radios you can also tune the channel or set transmit power. `wifi.radio.channel [CHANNEL]` pins the channel, and `wifi.radio.txpower [DBM|auto]` sets a fixed power or restores the factory calibration.
+
+**Checkpoint:** `wifi.radio.info` returns JSON and `raw_tx` is recorded. If `raw_tx` is false, raw writes will fail on this radio.
+
+## Step 3 — Read the next captured frame
+
+Wait for the next frame and print it as JSON. Without a timeout argument the command waits five seconds by default; a timeout is a number of seconds between 0 and 600. Without a filter, the next frame the radio captures is returned.
+
+**Bettercap session**
+```text
+wifi.radio.read
+wifi.radio.read 10
+```
+
+When the timeout expires without a frame, the command fails with a `waiting for a frame` error. Keep recon running and retry if the channel is quiet.
+
+**Checkpoint:** a JSON object containing `radio`, `timestamp`, `hex`, `length`, `decoded` and capture metadata is printed.
+
+## Step 4 — Filter frames by hex payload
+
+Add a hexadecimal byte filter as the second argument to wait only for a frame containing those bytes. The docs example uses `54657374` for the string `Test`; for EAPOL frames, the EtherType `888e` appears in the data payload. Without a filter, unrelated frames can consume the wait.
+
+**Bettercap session**
+```text
+wifi.radio.read 10 54657374
+wifi.radio.read 10 888e
+```
+
+The filter matches bytes anywhere in the captured frame, so choose a sequence specific enough to avoid false matches. Timeout and filter can be combined in either example.
+
+**Checkpoint:** the command returns only after a frame containing the requested hex bytes arrives, or times out.
+
+## Step 5 — Decode the JSON frame output
+
+The JSON includes capture metadata and `decoded`, which has `type`, `subtype`, `type_subtype`, `duration`, addresses `addr1` to `addr4`, `flags`, `sequence`, `fragment` and `info`. Beacons include `ssid` and `beacon_interval_tu`; authentication includes the algorithm and transaction; deauth includes a `reason`; data includes `ethertype` and `eapol` message details. `information_elements` lists each element with type, length, value and vendor OUI. Frames gopacket cannot decode still return metadata and `hex` with `decoded.error`.
+
+Top-level fields include `channel`, `frequency_mhz`, `rssi_dbm`, `rate_mbps`, `l2_padding` and `bad_fcs`. `hex` is the full frame without radiotap or FCS; `bad_fcs` marks a bad checksum.
+
+**Bettercap session**
+```text
+wifi.radio.read 10 888e
+```
+
+Inspect the printed JSON for the addresses, EAPOL message number and key fields when capturing a handshake, or the SSID and information elements when looking at beacons.
+
+**Checkpoint:** you can identify the frame type, addresses and the field relevant to your capture from the JSON.
+
+## Step 6 — Write a raw 802.11 frame
+
+Transmit one raw frame with `wifi.radio.write HEX`, supplied as hexadecimal without radiotap or FCS. The docs example is `d4000000aabbccddeeff`; construct valid 802.11 bytes for anything else. On success Bettercap prints JSON with the `radio` and `written` byte count, plus `tx_success` on USB radios when the driver keeps one.
+
+**Bettercap session**
+```text
+wifi.radio.write d4000000aabbccddeeff
+```
+
+The radio must report `raw_tx` in `wifi.radio.info`, and recon must be running. `wifi.radio.probe` sends a broadcast probe request from the factory MAC address of the adapter on the current channel; `wifi.radio.channel 6` and `wifi.radio.txpower 20` are available for USB radios.
+
+**Bettercap session**
+```text
+wifi.radio.probe
+wifi.radio.channel 6
+wifi.radio.txpower 20
+```
+
+**Checkpoint:** the JSON acknowledgement reports the expected `written` count for the frame.
+
+## Step 7 — Repeat the workflow from a script
+
+The same functions are exposed to Bettercap scripts as `wifiRadioRead([timeout], [filter])`, `wifiRadioWrite(hex)`, `wifiRadioChannel([channel])` and `wifiRadioTxPower([dbm|"auto"])`. Use them to automate capture and injection from scripts. The standard Bettercap scripting interface applies.
+
+**Bettercap session**
+```text
+set wifi.interface wlan0
+wifi.recon on
+```
+
+**Script**
+```js
+wifiRadioChannel(6);
+var frame = wifiRadioRead(5, "54657374");
+wifiRadioWrite("d4000000aabbccddeeff");
+wifiRadioTxPower(20);
+```
+
+`wifiRadioRead` waits for a matching frame; `wifiRadioWrite` accepts hex without radiotap or FCS. Keep recon running, and remember the radio is unavailable while `wifi.rogue`, `wifi.bruteforce` or `wifi.saenguine` owns it.
+
+**Checkpoint:** the script runs without a recon or ownership error and produces a read or write result.
+
+## Limits and decisions
+
+| Factor | Effect | What to change |
+| --- | --- | --- |
+| `raw_tx` false | `wifi.radio.write` cannot transmit | Use an injecting adapter or a USB radio |
+| Recon off | Read and write commands fail | Run `wifi.recon on` |
+| Rogue, bruteforce or saenguine active | Radio is owned by that module | Stop it before raw commands |
+| Filter does not match | Read times out with `waiting for a frame` | Pick bytes present in the target frame or inspect unfiltered output |
+| `wifi.radio.channel` or `txpower` on kernel interface | Not available | Use a USB radio for those controls |
+| Bad checksum in output | Frame was malformed or corrupt | Check `bad_fcs` and `decoded.error` |
+| Malformed raw write bytes | Frame is rejected or sent as-is | Provide a valid 802.11 frame without radiotap or FCS |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `wifi.radio.read` fails immediately | Recon is off | Run `wifi.recon on` |
+| `waiting for a frame` error | Timeout expired before a matching frame arrived | Increase timeout, remove or fix the filter, change channel |
+| `wifi.radio.write` fails | Radio lacks `raw_tx`, recon is off, or another module owns it | Check `wifi.radio.info`; stop rogue/bruteforce/saenguine |
+| `wifi.radio.channel` errors | Kernel interface is in use | Select a USB radio |
+| Filter never matches | Hex bytes are not in the frame or wrong byte order | Test without a filter first and inspect the hex |
+| Script calls fail | Script uses the radio while another module owns it | Stop the other module and keep recon on |
+
+## Related guides
+
+- [How to Capture a WPA2/WPA3 Handshake](/how-to/wifi/capture-wpa-handshake/)
+- [How to Deauthenticate Wi-Fi Clients](/how-to/wifi/deauthenticate-wifi-clients/)
+- [How to Spawn Fake Wi-Fi Networks and Clients](/how-to/wifi/fake-wifi-networks-phantom-clients/)
+- [All Wi-Fi how-tos](/how-to/wifi/)
+
+## Reference
+
+- [Wi-Fi module reference](/modules/wifi/)
+- [Scripting guide](/usage/scripting/)
+- [Wi-Fi adapter compatibility](/project/wifi-compatibility/)

@@ -13,6 +13,11 @@ Changes in local address resolution can indicate a [man-in-the-middle attack](/m
 
 See [ARP inspection and other defenses](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
 
+## How Tos
+
+- [How to MITM a LAN with ARP Spoofing](/how-to/network/arp-spoofing-mitm/)
+- [How to Cut a Device Off the Internet with ARP](/how-to/network/arp-ban/)
+
 ## Commands
 
 ### `arp.spoof on`

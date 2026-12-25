@@ -17,6 +17,11 @@ Split DNS, cached records and geographic routing can all produce different answe
 
 See [DNS validation](/modules/ethernet/spoofers/introduction/#available-spoofing-modules) and the separate [DNS proxy](/modules/ethernet/proxies/dnsproxy/).
 
+## How Tos
+
+- [How to Hack DNS with Spoofing](/how-to/network/dns-spoofing/)
+- [How to Hack IPv6 with NDP and DHCPv6 Spoofing](/how-to/network/ipv6-ndp-dhcpv6-spoofing/)
+
 ## Commands
 
 ### `dns.spoof on`

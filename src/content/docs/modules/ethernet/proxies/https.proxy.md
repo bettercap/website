@@ -24,6 +24,12 @@ Clients independently validate certificates. Treat trust failures as meaningful 
 
 Compare [HTTP support](/modules/ethernet/proxies/httpproxy/) and the [JavaScript runtime](/usage/scripting/).
 
+## How Tos
+
+- [How to Intercept HTTPS Traffic](/how-to/network/intercept-https/)
+- [How to MITM Apple Devices with TLS](/how-to/network/mitm-apple-tls/)
+- [How to Inject JavaScript into HTTP Pages](/how-to/network/inject-javascript-http-pages/)
+
 ## Commands
 
 ### `https.proxy on`

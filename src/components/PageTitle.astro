@@ -3,6 +3,7 @@ import PageTitle from "@astrojs/starlight/components/PageTitle.astro";
 import { breadcrumbs } from "../navigation";
 import { project } from "../project";
 const { entry } = Astro.locals.starlightRoute;
+const { howto } = entry.data;
 const trail = breadcrumbs(Astro.url.pathname, entry.data.sidebar?.label || entry.data.title);
 ---
 {entry.id !== "404" && (
@@ -20,10 +21,69 @@ const trail = breadcrumbs(Astro.url.pathname, entry.data.sidebar?.label || entry
     By <a rel="author" href={project.profile}>{project.name}</a>
   </div>
 )}
+{howto && (
+  <dl class="howto-meta" aria-label="How-to details">
+    <div class="howto-meta-item">
+      <dt>Difficulty</dt>
+      <dd><span class={`howto-level howto-level-${howto.difficulty}`}>{howto.difficulty}</span></dd>
+    </div>
+    <div class="howto-meta-item">
+      <dt>Time</dt>
+      <dd>{howto.time}</dd>
+    </div>
+    <div class="howto-meta-item">
+      <dt>Modules</dt>
+      <dd class="howto-modules">{howto.modules.map((module) => <code>{module}</code>)}</dd>
+    </div>
+    <div class="howto-meta-item">
+      <dt>Reference</dt>
+      <dd>{howto.reference}</dd>
+    </div>
+    {howto.requirements.length > 0 && (
+      <div class="howto-meta-item howto-meta-wide">
+        <dt>You need</dt>
+        <dd>{howto.requirements.join(" · ")}</dd>
+      </div>
+    )}
+  </dl>
+)}
 <style>
   .byline { margin-top: .5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
   nav { display: flex; flex-wrap: wrap; gap: .45rem; font-size: var(--sl-text-sm); }
   a { color: var(--sl-color-text-accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   nav a::after { content: "/"; margin-inline-start: .45rem; color: var(--sl-color-gray-3); }
+  .howto-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: .8rem 1.25rem;
+    margin: 1.1rem 0 0;
+    padding: .9rem 1rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: .55rem;
+    background: var(--sl-color-gray-6);
+    font-size: var(--sl-text-sm);
+  }
+  .howto-meta-item { min-width: 0; }
+  .howto-meta-wide { grid-column: 1 / -1; }
+  .howto-meta dt {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .howto-meta dd { margin: .2rem 0 0; color: var(--sl-color-text); }
+  .howto-modules { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .howto-modules code {
+    padding: .05rem .3rem;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: .3rem;
+    background: var(--sl-color-bg);
+    font-size: var(--sl-text-xs);
+  }
+  .howto-level { font-weight: 600; text-transform: capitalize; }
+  .howto-level-beginner { color: var(--sl-color-green-high); }
+  .howto-level-intermediate { color: var(--sl-color-orange-high); }
+  .howto-level-advanced { color: var(--sl-color-red-high); }
 </style>

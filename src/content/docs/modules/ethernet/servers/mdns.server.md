@@ -11,6 +11,11 @@ An announcement identifies a service type, a hostname and a port. TXT records ca
 
 Keep private data out of these fields. See [Bonjour and DNS-SD discovery](/modules/ethernet/zerogod/) for the client perspective.
 
+## How Tos
+
+- [How to Hack Zeroconf (mDNS and Bonjour)](/how-to/devices/hack-zeroconf/)
+- [How to Fake an AirPrint Printer](/how-to/devices/fake-airprint-printer/)
+
 ## Commands
 
 ### `mdns.server on`

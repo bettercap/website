@@ -1,0 +1,208 @@
+---
+title: "How to Drop or Modify Packets with NFQUEUE"
+description: "Build a Go OnPacket plugin and run Bettercap packet.proxy on Linux with NFQUEUE to inspect packets, set accept or drop verdicts, and scope rules with iptables."
+sidebar:
+  hidden: true
+howto:
+  category: network
+  kind: procedure
+  modules: [packet.proxy]
+  difficulty: advanced
+  time: "30 min"
+  duration: PT30M
+  requirements:
+    - Bettercap 2.43.0 on GNU/Linux with libnetfilter_queue support and iptables
+    - A Go toolchain matching the Bettercap build and its vendored dependencies
+    - Root privileges to install iptables rules and bind an NFQUEUE
+    - A test destination such as 8.8.8.8 for accept and drop verification
+  reference: Bettercap 2.43.0
+  order: 140
+  steps:
+    - name: Step 1 — Check the Linux plugin environment
+      text: Confirm Bettercap is running on GNU/Linux with NFQUEUE dependencies and a Go toolchain compatible with the Bettercap module and plugin packages.
+    - name: Step 2 — Write the OnPacket Go plugin
+      text: Create a Go plugin package main that exports OnPacket with queue and attribute arguments, inspects payload bytes with gopacket, and sets a verdict with SetVerdict.
+    - name: Step 3 — Build the plugin shared object
+      text: Copy the plugin source into the Bettercap source folder and build it with go build -buildmode=plugin to avoid vendor conflicts and Go version mismatches.
+    - name: Step 4 — Configure the plugin, chain, queue and rule
+      text: Set packet.proxy.plugin to the built .so file, choose the queue number and OUTPUT chain, and add an optional iptables rule such as destination 8.8.8.8.
+    - name: Step 5 — Start packet.proxy and inspect packets
+      text: Run packet.proxy on with the accept verdict plugin, generate traffic to 8.8.8.8, and confirm the plugin logs the dumped packet layers.
+    - name: Step 6 — Switch to drop and verify the verdict
+      text: Rebuild the plugin with nfqueue.NfDrop, restart packet.proxy, and confirm traffic to the matched destination is dropped while unmatched traffic still works.
+    - name: Step 7 — Stop the module and remove filtering
+      text: Run packet.proxy off to stop the queue and iptables redirection, then confirm normal connectivity to the previously matched destination returns.
+---
+
+Bettercap's `packet.proxy` module filters packets on Linux using NFQUEUE and native Go plugins. Instead of JavaScript callbacks, the module loads a shared object that exports an `OnPacket` function and calls it for each packet delivered by an iptables rule. The plugin receives the raw payload and must return a verdict through `queue.SetVerdict`, normally `nfqueue.NfAccept` to allow the packet or `nfqueue.NfDrop` to discard it.
+
+Because plugins are native Go code, performance is high but build compatibility matters. Use matching Go and dependency versions; the module is supported only on GNU/Linux. Configure the mandatory `packet.proxy.plugin` path, queue number, iptables chain and optional extra rule. The module reference demonstrates verdicts and gopacket inspection; payload rewriting is not documented, so this guide covers accept and drop.
+
+## Step 1 — Check the Linux plugin environment
+
+`packet.proxy` uses Linux NFQUEUE and Go plugins, so it is unavailable on macOS and Windows. Confirm Bettercap runs on GNU/Linux with NFQUEUE userspace dependencies and iptables installed. Build the plugin with a Go toolchain matching the Bettercap build and its go-nfqueue version; plugins fail to load when compiler versions differ.
+
+**Shell**
+```bash
+go version
+```
+
+Run Bettercap with root privileges for iptables and queue operations. If Bettercap was built from source, keep that tree and Go environment for plugin compilation. If your Go version differs, rebuild Bettercap or use the matching toolchain.
+
+**Checkpoint:** you are on GNU/Linux, NFQUEUE dependencies are present, and `go version` matches the toolchain used to build Bettercap.
+
+## Step 2 — Write the OnPacket Go plugin
+
+A plugin is a Go file in `package main` exporting `OnPacket(queue *nfqueue.Nfqueue, attribute nfqueue.Attribute) int`. The attribute carries the packet ID and raw payload. This documented example parses the payload with gopacket, logs its layers and accepts the packet via `SetVerdict` with `nfqueue.NfAccept`.
+
+**Go plugin**
+```go
+// test.go
+package main
+
+import (
+	"github.com/bettercap/bettercap/v2/log"
+
+	nfqueue "github.com/florianl/go-nfqueue/v2"
+	"github.com/google/gopacket"
+	"github.com/google/gopacket/layers"
+)
+
+func OnPacket(queue *nfqueue.Nfqueue, attribute nfqueue.Attribute) int {
+	if attribute.PacketID != nil {
+		id := *attribute.PacketID
+		packet := gopacket.NewPacket(*attribute.Payload, layers.LayerTypeIPv4, gopacket.Default)
+		log.Info(packet.Dump())
+		queue.SetVerdict(id, nfqueue.NfAccept)
+	}
+	return 0
+}
+```
+
+To drop instead, replace the verdict with `queue.SetVerdict(id, nfqueue.NfDrop)`. The plugin receives `*attribute.Payload`, so it can inspect bytes or parse layers. The reference documents verdicts, not a payload-mutation API, so only accept and drop are shown. Return `0` from `OnPacket`.
+
+**Checkpoint:** `test.go` defines `OnPacket` with the documented signature and sets a verdict for every packet that carries a `PacketID`.
+
+## Step 3 — Build the plugin shared object
+
+Compile with Go's plugin build mode. The docs recommend copying the plugin `.go` file inside Bettercap's source folder and compiling there to avoid vendor conflicts. The build outputs a `.so` such as `test.so` in the working directory.
+
+**Shell**
+```bash
+go build -buildmode=plugin test.go
+```
+
+Reference the result by absolute path in `packet.proxy.plugin`. If compilation fails with missing modules, build inside the Bettercap source directory so the same module versions and vendor tree are used.
+
+**Checkpoint:** the build completes and `test.so` exists at a known absolute path.
+
+## Step 4 — Configure the plugin, chain, queue and rule
+
+`packet.proxy.plugin` is mandatory and points at the `.so`. `packet.proxy.chain` defaults to `OUTPUT` and names the iptables chain. `packet.proxy.queue.num` defaults to `0` and selects the queue. `packet.proxy.rule` takes extra iptables arguments; the docs example uses `--destination 8.8.8.8`.
+
+**Bettercap session**
+```text
+set packet.proxy.plugin /path/plugin.so
+set packet.proxy.queue.num 0
+set packet.proxy.chain OUTPUT
+set packet.proxy.rule "--destination 8.8.8.8"
+```
+
+Replace `/path/plugin.so` with the path to your shared object. Without `packet.proxy.rule`, the rule matches all traffic in the chain. Keep quotes around the destination argument, and use a queue number not claimed by another NFQUEUE consumer.
+
+**Checkpoint:** the plugin path exists, the queue number is free, and the extra rule targets the test destination.
+
+## Step 5 — Start packet.proxy and inspect packets
+
+Start the module and generate traffic matching the rule. With the accept sample, packets continue while each queued packet is logged with its decoded layers. Send a few ICMP echo requests from a shell on the Bettercap host.
+
+**Bettercap session**
+```text
+packet.proxy on
+```
+
+**Shell**
+```bash
+ping -c 3 8.8.8.8
+```
+
+Watch the log for gopacket dumps of IPv4, ICMP or other layers. The plugin runs only for packets selected by the OUTPUT chain rule and delivered to the configured queue. If startup fails, check that `packet.proxy.plugin` is set and readable.
+
+**Checkpoint:** `packet.proxy on` starts, `ping` succeeds, and the plugin logs packet dumps for the matched destination.
+
+## Step 6 — Switch to drop and verify the verdict
+
+Edit `test.go` to use `nfqueue.NfDrop`, rebuild and restart `packet.proxy` so the new shared object loads. Stopping the module releases the previous plugin and queue before reloading.
+
+**Go plugin**
+```go
+queue.SetVerdict(id, nfqueue.NfDrop)
+```
+
+Rebuild and restart:
+
+**Shell**
+```bash
+go build -buildmode=plugin test.go
+```
+
+**Bettercap session**
+```text
+packet.proxy off
+packet.proxy on
+```
+
+**Shell**
+```bash
+ping -c 3 8.8.8.8
+```
+
+The packets now reach the plugin and are dropped, so ping times out. Traffic outside the `--destination 8.8.8.8` rule still passes. Drop verdicts break connectivity to the matched destination until the module is stopped or the plugin accepts again.
+
+**Checkpoint:** with `NfDrop`, ping to `8.8.8.8` times out while other destinations remain reachable; with `NfAccept`, replies return.
+
+## Step 7 — Stop the module and remove filtering
+
+`packet.proxy off` stops the queue and removes the module's iptables rule. Verify traffic to the matched destination works again. Delete the compiled file if unneeded and stop Bettercap.
+
+**Bettercap session**
+```text
+packet.proxy off
+```
+
+Then re-run ping to `8.8.8.8`. If replies return, the queue and rule were removed. If traffic still fails, check for stale iptables rules or a leftover queue and confirm `packet.proxy` reports stopped.
+
+**Checkpoint:** `packet.proxy off` reports stopped and ping to the test destination works normally again.
+
+## Platform and verdict limits
+
+| Aspect | Support or behavior | Limit |
+| --- | --- | --- |
+| Operating system | GNU/Linux NFQUEUE only | macOS and Windows do not support `packet.proxy` |
+| Plugin type | Native Go shared object exporting `OnPacket` | Must match Bettercap's Go and dependency versions |
+| Chain | `packet.proxy.chain` default `OUTPUT` | Rule applies only in the named chain |
+| Queue | `packet.proxy.queue.num` default `0` | Queue number conflicts prevent binding |
+| Rule | Optional `packet.proxy.rule` iptables arguments | Broad rules can queue and disrupt unrelated traffic |
+| Verdicts | `nfqueue.NfAccept` or `nfqueue.NfDrop` via `SetVerdict` | Payload rewriting is not documented in the module reference |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Module starts but plugin errors | Go version or dependency mismatch between Bettercap and `.so` | Rebuild the plugin inside the Bettercap source folder with the matching Go toolchain |
+| `packet.proxy on` fails immediately | `packet.proxy.plugin` unset or wrong path | Set an absolute path to the `.so` file |
+| Plugin logs nothing | Rule misses generated traffic or queue receives none | Verify rule, chain and queue number; test `--destination 8.8.8.8` |
+| All traffic drops unexpectedly | Rule too broad or plugin drops every packet | Narrow `packet.proxy.rule` and stop the module to restore traffic |
+| Queue bind error | Another process uses the same NFQUEUE number | Change `packet.proxy.queue.num` to a free queue |
+| Module unavailable | Running on macOS, Windows or without Linux NFQUEUE support | Run Bettercap on GNU/Linux with required dependencies |
+
+## Related guides
+
+- [How to Intercept SSH and TCP Traffic](/how-to/network/intercept-ssh-tcp/)
+- [How to Fuzz Network Protocols](/how-to/network/fuzz-network-protocols/)
+- [All network how-tos](/how-to/network/)
+
+## Reference
+
+- [packet.proxy reference](/modules/ethernet/proxies/packetproxy/)
+- Bettercap 2.43.0 `packet.proxy` plugin examples

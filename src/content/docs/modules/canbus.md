@@ -10,6 +10,11 @@ Bettercap reads Controller Area Network (CAN) data from SocketCAN, UDP or a save
 
 The transport supplies the frames. A decoder turns the bytes in each frame into named values.
 
+## How Tos
+
+- [How to Hack CAN Bus: Frames, DBC and OBD-II](/how-to/devices/hack-can-bus/)
+- [How to Fuzz and Replay CAN Bus Traffic](/how-to/devices/fuzz-replay-can-bus/)
+
 ## Input and decoding options
 
 | Input or format | What it provides | Limit |

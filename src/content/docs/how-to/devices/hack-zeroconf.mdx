@@ -1,0 +1,174 @@
+---
+title: "How to Hack Zeroconf (mDNS and Bonjour)"
+description: "Discover local Bonjour and DNS-SD services with Bettercap zerogod, save a host's mDNS records to YAML, advertise them back, and impersonate a live device."
+sidebar:
+  hidden: true
+howto:
+  category: devices
+  kind: procedure
+  modules: [zerogod]
+  difficulty: intermediate
+  time: "20 min"
+  duration: PT20M
+  requirements:
+    - Bettercap 2.43.0 with network access to the target LAN
+    - A host on the same link that answers mDNS queries
+    - Write access to a directory for YAML files and TLS material
+  reference: Bettercap 2.43.0
+  order: 10
+  steps:
+    - name: Step 1 — Enable mDNS and DNS-SD discovery
+      text: Start zerogod discovery so Bettercap listens for multicast DNS traffic and builds a per-address view of local services.
+    - name: Step 2 — Pick a host and list its services
+      text: Choose an address from your network inventory and run zerogod.show to see which DNS-SD service instances it advertises.
+    - name: Step 3 — Inspect the full DNS record set
+      text: Run zerogod.show-full on the same address to see every record behind the service list, including hostnames, ports and TXT data.
+    - name: Step 4 — Save the host to a YAML file
+      text: Use zerogod.save to write the discovered mDNS information for the target address into a reusable YAML file.
+    - name: Step 5 — Advertise the saved services
+      text: Load the YAML with zerogod.advertise so Bettercap announces those service records on the local link, then check with another mDNS client.
+    - name: Step 6 — Impersonate a live device
+      text: Run zerogod.impersonate against a live address to capture its service data into a temporary YAML and advertise it immediately.
+    - name: Step 7 — Stop advertising and discovery
+      text: Turn off impersonation or advertising with the off subcommands and stop discovery when the run is finished.
+---
+
+Bettercap's `zerogod` module finds local services through multicast DNS (mDNS) and DNS Service Discovery (DNS-SD), the protocols behind Apple's Bonjour. It can list what a host advertises, dump the raw DNS records, save that profile to YAML, replay the saved services, or impersonate a live device by advertising its services from your machine.
+
+mDNS resolves `.local` names without a central DNS server, while DNS-SD uses those multicast queries to publish named service instances with host, port and TXT records. Bettercap listens on the local link, groups records by address, and lets you turn a captured profile into announcements. Any client on the same broadcast domain that trusts mDNS can see those announcements.
+
+You need Bettercap 2.43.0 on the same LAN segment as the targets, a host that answers mDNS queries, and a writable path for the YAML file and TLS material. Discovery only sees services that are announced on the link, so routed or client-isolated networks limit the result.
+
+## Step 1 — Enable mDNS and DNS-SD discovery
+
+Start an interactive Bettercap session and turn on zerogod discovery. Optionally enable verbose logging first if you want to see every mDNS query as it arrives on the interface.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+set zerogod.verbose true
+zerogod.discovery on
+```
+
+Discovery runs continuously in the background and populates addresses as mDNS traffic is observed. If you change interfaces or restart the session, turn discovery off and back on.
+
+**Checkpoint:** the session logs mDNS discovery activity and no command error is returned.
+
+## Step 2 — Pick a host and list its services
+
+Choose an address that has appeared in your network inventory or that you know publishes Bonjour services. Query just that host to see its service instances rather than the full multicast traffic.
+
+**Bettercap session**
+```text
+zerogod.show 192.168.1.42
+```
+
+The output lists service instances for the address. A printer, for example, usually exposes an IPP or AirPrint service; a Mac exposes several companion-link and workstation services. Only services announced on the link appear.
+
+**Checkpoint:** `zerogod.show` prints at least one service for the target address.
+
+## Step 3 — Inspect the full DNS record set
+
+Service instances are only a summary. `zerogod.show-full` prints the service list together with the underlying DNS records, which is where hostnames, ports and TXT attributes live.
+
+**Bettercap session**
+```text
+zerogod.show-full 192.168.1.42
+```
+
+Read the records to understand what a replay would announce: service type, instance name, SRV target and port, and TXT key/value pairs. Those TXT fields often carry device model, firmware or feature flags that clients use to decide how to connect.
+
+**Checkpoint:** the full record output includes the hostname and port details behind each service.
+
+## Step 4 — Save the host to a YAML file
+
+Save the target's discovered mDNS information into a YAML file. The file captures the service data and records so it can be replayed later without the original device being online.
+
+**Bettercap session**
+```text
+zerogod.save 192.168.1.42 target-services.yml
+```
+
+Use an absolute path or a path relative to the Bettercap working directory. Keep the file readable if you plan to advertise it in a later session or inspect it by hand.
+
+**Checkpoint:** `target-services.yml` exists and contains the service definitions for the target address.
+
+## Step 5 — Advertise the saved services
+
+Start advertising the saved YAML on the local link. Bettercap announces the stored services as if they belonged to your machine. Advertised TCP services that use TLS need a certificate and key; if the configured files do not exist, Bettercap generates them.
+
+**Bettercap session**
+```text
+set zerogod.advertise.certificate ~/.bettercap-zerogod.cert.pem
+set zerogod.advertise.key ~/.bettercap-zerogod.key.pem
+zerogod.advertise target-services.yml
+```
+
+Verify from another mDNS client or a second host that the service instance appears and resolves to the advertised address and port. Stop the replay later with `zerogod.advertise off`.
+
+**Checkpoint:** a second client discovers the replayed service while advertising is active.
+
+## Step 6 — Impersonate a live device
+
+Impersonation is the one-command form of the same idea. Point it at a discovered address; Bettercap captures that device's service data into a temporary YAML file and starts advertising it.
+
+**Bettercap session**
+```text
+zerogod.impersonate 192.168.1.42
+```
+
+Because the live device is also answering mDNS queries, two responders can now claim the same service instance and hostname. Some clients cache whichever answer arrives first, and duplicate records can create conflicts or inconsistent resolution. If you need a stable profile, prefer saving and editing the YAML instead.
+
+**Checkpoint:** Bettercap reports impersonation for the address and clients on the link can resolve its services through your host.
+
+## Step 7 — Stop advertising and discovery
+
+Stop impersonation and advertising explicitly when you no longer want announcements on the link. Leaving them running keeps answering mDNS queries after the session work is done.
+
+**Bettercap session**
+```text
+zerogod.impersonate off
+zerogod.advertise off
+zerogod.discovery off
+```
+
+If both an impersonation and an explicit advertisement were started, turn both off. Existing client caches may keep the records until their TTL expires even after announcements stop.
+
+**Checkpoint:** the session no longer answers mDNS queries for the advertised services.
+
+## Which mode should you use?
+
+| Goal | Command | Callout |
+| --- | --- | --- |
+| Map services on the link | `zerogod.discovery on` then `zerogod.show ADDRESS` | Requires the host to answer mDNS on the same segment |
+| Capture the complete record set | `zerogod.show-full ADDRESS` | Shows SRV, TXT and A/AAAA details behind the list |
+| Replay a fixed profile | `zerogod.save ADDRESS FILE.yml` then `zerogod.advertise FILE.yml` | Stable, editable YAML; TLS services need a trusted cert |
+| Mirror a live device now | `zerogod.impersonate ADDRESS` | Temporary YAML; conflicts with the real device's records |
+| Stop announcements | `zerogod.advertise off` and `zerogod.impersonate off` | Client caches persist until TTL expiry |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `zerogod.show` returns nothing | Discovery was not started or no mDNS arrived on the interface | Run `zerogod.discovery on`, enable `zerogod.verbose true`, and confirm the target is on the same L2 segment |
+| Service list is partial | The device only announced some records or they expired | Trigger the device to re-announce or query its full record set with `zerogod.show-full ADDRESS` |
+| `zerogod.advertise` loads but no client finds the service | Records point at an address or port the client cannot use, or the YAML is incomplete | Inspect the YAML and re-save with `zerogod.save ADDRESS FILE.yml` |
+| TLS service fails on connect | Advertised certificate is self-signed and the client does not trust it | Replace `zerogod.advertise.certificate` and `zerogod.advertise.key` with material the client trusts |
+| Name or record conflicts | Original device still online or cached records from the old responder | Stop impersonation, use a distinct YAML profile, and wait for old TTLs to expire |
+| Discovery misses routed subnets | mDNS is link-local multicast | Run Bettercap on the same broadcast domain as the targets |
+
+## Related guides
+
+- [How to Fake an AirPrint Printer](/how-to/devices/fake-airprint-printer/)
+- [Bluetooth Low Energy how-to guides](/how-to/devices/hack-ble-devices/)
+- [All device how-tos](/how-to/devices/)
+
+## Reference
+
+- [zerogod module reference](/modules/ethernet/zerogod/)
+- [mdns.server module reference](/modules/ethernet/servers/mdnsserver/)
+- [Session events](/modules/core/eventsstream/)

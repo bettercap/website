@@ -1,0 +1,188 @@
+---
+title: "How to Hack eduroam and Passpoint Hotspots"
+description: "Advertise Passpoint Hotspot 2.0 on a Bettercap enterprise rogue AP to attract eduroam clients, log ANQP queries and capture credentials."
+sidebar:
+  hidden: true
+howto:
+  category: wifi
+  kind: procedure
+  modules: [wifi, wifi.rogue]
+  difficulty: advanced
+  time: "25 min"
+  duration: PT25M
+  requirements:
+    - Linux host with a monitor-mode Wi-Fi adapter that can inject frames
+    - Target enterprise SSID and client activity observed during recon
+    - A generated or supplied PEAP server certificate
+    - Bettercap 2.43.0
+  reference: Bettercap 2.43.0
+  order: 120
+  steps:
+    - name: Step 1 — Identify enterprise targets with recon
+      text: Start recon and record enterprise and Passpoint network names, adjacent BSSIDs and clients that probe for eduroam or similar realms.
+    - name: Step 2 — Stop recon and select the interface
+      text: Turn wifi.recon off and configure the wireless interface, because wifi.rogue takes over the radio and cannot run alongside recon.
+    - name: Step 3 — Configure the enterprise and Passpoint advertisement
+      text: Set the rogue SSID to eduroam, choose enterprise encryption, enable Passpoint and add the eduroam.org NAI realm and optional OIs or domains.
+    - name: Step 4 — Start the rogue AP and watch ANQP queries
+      text: Start wifi.rogue and use events.show to watch wifi.rogue.passpoint.query events as matching and non-matching clients query the hotspot.
+    - name: Step 5 — Check client joins and captured credentials
+      text: Use wifi.rogue show to list connected clients and inspect wifi.rogue.cred events for usernames and captured authentication material.
+    - name: Step 6 — Tune certificates and stop the AP
+      text: Set the enterprise certificate common name or supply custom cert and key files, then stop the rogue AP when finished.
+---
+
+Passpoint (Hotspot 2.0) lets a client join Wi-Fi automatically from a provisioned profile instead of a manually entered SSID and password. The profile describes the NAI realm, roaming consortium OIs, domains and required authentication. Bettercap can advertise Passpoint on an enterprise rogue AP: clients whose profile matches join automatically, while other clients send ANQP queries that reveal their globally administered MAC.
+
+The rogue AP acts as a PEAP server with `wifi.rogue.encryption enterprise`. It records each client's username and, depending on the client, a cleartext password or an MSCHAPv2 hash in hashcat format through `wifi.rogue.cred`. With `wifi.rogue.passpoint true` it adds Hotspot 2.0 elements and answers ANQP queries using the configured realms, OIs, domains and MCC/MNC. Each query generates a `wifi.rogue.passpoint.query` event.
+
+This feature is Linux-only. Run recon first to learn surrounding SSIDs and clients, then stop it before `wifi.rogue on`. A PEAP certificate is generated on first use and reused, or you can set a common name or supply cert and key files. Client certificate validation and profile requirements are the main limits: a client that validates the server certificate or lacks a matching profile will not send credentials, though its ANQP queries are still observable.
+
+## Step 1 — Identify enterprise targets with recon
+
+Start Bettercap, select the adapter and run recon to see which enterprise or Passpoint networks are present and which clients probe for them. Note the SSID used by the target clients, such as `eduroam`, and any existing access point BSSIDs and channels.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+set wifi.interface wlan0
+wifi.recon on
+wifi.show
+```
+
+Run recon for a few seconds while client probes arrive. The rogue AP will later answer probe requests and Passpoint queries, so the surrounding names tell you whether `eduroam`, OpenRoaming or another SSID is the right base name.
+
+**Checkpoint:** the target SSID, nearby BSSIDs and any probing client addresses are recorded.
+
+## Step 2 — Stop recon and select the interface
+
+Stop recon before starting the rogue AP. `wifi.rogue` takes over the wireless interface and `wifi.rogue on` fails with a recon error while `wifi.recon` is active.
+
+**Bettercap session**
+```text
+wifi.recon off
+```
+
+If you have not already done so, select the wireless interface and make sure no other process is using it.
+
+**Bettercap session**
+```text
+set wifi.interface wlan0
+```
+
+**Checkpoint:** `wifi.recon` is off and `wifi.interface` points at the intended adapter.
+
+## Step 3 — Configure the enterprise and Passpoint advertisement
+
+Set the base SSID, choose enterprise encryption and enable Passpoint. The advertised realms should match the profile the target clients hold; `eduroam.org` is the documented example. The default OIs cover OpenRoaming and eduroam.
+
+**Bettercap session**
+```text
+set wifi.rogue.ssid eduroam
+set wifi.rogue.encryption enterprise
+set wifi.rogue.passpoint true
+set wifi.rogue.passpoint.realms eduroam.org
+```
+
+Optional Passpoint parameters refine the ANQP answers. `wifi.rogue.passpoint.ois` takes comma-separated hex OIs of 3 or 5 bytes, with defaults `5a03ba0000,001bc50460` for OpenRoaming and eduroam. `wifi.rogue.passpoint.domains` adds domain names, and `wifi.rogue.passpoint.mccmnc` sets a 5- or 6-digit MCC and MNC for the 3GPP Cellular Network element; when empty, 3GPP queries are not answered.
+
+**Bettercap session**
+```text
+set wifi.rogue.passpoint.domains example.edu
+set wifi.rogue.passpoint.mccmnc 310410
+```
+
+**Checkpoint:** the SSID, encryption, Passpoint flag and realm are set; optional OIs, domains or MCC/MNC match the target environment.
+
+## Step 4 — Start the rogue AP and watch ANQP queries
+
+Start the rogue AP and watch the event stream. Clients with a matching Passpoint profile join automatically; other clients still perform ANQP queries and each query generates a `wifi.rogue.passpoint.query` event, revealing the client's global MAC address.
+
+**Bettercap session**
+```text
+wifi.rogue on
+wifi.rogue show
+events.show 20
+```
+
+Look for `wifi.rogue.passpoint.query` events. Clients that do not auto-join still reveal their global MAC address in these ANQP queries. Use the [session events](/modules/core/eventsstream/) stream to capture them as they arrive.
+
+**Checkpoint:** the rogue AP is running, `wifi.rogue show` responds, and ANQP query events appear when clients probe the hotspot.
+
+## Step 5 — Check client joins and captured credentials
+
+Connected clients appear in `wifi.rogue show` with addresses and traffic information. Enterprise authentication activity is reported through `wifi.rogue.cred` events, containing the username and either a cleartext password or an MSCHAPv2 hash. The identity can also appear in `wifi.rogue.enterprise.identity` events.
+
+**Bettercap session**
+```text
+wifi.rogue show
+events.show 50
+```
+
+The captured credentials depend on what the client sends after the TLS handshake. A client that rejects the server certificate or requires a client certificate stops before the inner authentication exchange, so no `wifi.rogue.cred` is generated for it. In that case, confirm whether ANQP queries are still arriving and check the certificate settings in step 6.
+
+**Checkpoint:** either joined clients and `wifi.rogue.cred` events are present, or you have confirmed that clients reject the certificate before inner authentication.
+
+## Step 6 — Tune certificates and stop the AP
+
+The PEAP server certificate is generated on first use and reused, so clients that trust it keep trusting it. Set the common name to a plausible name for the target environment, or supply a PEM certificate and private key directly. Changing settings requires stopping and restarting the rogue AP.
+
+**Bettercap session**
+```text
+wifi.rogue off
+set wifi.rogue.enterprise.cn radius.example.edu
+set wifi.rogue.enterprise.cert /path/to/cert.pem
+set wifi.rogue.enterprise.key /path/to/key.pem
+wifi.rogue on
+```
+
+Leave `wifi.rogue.enterprise.cert` and `wifi.rogue.enterprise.key` empty to let Bettercap generate and reuse its own certificate pair. When done, stop the rogue AP.
+
+**Bettercap session**
+```text
+wifi.rogue off
+```
+
+**Checkpoint:** the AP restarts with the intended certificate settings, or has been stopped cleanly.
+
+## Limits and decisions
+
+| Situation | Effect | What to do |
+| --- | --- | --- |
+| Client validates the server certificate | TLS fails before inner credentials | Match the expected CN or use a trusted certificate; rely on ANQP observation |
+| Client requires a client certificate | Inner authentication may stop early | Check whether it joins and whether cred events appear |
+| Client has no matching Passpoint profile | It does not auto-join | Watch `wifi.rogue.passpoint.query` for its global MAC |
+| Wrong realm or OI advertised | Matching clients do not select the network | Set `passpoint.realms` and `passpoint.ois` to the profile values |
+| 3GPP ANQP query not answered | `passpoint.mccmnc` is empty | Set a 5- or 6-digit MCC/MNC |
+| Non-Linux host | `wifi.rogue` is not supported | Run on Linux with an injecting adapter |
+| Recon or bruteforce active | `wifi.rogue on` returns an error | Turn both off first |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Clients do not send ANQP queries | Wrong SSID or Passpoint flag off | Set `wifi.rogue.ssid eduroam`, `passpoint true`, `encryption enterprise` |
+| ANQP queries arrive but no client joins | Client has no matching profile or rejects certificate | Check realm/OIs and certificate CN; expect query-only clients |
+| No `wifi.rogue.cred` events | TLS failed or client stopped before inner auth | Inspect certificate settings and client behavior |
+| Clients join but fail authentication | Wrong enterprise settings or missing generated cert | Restart with `enterprise.cn`, `cert` and `key` set |
+| `wifi.rogue on` fails | Recon is still active | Run `wifi.recon off` |
+| Passpoint query events missing from display | Event history not shown | Run `events.show 20` and watch live output |
+| No 3GPP response | MCC/MNC not configured | Set `wifi.rogue.passpoint.mccmnc` |
+| Certificate regenerated unexpectedly | Cert files not set or changed | Use explicit `enterprise.cert` and `enterprise.key` paths |
+
+## Related guides
+
+- [How to Steer Wi-Fi Clients to a Rogue AP](/how-to/wifi/rogue-ap-client-steering/)
+- [How to Exploit CVE-2023-52160](/how-to/wifi/cve-2023-52160-enterprise/)
+- [How to Build a Fake Captive Portal](/how-to/wifi/fake-captive-portal/)
+- [All Wi-Fi how-tos](/how-to/wifi/)
+
+## Reference
+
+- [Wi-Fi module reference](/modules/wifi/)
+- [Session events](/modules/core/eventsstream/)
+- [Wi-Fi adapter compatibility](/project/wifi-compatibility/)

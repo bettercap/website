@@ -26,6 +26,19 @@ For a new directory, update `src/navigation.ts` to keep the visible trail and
 structured data aligned. Use a checkout with full Git history for accurate dates.
 Uncommitted files have no new commit date yet.
 
+## How Tos
+
+Task guides live under `src/content/docs/how-to/<category>/` and use the docs
+collection with `sidebar.hidden: true`. Each guide has a `howto` frontmatter block
+with its category, modules, difficulty, time, reference and `steps`. Every visible
+`## Step N — Name` heading must match the corresponding `howto.steps[].name`
+exactly; the build check compares the headings with the generated `HowTo` schema.
+
+Category hubs are normal docs pages at `src/content/docs/how-to/<category>/index.mdx`
+that import `HowToGuides`. Add a hub to the sidebar in `astro.config.mjs` and to
+`src/howto.ts` when its first guide is published. Guide pages are reached through
+hubs, module references, related links and search rather than the global sidebar.
+
 ## Release updates
 
 1. Confirm the upstream tag, then update the documented release in `src/release.ts`.

@@ -15,6 +15,11 @@ TCP represents a stream of bytes. Message boundaries depend on the application p
 
 See [HTTP message handling](/modules/ethernet/proxies/httpproxy/) and [JavaScript extensions](/usage/scripting/).
 
+## How Tos
+
+- [How to Intercept SSH and TCP Traffic](/how-to/network/intercept-ssh-tcp/)
+- [How to Steal Files with a Rogue MySQL Server](/how-to/network/rogue-mysql-file-theft/)
+
 ## Commands
 
 ### `tcp.proxy on`

@@ -1,0 +1,173 @@
+---
+title: "How to Hack Bluetooth Low Energy Devices"
+description: "Scan BLE devices with Bettercap, filter by RSSI and MAC, enumerate GATT services and characteristics, and write hex values to a target characteristic."
+sidebar:
+  hidden: true
+howto:
+  category: devices
+  kind: procedure
+  modules: [ble]
+  difficulty: beginner
+  time: "15 min"
+  duration: PT15M
+  requirements:
+    - Bettercap 2.43.0 on Linux, macOS or Windows with a working Bluetooth adapter
+    - A nearby BLE peripheral that is advertising
+    - Optional second BLE client to observe changes
+  reference: Bettercap 2.43.0
+  order: 20
+  steps:
+    - name: Step 1 — Start BLE discovery
+      text: Launch Bettercap and run ble.recon on so the BLE module scans for advertising peripherals and records signal strength and identifiers.
+    - name: Step 2 — Filter and pick a target by RSSI
+      text: Use ble.show with a filter, sort and limit to list nearby devices, then choose a target by its MAC address and received signal strength.
+    - name: Step 3 — Enumerate services and characteristics
+      text: Run ble.enum against the target MAC to connect, enumerate its GATT services and characteristics, and read the exposed values.
+    - name: Step 4 — Inspect the characteristic values
+      text: Read the enumeration output to map each service and characteristic UUID to its value, access rules and whether it looks writable.
+    - name: Step 5 — Write hex data to a characteristic
+      text: Use ble.write with the target MAC, the characteristic UUID and a hex payload to update that characteristic.
+    - name: Step 6 — Re-enumerate to confirm the change
+      text: Run ble.enum again or watch the session output to see whether the value or device state changed after the write.
+    - name: Step 7 — Stop discovery and clear the device list
+      text: Turn ble.recon off and run ble.clear to remove collected devices before finishing or starting a new scan.
+---
+
+Bettercap's BLE module discovers Bluetooth Low Energy peripherals, lists the services and characteristics each one exposes through the Generic Attribute Profile (GATT), and writes raw hex values to writable characteristics. A typical run goes from a broad scan to one target, then to a GATT map and a single write.
+
+BLE peripherals advertise a small packet with an address, name and signal strength; connecting reveals GATT services that group characteristics with readable or writable values. Bettercap handles the scan, connection and attribute operations from the interactive session, using the host Bluetooth stack: BlueZ over D-Bus on Linux, Core Bluetooth on macOS and the Windows Runtime on Windows.
+
+You need a working Bluetooth adapter and a peripheral that is advertising nearby. Platform support differs: Linux lets you select an HCI index with `ble.device`, while macOS and Windows use their default adapter and ignore the index. BSD targets have no BLE implementation in this release. A device can advertise without accepting a connection, and some characteristics hide values or reject writes.
+
+## Step 1 — Start BLE discovery
+
+Start an interactive Bettercap session and enable BLE reconnaissance. Bettercap scans continuously while the module is on and prunes devices after the inactivity TTL.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+ble.recon on
+```
+
+On Linux, set `ble.device 0` to pick a specific HCI index before starting. Both `ble.enum` and `ble.write` require `ble.recon on` to be active. If discovery does not start, check that the adapter is powered and not blocked.
+
+**Checkpoint:** the session logs BLE scan activity and `ble.show` returns rows.
+
+## Step 2 — Filter and pick a target by RSSI
+
+List nearby devices sorted by signal strength, which is the default `rssi desc` order. Tighten the list with a regular expression filter and a row limit while you look for a known name or address.
+
+**Bettercap session**
+```text
+set ble.show.sort rssi desc
+set ble.show.limit 10
+set ble.show.filter (?i)lock
+ble.show
+```
+
+The listing reports address, RSSI, last-seen time and other discovery fields. RSSI is a rough proximity indicator only; radio noise and antenna orientation change it. Pick the target by MAC address, then clear the filter with `set ble.show.filter ""` when you want the full list again.
+
+**Checkpoint:** you have a target MAC address and a short list of nearby contenders sorted by RSSI.
+
+## Step 3 — Enumerate services and characteristics
+
+Connect to the chosen device and enumerate its GATT tree. The connection uses `ble.timeout`, which defaults to 5 seconds.
+
+**Bettercap session**
+```text
+ble.enum 04:52:de:ad:be:ef
+```
+
+The output lists services and their characteristics with UUIDs and values where the peripheral exposes them. An advertisement does not prove the device accepts a connection, so a timeout here can mean the device is advertising-only or has moved out of range.
+
+**Checkpoint:** the enumeration returns at least one service and characteristic for the target.
+
+## Step 4 — Inspect the characteristic values
+
+Read through the service tree and map what each characteristic does. Standard UUIDs such as Battery Service (`0x180F`) and Battery Level (`0x2A19`) have assigned meanings; custom UUIDs need the maker's documentation or comparison between devices.
+
+**Bettercap session**
+```text
+ble.show
+```
+
+Compare the enumeration output with the device listing and note characteristics that expose a non-empty value or look like commands. A blank value means no value was returned, not that the value is zero. Some services require pairing or restrict access before returning anything, and those restrictions come from the peripheral and the platform stack.
+
+**Checkpoint:** you have identified a characteristic UUID and its observed value or purpose.
+
+## Step 5 — Write hex data to a characteristic
+
+Write a hex buffer to the chosen characteristic. The payload is raw bytes encoded as hex, so the same eight-byte value must be written as sixteen hex characters.
+
+**Bettercap session**
+```text
+ble.write 04:52:de:ad:be:ef 234bfbd5e3b34536a3fe723620d4b78d ffffffffffffffff
+```
+
+Use the exact characteristic UUID from the enumeration. A write can fail if the characteristic is read-only, requires authentication, exceeds the negotiated MTU or uses an unexpected payload format. Start with short buffers and change one byte at a time so you can tell which write caused a state change.
+
+**Checkpoint:** the write command returns without an error.
+
+## Step 6 — Re-enumerate to confirm the change
+
+Reconnect and enumerate again to see whether the value or the device state changed. Some characteristics acknowledge writes only through a notification or a separate status characteristic, so a second enumeration is the simplest check.
+
+**Bettercap session**
+```text
+ble.enum 04:52:de:ad:be:ef
+```
+
+If the value reverts, the device may require a specific command sequence or timeout. If the device disconnects after the write, the payload likely violated its expected format or length. For locks and other access-controlled peripherals, see the dedicated [smart lock guide](/how-to/devices/hack-ble-smart-lock/).
+
+**Checkpoint:** the value or device state reflects the write, or you have a clear failure reason to investigate.
+
+## Step 7 — Stop discovery and clear the device list
+
+Stop the scan and clear collected devices when you are done. Leaving reconnaissance running keeps the radio scanning and retains stale rows until `ble.ttl` expires.
+
+**Bettercap session**
+```text
+ble.recon off
+ble.clear
+```
+
+**Checkpoint:** reconnaissance is off and `ble.show` no longer lists old devices.
+
+## Platform and parameter limits
+
+| Setting | Default | Effect and limit |
+| --- | --- | --- |
+| `ble.device` | `-1` | Linux HCI index; lowest adapter chosen by default. Ignored on macOS and Windows |
+| `ble.timeout` | `5` | Connection timeout in seconds; short timeouts miss slow peripherals |
+| `ble.ttl` | `30` | Inactivity seconds before a device row is pruned |
+| `ble.show.filter` / `exclude` | empty | Regular expression include and exclude filters for `ble.show` |
+| `ble.show.sort` | `rssi desc` | Sort by `rssi`, `mac` or `seen`, ascending or descending |
+| `ble.show.limit` | `0` | Caps rows shown when greater than zero |
+| BSD platform | unavailable | No BLE implementation in this release |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `ble.recon on` fails | Adapter missing, blocked or Bluetooth access denied by OS policy | Power and unblock the adapter; on Linux check the HCI index with `ble.device` |
+| `ble.show` is empty | No peripherals advertising, filter too narrow or TTL pruned rows | Clear `ble.show.filter`, raise `ble.ttl` and move closer |
+| `ble.enum` times out | Device is advertising but not accepting connections, or is out of range | Confirm with another BLE client and retry closer within `ble.timeout` |
+| Service list has no values | Read access restricted or pairing required | Pair or authenticate with the device through the OS stack, then enumerate again |
+| `ble.write` fails | Read-only characteristic, wrong UUID, oversized payload or missing authentication | Recheck the UUID and format, shorten the hex payload, and satisfy the device's auth flow |
+| Works on Linux but not macOS or Windows | Adapter selection and stack differences | Accept the OS default adapter; macOS and Windows ignore the HCI index |
+
+## Related guides
+
+- [How to Hack a BLE Smart Lock](/how-to/devices/hack-ble-smart-lock/)
+- [How to Hack Zeroconf (mDNS and Bonjour)](/how-to/devices/hack-zeroconf/)
+- [All device how-tos](/how-to/devices/)
+
+## Reference
+
+- [BLE module reference](/modules/ble/)
+- [Wireless HID module reference](/modules/hid/)
+- [Session events](/modules/core/eventsstream/)

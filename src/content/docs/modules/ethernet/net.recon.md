@@ -6,6 +6,11 @@ sidebar:
   order: 2
 ---
 
+## How Tos
+
+- [How to Find Every Device and Open Port on a LAN](/how-to/network/find-devices-and-open-ports/)
+- [How to MITM a LAN with ARP Spoofing](/how-to/network/arp-spoofing-mitm/)
+
 ## LAN hosts in the ARP table
 
 Bettercap periodically checks the system **ARP table** for new LAN hosts.

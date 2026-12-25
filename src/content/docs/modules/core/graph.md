@@ -5,6 +5,10 @@ sidebar:
   label: graph
 ---
 
+## How Tos
+
+- [How to Turn a Network Scan into a Graph](/how-to/tooling/network-scan-graph/)
+
 ## Network map
 
 Bettercap builds a network map from LAN, Wi-Fi and Bluetooth Low Energy observations in a session.

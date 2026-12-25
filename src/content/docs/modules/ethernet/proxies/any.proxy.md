@@ -11,6 +11,10 @@ An external proxy handles the data. Its settings control which formats it accept
 
 Compare the [built-in proxy modules](/modules/ethernet/proxies/introduction/) to see which protocols Bettercap handles directly.
 
+## How Tos
+
+- [How to Intercept SSH and TCP Traffic](/how-to/network/intercept-ssh-tcp/)
+
 ## Commands
 
 ### `any.proxy on`

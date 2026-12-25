@@ -21,6 +21,10 @@ For session data, compare [snapshots, streams and file exports](/modules/core/ap
 
 The [interface guide](/project/introduction/#choose-an-interface) explains how access differs between clients.
 
+## How Tos
+
+- [How to Control Bettercap with AI Agents via MCP](/how-to/tooling/control-bettercap-mcp-ai/)
+
 ## Commands
 
 ### `mcp on`

@@ -1,0 +1,179 @@
+---
+title: "How to Fuzz and Replay CAN Bus Traffic"
+description: "Replay candump logs into SocketCAN and fuzz CAN frame IDs or ECU nodes with Bettercap, with DBC decoding, filters and raw frame injection."
+sidebar:
+  hidden: true
+howto:
+  category: devices
+  kind: procedure
+  modules: [canbus]
+  difficulty: advanced
+  time: "25 min"
+  duration: PT25M
+  requirements:
+    - Bettercap 2.43.0 on Linux with SocketCAN support
+    - A candump log and a compatible CAN interface, or an isolated CAN bus
+    - A DBC file matching the target vehicle or device
+  reference: Bettercap 2.43.0
+  order: 70
+  steps:
+    - name: Step 1 — Load the DBC or prepare raw frames
+      text: Set can.device or can.dump for the traffic source and load a matching DBC file with can.dbc.load if one exists.
+    - name: Step 2 — Start recon on the log or live bus
+      text: Enable can.recon so Bettercap reads the candump log or live SocketCAN frames and decodes them.
+    - name: Step 3 — Observe decoded frames and filter output
+      text: Read the decoded signal output and use can.filter to focus on a specific ID or signal before fuzzing.
+    - name: Step 4 — Fuzz a specific frame ID
+      text: Run can.fuzz with a hexadecimal frame ID and optional size to generate and inject randomized payloads for that message.
+    - name: Step 5 — Fuzz by ECU node name
+      text: With a DBC loaded, pass an ECU node name to can.fuzz so Bettercap picks a random message for that node and randomizes its contents.
+    - name: Step 6 — Replay a candump log into the device
+      text: Set can.dump to the recording and can.dump.inject true with can.device selected so recorded frames are written onto the CAN interface.
+    - name: Step 7 — Verify, filter and stop
+      text: Inspect resulting frames, adjust can.filter, then stop with can.recon off and reset state with can.clear.
+---
+
+Bettercap can replay recorded candump logs, fuzz CAN frame IDs or DBC-defined ECU messages, and inject raw frames onto a SocketCAN interface. Combined with DBC decoding and filters, this turns a captured bus log into repeatable experiments on how ECUs respond to modified traffic.
+
+The CAN module reads frames from a candump file, a live SocketCAN interface or a UDP transport. A loaded DBC file supplies message and signal definitions, so fuzzing can target a named ECU message or a raw hexadecimal ID with a chosen length. The same `can.dump` option can either feed frames into Bettercap's display or write them out to the selected CAN device when `can.dump.inject` is enabled.
+
+You need Bettercap 2.43.0 on Linux for SocketCAN, a DBC file that matches the target vehicle or device, and either a candump recording or access to the bus. Replayed and fuzzed frames can change real ECU behavior, so broad fuzzing should target an isolated bus or a recording. Even on a live bus, frames generated from DBC definitions may not match what the vehicle expects.
+
+## Step 1 — Load the DBC or prepare raw frames
+
+Start an interactive Bettercap session and pick the input. For offline analysis, point `can.dump` at the candump log; for live bus work, set `can.device` to the SocketCAN interface. Load a DBC file when you want named signals and node-based fuzzing.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+set can.device /dev/can0
+can.dbc.load css-electronics/obd2-pack-v5/obd2-dbc/CSS-Electronics-11-bit-OBD2-v2.2.dbc
+```
+
+If you only have raw traffic, skip the DBC load; Bettercap will still display identifiers and bytes. For a recorded source, set `set can.dump obd2-candump-2023-11-22_031813.log` instead of the device.
+
+**Checkpoint:** the input is configured and any DBC path is accepted.
+
+## Step 2 — Start recon on the log or live bus
+
+Enable CAN reconnaissance. Bettercap starts consuming frames from the configured source and decoding them with the active DBC or OBD-II settings.
+
+**Bettercap session**
+```text
+can.recon on
+```
+
+When reading a candump log, recon replays the recorded frames into the module. On a live SocketCAN interface it reads continuously. Keep `can.dump.inject` at its default `false` during analysis so recorded frames are not written back to the bus.
+
+**Checkpoint:** frames or decoded messages appear in the session output.
+
+## Step 3 — Observe decoded frames and filter output
+
+Watch the decoded signals for the traffic you want to target, then narrow the display with `can.filter`. A boolean expression limits which frames are reported, which keeps fuzzing output readable.
+
+**Bettercap session**
+```text
+set can.filter id == 0x12
+can.show
+```
+
+Clear the filter with `set can.filter ""` before broadening the run. Note the frame IDs, signal values and node names you plan to fuzz. If a frame shows only raw bytes, the DBC has no matching definition for that identifier.
+
+**Checkpoint:** you have identified a target frame ID or ECU node and confirmed your filter works.
+
+## Step 4 — Fuzz a specific frame ID
+
+Fuzz a hexadecimal frame ID to generate randomized contents for that message and inject it. An optional size argument sets the payload length for raw IDs.
+
+**Bettercap session**
+```text
+can.fuzz 12
+can.fuzz ff 8
+```
+
+With a DBC loaded, `can.fuzz 12` creates a message definition for that ID with randomized content; without a matching DBC entry, raw fuzzing with an explicit size such as 8 bytes works on arbitrary IDs. Watch how the bus and ECUs respond, and stop if error frames or unexpected behavior escalate.
+
+**Checkpoint:** randomized frames for the chosen ID appear on the bus or in the output.
+
+## Step 5 — Fuzz by ECU node name
+
+When a DBC file describes nodes, pass the node name instead of an ID. Bettercap selects a random message belonging to that ECU and generates its contents randomly.
+
+**Bettercap session**
+```text
+can.fuzz ECU_name
+```
+
+Replace `ECU_name` with a node name from your loaded DBC and keep the session filter active to see which message was chosen. If the name is not recognized, the DBC did not define that node or was not loaded before recon started. Replay the same node fuzz a few times to see whether responses are consistent.
+
+**Checkpoint:** frames matching messages from the named node appear with randomized payloads.
+
+## Step 6 — Replay a candump log into the device
+
+To replay recorded traffic onto a live CAN interface, set the dump file, enable injection from the dump, and select the target device before turning recon on. With `can.dump.inject true`, frames read from the candump log are written to `can.device` instead of only being displayed.
+
+**Bettercap session**
+```text
+can.recon off
+set can.device /dev/can0
+set can.dump obd2-candump-2023-11-22_031813.log
+set can.dump.inject true
+can.recon on
+```
+
+The interface must be up and connected to the bus you intend to drive. Replaying a log from a different vehicle or bus may put unrelated frames on the wire. To return to passive analysis, set `can.dump.inject false` and turn recon off and on again.
+
+**Checkpoint:** frames from the log are transmitted on the selected CAN interface.
+
+## Step 7 — Verify, filter and stop
+
+Inspect the traffic produced by fuzzing or replay, adjust `can.filter` to isolate responses, and stop the session when finished. Clear the module state before switching logs or devices.
+
+**Bettercap session**
+```text
+can.recon off
+can.clear
+set can.dump.inject false
+```
+
+Leaving `can.dump.inject true` would write recorded frames to the device the next time recon starts. Remember that even after stopping, ECUs may retain state changed by injected traffic until they reset.
+
+**Checkpoint:** `can.recon` is off, `can.show` is empty and dump injection is disabled.
+
+## Replay and fuzzing options
+
+| Task | Command | Limit |
+| --- | --- | --- |
+| Load a DBC | `can.dbc.load FILE` | Must match vehicle and revision |
+| Offline replay | `set can.dump FILE` then `can.recon on` | Only recorded frames are available |
+| Replay onto bus | `set can.dump.inject true` | Writes recorded frames to `can.device`; affects live ECUs |
+| Fuzz by ID | `can.fuzz 12` or `can.fuzz ff 8` | Needs a valid ID and size; DBC improves content generation |
+| Fuzz by node | `can.fuzz ECU_name` | Node name must exist in the loaded DBC |
+| Raw injection | `can.inject 0#aabbccddee` | Payload must match expected ID and length |
+| Filter | `set can.filter EXPRESSION` | Only frames matching the expression are shown |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Replay shows frames but nothing reaches the bus | `can.dump.inject` is false or `can.device` is wrong | Set `can.dump.inject true`, verify the interface, and restart `can.recon` |
+| `can.fuzz ECU_name` fails | Node name missing from DBC or DBC not loaded | Load the matching DBC and copy the exact node name |
+| Fuzzing produces no output | Filter excludes the targeted frames or recon is off | Clear `set can.filter ""` and confirm `can.recon on` |
+| DBC signals look wrong | Database revision does not match the vehicle | Try another DBC and compare units and bit layouts |
+| Error frames or bus faults increase | Fuzzing a live bus with malformed or high-rate frames | Stop fuzzing, reset the interface, and move broad tests to an isolated bus |
+| Log replay repeats from the start | `can.dump` reconsumes the file on recon start | Turn recon off, change the source or log, then start again |
+
+## Related guides
+
+- [How to Hack CAN Bus: Frames, DBC and OBD-II](/how-to/devices/hack-can-bus/)
+- [How to Hack Zeroconf (mDNS and Bonjour)](/how-to/devices/hack-zeroconf/)
+- [All device how-tos](/how-to/devices/)
+
+## Reference
+
+- [CAN bus module reference](/modules/canbus/)
+- [Session events](/modules/core/eventsstream/)

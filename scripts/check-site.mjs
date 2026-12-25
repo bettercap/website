@@ -12,6 +12,7 @@ const errors = [];
 const index = read("llms.txt");
 const locations = (file) => Array.from(read(file).matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
 const sitemap = new Set(locations("sitemap-index.xml").flatMap((url) => locations(new URL(url).pathname)));
+const text = (node) => node.value ?? (node.childNodes ?? []).map(text).join("");
 
 for (const file of readdirSync("dist", { recursive: true })) {
   if (!/(^|[\\/])index\.html$/.test(file)) continue;
@@ -20,6 +21,7 @@ for (const file of readdirSync("dist", { recursive: true })) {
   const ids = new Set();
   const meta = new Map();
   let title, canonical, page, firstParagraph, h1 = 0;
+  const h2s = [];
   function walk(node, body = false) {
     const { tagName, childNodes = [], attrs = [] } = node;
     const attr = Object.fromEntries(attrs.map(({ name, value }) => [name, value]));
@@ -35,6 +37,7 @@ for (const file of readdirSync("dist", { recursive: true })) {
     if ((tagName === "main" && path === "/") || attr.class?.split(" ").includes("sl-markdown-content")) body = true;
     if (tagName === "footer") body = false;
     if (body && tagName === "p") firstParagraph ??= node;
+    if (body && tagName === "h2") h2s.push(text(node).trim());
     if (tagName === "a" && attr.href) {
       const dest = new URL(attr.href, url);
       if (dest.origin === origin) {
@@ -47,7 +50,6 @@ for (const file of readdirSync("dist", { recursive: true })) {
   walk(parse(read(file)));
   if (path.startsWith("/modules/")) {
     // A reader may see the opening paragraph without the surrounding site navigation.
-    const text = (node) => node.value ?? (node.childNodes ?? []).map(text).join("");
     if (!firstParagraph || !/\bbettercap\b/i.test(text(firstParagraph))) {
       errors.push(`${path} introduce Bettercap in the opening paragraph`);
     }
@@ -75,6 +77,29 @@ for (const file of readdirSync("dist", { recursive: true })) {
   if (page?.["@type"]?.includes("TechArticle") &&
       (!author?.name || !author.description?.trim() || !author.url || !author.sameAs?.length || !author["@type"])) {
     errors.push(`${path} missing article author or profile`);
+  }
+  const types = page ? [].concat(page["@type"] ?? []) : [];
+  const steps = page?.step ? [].concat(page.step) : [];
+  const stepHeadings = h2s.filter((heading) => /^Step \d+ — /.test(heading));
+  if (steps.length || stepHeadings.length) {
+    if (!types.includes("HowTo")) errors.push(`${path} has step headings but no HowTo schema`);
+    if (steps.length !== stepHeadings.length) {
+      errors.push(`${path} has ${steps.length} HowTo steps but ${stepHeadings.length} step headings`);
+    }
+    steps.forEach((step, index) => {
+      if (step?.["@type"] !== "HowToStep") errors.push(`${path} step ${index + 1} is not a HowToStep`);
+      if (!step?.name || !step?.text) errors.push(`${path} step ${index + 1} needs a name and text`);
+      if (stepHeadings[index] && step?.name !== stepHeadings[index]) {
+        errors.push(`${path} step ${index + 1} heading does not match the HowTo name`);
+      }
+    });
+    if (!page?.tool?.length) errors.push(`${path} HowTo needs a tool`);
+    if (page?.totalTime && !/^PT(?=\d)/.test(page.totalTime)) {
+      errors.push(`${path} HowTo totalTime must be an ISO 8601 duration`);
+    }
+  }
+  if (types.includes("HowTo") && (!steps.length || !stepHeadings.length)) {
+    errors.push(`${path} HowTo schema without visible steps`);
   }
   if (meta.get("og:image") !== origin + "/social.png" || meta.get("og:image") !== meta.get("twitter:image")) errors.push(`${path} check preview image`);
   if (!sitemap.has(url) || !index.includes(`](${url})`)) errors.push(`${path} missing from sitemap or llms.txt`);

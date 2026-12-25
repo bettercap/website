@@ -13,6 +13,11 @@ A router advertisement carries information about routers and network prefixes. T
 
 Compare [NDP and DHCPv6 controls](/modules/ethernet/spoofers/introduction/#available-spoofing-modules).
 
+## How Tos
+
+- [How to Hack IPv6 with NDP and DHCPv6 Spoofing](/how-to/network/ipv6-ndp-dhcpv6-spoofing/)
+- [How to Cut a Device Off the Internet with ARP](/how-to/network/arp-ban/)
+
 ## Commands
 
 ### `ndp.spoof on`

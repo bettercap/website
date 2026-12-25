@@ -11,6 +11,10 @@ Use only isolated test clients and sample data. Review [MySQL’s guidance on lo
 
 See the [server comparison](/modules/ethernet/servers/introduction/) for other service types.
 
+## How Tos
+
+- [How to Steal Files with a Rogue MySQL Server](/how-to/network/rogue-mysql-file-theft/)
+
 ## Commands
 
 ### `mysql.server on`

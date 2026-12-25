@@ -1,0 +1,186 @@
+---
+title: "How to Control Bettercap over IRC"
+description: "Connect Bettercap to an IRC server with the c2 module, set operator and channel controls, route events by type and verify commands from IRC."
+sidebar:
+  hidden: true
+howto:
+  category: tooling
+  kind: procedure
+  modules: [c2]
+  difficulty: intermediate
+  time: "20 min"
+  duration: PT20M
+  requirements:
+    - Bettercap 2.43.0 with the c2 module
+    - An IRC server reachable on TLS and a nick for Bettercap
+    - Channels for events, command control and command output
+    - An operator IRC nick distinct from the Bettercap nick
+  reference: Bettercap 2.43.0
+  order: 50
+  steps:
+    - name: Step 1 — Prepare the IRC server and channels
+      text: Join the IRC server with your operator nick, create or join the control and output channels, and confirm the channels exist before Bettercap connects.
+    - name: Step 2 — Set the IRC server, TLS and identity
+      text: Configure the c2 server address, TLS and certificate verification, nick, username, server password and SASL credentials if the server requires them.
+    - name: Step 3 — Assign control, events and output channels
+      text: Set c2.channel.control, c2.channel.events and c2.channel.output so commands, event reports and command output each land in known channels.
+    - name: Step 4 — Start c2 and confirm the connection
+      text: Turn c2 on and check from the IRC client that the Bettercap nick joins the configured channels.
+    - name: Step 5 — Send a command from the operator nick
+      text: Send a Bettercap command as a channel message from the nick matching c2.operator and confirm its output appears in the output channel.
+    - name: Step 6 — Route an event type and set a template
+      text: Use c2.channel.set and c2.template.set for one event type, observe the routed report, then clear both overrides with c2.channel.clear and c2.template.clear.
+    - name: Step 7 — Stop c2
+      text: Turn the module off in the interactive session and confirm the Bettercap nick disconnects from the IRC server.
+---
+
+The Bettercap **c2** module connects a running session to an IRC server for reporting and remote command control. Events are posted to an events channel, commands sent from a designated operator nick on the control channel are executed in the session, and command output is sent to an output channel. By default all three channels are `#events`, so separate channels make the three streams easier to follow.
+
+This walkthrough configures a TLS IRC connection, sets the operator nick and channels, starts `c2`, tests a command from IRC, and uses per-event channel and template overrides. The module parameters and commands are documented in the [c2 reference](/modules/core/c2/); the event names come from the [session events reference](/modules/core/eventsstream/).
+
+You need Bettercap 2.43.0, an IRC server on port 6697 or another TLS port, and an operator nick. Only messages from the nick set in `c2.operator` are treated as commands, and the control channel can run commands with the Bettercap process privileges. Keep the control channel restricted to the operator and use a verified TLS connection when the server certificate supports it.
+
+## Step 1 — Prepare the IRC server and channels
+
+Start by joining the IRC server with the nickname you intend to use as the operator, then join the channels Bettercap will use. Separate channels for commands, events and output prevent command replies from mixing with event reports. The example uses `#control`, `#events` and `#output`; record the exact channel names for the next step.
+
+**IRC client**
+```text
+/nick admin
+/join #control
+/join #events
+/join #output
+```
+
+**Checkpoint:** the IRC client shows your operator nick in all three channels and the server accepts joins without a channel-key error.
+
+## Step 2 — Set the IRC server, TLS and identity
+
+Configure the server address and port, keep `c2.server.tls` true, and set `c2.server.tls.verify true` when the server presents a certificate that matches its hostname. The module defaults `c2.server.tls.verify` to `false`, so validation is off until you enable it. Set the Bettercap nick, username, server password and SASL credentials as required by the server, and choose an operator nick that differs from the Bettercap nick.
+
+**Bettercap session**
+```text
+set c2.server irc.example.net:6697
+set c2.server.tls true
+set c2.server.tls.verify true
+set c2.nick bettercap
+set c2.username bettercap
+set c2.password change-me
+set c2.sasl.username bettercap
+set c2.sasl.password change-me-sasl
+set c2.operator admin
+get c2.server
+get c2.operator
+```
+
+**Checkpoint:** `get` returns the intended server and operator nick, and the credentials match the IRC account and server configuration.
+
+## Step 3 — Assign control, events and output channels
+
+The three channel parameters separate inbound commands, event reports and command output. Set `c2.channel.control` to the channel your operator nick will type commands in, `c2.channel.events` to the event feed channel and `c2.channel.output` to where command output should appear. If you leave any at their defaults, all three remain `#events`.
+
+**Bettercap session**
+```text
+set c2.channel.control #control
+set c2.channel.events #events
+set c2.channel.output #output
+get c2.channel.control
+get c2.channel.events
+get c2.channel.output
+```
+
+**Checkpoint:** all three `get` commands print the intended channel names, and Bettercap's nick has not connected yet.
+
+## Step 4 — Start c2 and confirm the connection
+
+Turning on the module opens the IRC connection, authenticates if credentials are configured and joins the configured channels. Watch the Bettercap console for connection errors and the IRC client for the join notices. If TLS validation fails, the error comes from the certificate or hostname rather than the channel setup.
+
+**Bettercap session**
+```text
+c2 on
+active
+```
+
+**Checkpoint:** `active` lists `c2` as running, and the Bettercap nick appears in `#control`, `#events` and `#output` in the IRC client.
+
+## Step 5 — Send a command from the operator nick
+
+Type a Bettercap command as a message in the control channel from the nick set in `c2.operator`. The module accepts commands only from that nick and runs them in the interactive session. The resulting command output is sent to the output channel instead of the control channel.
+
+**IRC client**
+```text
+net.show
+```
+
+**Checkpoint:** the output channel receives the `net.show` table, and the same command appears in the interactive session output.
+
+## Step 6 — Route an event type and set a template
+
+Per-event overrides let one event type go to a different channel with a custom template. `c2.channel.set` takes the event type and channel, and `c2.template.set` takes the event type and template text. Join `#handshakes` before generating the event; after the clear commands, later events of that type return to `c2.channel.events` and the default template.
+
+**Bettercap session**
+```text
+c2.channel.set wifi.client.handshake #handshakes
+c2.template.set wifi.client.handshake "handshake captured"
+```
+
+**Bettercap session**
+```text
+c2.channel.clear wifi.client.handshake
+c2.template.clear wifi.client.handshake
+```
+
+**Checkpoint:** a `wifi.client.handshake` event is posted to `#handshakes` with the custom template while the override is active, and returns to `#events` after the clear commands.
+
+## Step 7 — Stop c2
+
+Turn the module off to close the IRC connection and stop event reporting. The channel and template parameters remain in the session configuration, so clear them with `set` or leave the server if you plan to restart on different channels.
+
+**Bettercap session**
+```text
+c2 off
+active
+```
+
+**Checkpoint:** `active` no longer lists `c2`, and the IRC client shows the Bettercap nick disconnecting from the channels.
+
+## c2 quick reference
+
+| Setting or command | Default | Effect |
+| --- | --- | --- |
+| `c2.server` | `localhost:6697` | IRC server host and port |
+| `c2.server.tls` | `true` | Use TLS for the IRC connection |
+| `c2.server.tls.verify` | `false` | Validate the server certificate; enable with a matching certificate |
+| `c2.nick` / `c2.username` | `bettercap` | Nick and username used by Bettercap |
+| `c2.password` | `password` | IRC server password |
+| `c2.sasl.username` / `c2.sasl.password` | empty | SASL account credentials |
+| `c2.operator` | `admin` | Only this IRC nick can run commands |
+| `c2.channel.control` | `#events` | Channel listened to for commands |
+| `c2.channel.events` | `#events` | Default event destination |
+| `c2.channel.output` | `#events` | Command output destination |
+| `c2 on` / `c2 off` | not running | Connect or disconnect the IRC integration |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| c2 does not connect | Wrong server or port, TLS mismatch or network block | Check `c2.server`, port `6697` and whether the server expects TLS |
+| TLS certificate verification fails | Certificate does not match hostname or is self-signed | Use a valid matching certificate, or adjust `c2.server.tls.verify` only for that server |
+| SASL authentication fails | Wrong SASL username or password | Match `c2.sasl.username` and `c2.sasl.password` to the IRC account |
+| Commands from IRC are ignored | Sender nick is not `c2.operator` or message is in the wrong channel | Send from the operator nick in `c2.channel.control` |
+| Command output does not appear | Output channel differs or Bettercap has not joined it | Check `c2.channel.output`, channel membership and IRC channel access |
+| Routed events never appear | Event type typo or channel not joined | Compare the event tag with `events.show` and join the routed channel |
+| Events post to unexpected channel | Per-event override still active | Clear it with `c2.channel.clear EVENT_TYPE` |
+
+## Related guides
+
+- [How to Trigger Attacks from Network Events](/how-to/tooling/trigger-attack-from-events/)
+- [How to Control Bettercap with AI Agents via MCP](/how-to/tooling/control-bettercap-mcp-ai/)
+- [How to Automate Bettercap with the REST API](/how-to/tooling/automate-bettercap-rest-api/)
+- [Automation and Tooling guides](/how-to/tooling/)
+
+## Reference
+
+- [IRC reporting and session control (c2)](/modules/core/c2/)
+- [Session events reference](/modules/core/eventsstream/)
+- [Interactive session commands](/usage/interactive_session/)

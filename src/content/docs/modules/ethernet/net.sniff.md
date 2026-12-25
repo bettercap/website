@@ -12,6 +12,12 @@ Filters support [BPF syntax](https://www.tcpdump.org/manpages/pcap-filter.7.html
 
 It can also **dissect major protocols** to harvest credentials.
 
+## How Tos
+
+- [How to Sniff Network Traffic into Wireshark](/how-to/network/sniff-traffic-wireshark/)
+- [How to Sniff Passwords and Hashes on a Network](/how-to/network/sniff-passwords-and-hashes/)
+- [How to Fuzz Network Protocols](/how-to/network/fuzz-network-protocols/)
+
 ## Packet observation and protocol testing
 
 | Module | Scope |

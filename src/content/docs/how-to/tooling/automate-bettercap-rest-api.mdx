@@ -1,0 +1,196 @@
+---
+title: "How to Automate Bettercap with the REST API"
+description: "Configure the Bettercap REST API with credentials, read a session snapshot, post commands, retrieve events and switch to WebSocket or TLS."
+sidebar:
+  hidden: true
+howto:
+  category: tooling
+  kind: procedure
+  modules: [api.rest]
+  difficulty: intermediate
+  time: "20 min"
+  duration: PT20M
+  requirements:
+    - Bettercap 2.43.0 with api.rest available
+    - curl installed on the same host
+    - A chosen username and password for the API
+  reference: Bettercap 2.43.0
+  order: 20
+  steps:
+    - name: Step 1 — Set credentials and bind address
+      text: Replace the default API username and password and keep the server bound to a local address and port before starting it.
+    - name: Step 2 — Start the REST API module
+      text: Turn on api.rest in the interactive session, then confirm the module is running and the configured port is bound.
+    - name: Step 3 — Read a session snapshot
+      text: Use curl with HTTP Basic authentication against the api.rest session route to retrieve the current interface, gateway, LAN and protocol state as JSON.
+    - name: Step 4 — Post a command to the session
+      text: Send a JSON body containing a cmd field to the session route and check that the response reports success for the dispatched Bettercap command.
+    - name: Step 5 — Read and clear event history
+      text: Fetch the api.rest events route with curl, optionally limiting the number of records, and clear the retained buffer with a DELETE request when needed.
+    - name: Step 6 — Switch to WebSocket or TLS
+      text: Set api.rest.websocket to true and restart the module for a live event socket, or configure both a certificate and key before restarting for HTTPS.
+    - name: Step 7 — Verify the endpoint and stop the API
+      text: Check the authenticated snapshot over the chosen transport, confirm that missing credentials are rejected, then turn the module off when finished.
+---
+
+The Bettercap **api.rest** module exposes a running session as a local JSON API and is the same interface the web UI uses. It offers a session snapshot, session command dispatch, device routes, event history and an optional event WebSocket while sharing authentication with a Basic-auth username and password.
+
+This walkthrough replaces the documented default credentials, starts the server on `127.0.0.1:8081`, reads `/api/session`, posts `{"cmd":"net.probe on"}` to the same route, pulls `/api/events`, and then enables WebSocket events or TLS. It ends by verifying the endpoint and stopping the module.
+
+You need Bettercap 2.43.0, `curl` on the same machine and a username and password you choose. Keep the API bound to loopback and replace the defaults of `user` and `pass`; Basic authentication encodes credentials rather than encrypting them, so use TLS when traffic leaves the loopback interface. The documented module, parameters and route examples are in the [REST API reference](/modules/core/apirest/).
+
+## Step 1 — Set credentials and bind address
+
+The release defaults to username `user` and password `pass` on `127.0.0.1:8081`, and the authentication check requires both credential settings to be non-empty. Change them in the interactive session before starting the server, and keep `api.rest.address` on loopback unless a deliberate proxy or tunnel fronts it. The remaining certificate and WebSocket settings can stay at their defaults for now.
+
+**Bettercap session**
+```text
+set api.rest.username bcap
+set api.rest.password s3cret-api-pass
+set api.rest.address 127.0.0.1
+set api.rest.port 8081
+get api.rest.username
+get api.rest.port
+```
+
+**Checkpoint:** both `get` commands return the new username and port, and the password is the value you will pass to curl.
+
+## Step 2 — Start the REST API module
+
+Turn on the module from the same session. The server starts listening on the configured address and port, and session state becomes available under `/api/session`. Use `active` if you want to see `api.rest` among the running modules.
+
+**Bettercap session**
+```text
+api.rest on
+active
+```
+
+**Checkpoint:** `active` lists `api.rest` as running, and a connection attempt to `127.0.0.1:8081` is accepted rather than refused.
+
+## Step 3 — Read a session snapshot
+
+`GET /api/session` returns a JSON document describing the current session, including options, environment values, the interface, gateway, LAN hosts, packets and any Wi-Fi access points. Authenticate with curl's `-u` flag using the credentials from step 1. For a focused view, the module also exposes routes such as `/api/session/lan`, `/api/session/interface` and `/api/session/wifi`.
+
+**Shell**
+```bash
+curl -s -u bcap:s3cret-api-pass http://127.0.0.1:8081/api/session
+```
+
+**Shell**
+```bash
+curl -s -u bcap:s3cret-api-pass http://127.0.0.1:8081/api/session/lan
+```
+
+**Checkpoint:** the response is valid JSON containing the current session fields, and `/api/session/lan` returns a `hosts` array rather than an authentication error.
+
+## Step 4 — Post a command to the session
+
+Send a JSON object with a `cmd` field to `POST /api/session` to run a Bettercap command in the active session. Use `-H 'Content-Type: application/json'` and pass the body with `-d`. The response contains `success` and `msg`, so a false `success` value identifies a command that Bettercap rejected or could not run.
+
+**Shell**
+```bash
+curl -s -u bcap:s3cret-api-pass -H 'Content-Type: application/json' -d '{"cmd":"net.probe on"}' http://127.0.0.1:8081/api/session
+```
+
+**JSON**
+```json
+{ "success": true, "msg": "" }
+```
+
+**Checkpoint:** the response has `"success": true`, and `active` in the interactive session now lists `net.probe`.
+
+## Step 5 — Read and clear event history
+
+`GET /api/events` returns retained session events as a JSON array, and the optional `n` query parameter limits how many records come back. Each entry carries a `tag`, `time` and `data` object from the reporting module. If `api.rest.websocket` is still `false`, this route is plain HTTP; sending `DELETE /api/events` clears the event buffer.
+
+**Shell**
+```bash
+curl -s -u bcap:s3cret-api-pass "http://127.0.0.1:8081/api/events?n=10"
+```
+
+**Shell**
+```bash
+curl -s -u bcap:s3cret-api-pass -X DELETE http://127.0.0.1:8081/api/events
+```
+
+**Checkpoint:** the first response is a JSON array of recent events, and the buffer is empty after the DELETE request.
+
+## Step 6 — Switch to WebSocket or TLS
+
+Set `api.rest.websocket` to `true` to make `/api/events` a WebSocket endpoint instead of HTTP; an event client then receives buffered history followed by live events. The setting takes effect after restarting the module, and the default route becomes `ws://127.0.0.1:8081/api/events`. For HTTPS, set both `api.rest.certificate` and `api.rest.key` to PEM paths before restarting; both values are required, and the certificate generation parameters such as `api.rest.certificate.bits` and `api.rest.certificate.commonname` apply when Bettercap creates a certificate.
+
+**Bettercap session**
+```text
+set api.rest.websocket true
+api.rest off
+api.rest on
+```
+
+**Bettercap session**
+```text
+set api.rest.certificate ~/.bcap-api.rest.certificate.pem
+set api.rest.key ~/.bcap-api.rest.key.pem
+api.rest off
+api.rest on
+```
+
+**Checkpoint:** after the WebSocket restart the endpoint upgrades instead of returning JSON over HTTP, and after the TLS restart the same routes answer under `https://` on port `8081`.
+
+## Step 7 — Verify the endpoint and stop the API
+
+Test the final configuration with an authenticated request to `/api/session`; when using a self-signed certificate for a local test, pass `-k` to curl. Then make a request without `-u` and confirm it does not return session data, which verifies the credential check is active. When the integration work is done, turn the server off from the interactive session.
+
+**Shell**
+```bash
+curl -sk -u bcap:s3cret-api-pass https://127.0.0.1:8081/api/session
+```
+
+**Shell**
+```bash
+curl -sk -i https://127.0.0.1:8081/api/session
+```
+
+**Bettercap session**
+```text
+api.rest off
+```
+
+**Checkpoint:** the authenticated request returns session JSON, the unauthenticated request is challenged rather than served data, and `active` no longer lists `api.rest`.
+
+## Route quick reference
+
+| Route | Method | Purpose |
+| --- | --- | --- |
+| `/api/session` | GET | Full session snapshot |
+| `/api/session` | POST | Run a command from the `cmd` JSON field |
+| `/api/session/lan` | GET | LAN host inventory or one host by MAC |
+| `/api/session/wifi` | GET | Wi-Fi access points and clients |
+| `/api/events` | GET | Retained events, optional `?n=` limit |
+| `/api/events` | DELETE | Clear the retained event buffer |
+| `/api/events` | WebSocket | Live stream when `api.rest.websocket true` |
+| `/api/file?name=FILENAME` | GET | Host file read, controlled by process privileges |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Requests return an authentication challenge | Missing or wrong `-u user:password` | Use the values set for `api.rest.username` and `api.rest.password` |
+| Connection refused on port 8081 | Module is not running, wrong bind address or port already in use | Check `active`, `get api.rest.port` and the local listener |
+| POST returns `"success": false` | Command name or parameter was rejected by the session | Read `msg` and test the command in the interactive session |
+| `/api/events` returns an empty array | No events generated yet or the buffer was cleared | Run discovery modules or remove the DELETE call that cleared it |
+| WebSocket upgrade fails | `api.rest.websocket` is false or the module was not restarted | Set it true, run `api.rest off` and `api.rest on` |
+| TLS handshake fails | Only one of certificate or key is set, or the certificate does not cover the host | Set both PEM paths and match the hostname, then restart |
+| Browser client blocked by CORS | Origin not allowed by `api.rest.alloworigin` | Adjust `api.rest.alloworigin` to the client origin |
+
+## Related guides
+
+- [How to Record and Replay a Bettercap Session](/how-to/tooling/record-replay-bettercap-session/)
+- [How to Control Bettercap with AI Agents via MCP](/how-to/tooling/control-bettercap-mcp-ai/)
+- [How to Turn a Network Scan into a Graph](/how-to/tooling/network-scan-graph/)
+- [Automation and Tooling guides](/how-to/tooling/)
+
+## Reference
+
+- [REST API and WebSocket events](/modules/core/apirest/)
+- [Session events reference](/modules/core/eventsstream/)
+- [Web UI guide](/usage/web_ui/)

@@ -1,0 +1,180 @@
+---
+title: How to Deauthenticate Wi-Fi Clients
+description: Force Wi-Fi clients to reconnect with Bettercap's wifi.deauth, capture the resulting handshake and understand what 802.11w/PMF blocks.
+sidebar:
+  hidden: true
+howto:
+  category: wifi
+  kind: procedure
+  modules: [wifi, wifi.deauth]
+  difficulty: beginner
+  time: 10 min
+  duration: PT10M
+  requirements:
+    - Monitor-mode Wi-Fi adapter with frame injection
+    - An access point with at least one connected client
+    - A configured handshake capture file for verifying the result
+  reference: Bettercap 2.43.0
+  order: 50
+  steps:
+    - name: Step 1 — Configure the capture and start recon
+      text: Launch Bettercap, select the wireless adapter, set the handshake output file and start wifi.recon so EAPOL frames are captured as clients reconnect.
+    - name: Step 2 — Pin the channel and choose the target
+      text: Use wifi.show to record the AP BSSID and channel. Pin the radio with wifi.recon.channel so the reconnect happens on the channel Bettercap is watching.
+    - name: Step 3 — Send the deauthentication command
+      text: Run wifi.deauth with the AP BSSID to target every connected client, or with a client BSSID to target one station. Bettercap injects a burst of deauth frames.
+    - name: Step 4 — Capture the reconnecting client
+      text: Watch the event stream for wifi.client.handshake after the client reconnects. Repeat the deauth command if the client did not reconnect during the first burst.
+    - name: Step 5 — Verify the handshake with hcxpcapngtool
+      text: Convert the capture to mode 22000 and count the output lines to confirm the deauth produced usable key material.
+    - name: Step 6 — Repeat on a timer or narrow the target list
+      text: Use ticker to repeat wifi.deauth, and use wifi.deauth.acquired, wifi.deauth.open and wifi.deauth.skip to control which APs are affected.
+---
+
+`wifi.deauth` sends forged deauthentication frames to clients associated with an access point. A deauth frame is an unauthenticated 802.11 management frame telling the receiver to drop the association. In an open or WPA2 network without management-frame protection, a client cannot tell that the frame was injected rather than sent by its access point, so it disconnects and reconnects.
+
+The reconnect is the useful part for a capture. When the client rejoins, it runs a new EAPOL key exchange with the access point. Bettercap is already listening, so it saves the exchange to the same handshake file it uses for other captures. Passing an access point’s BSSID targets every client on that AP; passing a client BSSID targets that station alone. A single command sends a burst, not an endless loop — repeating it is a separate choice.
+
+You need an adapter that can inject frames, a target AP with at least one connected client, and `wifi.recon` running. If the client and access point negotiated 802.11w/PMF, forged deauthentication frames are protected and dropped, which is the main reason this stops working on WPA3 and PMF-enabled WPA2 networks. The commands below use the same handshake file and conversion workflow as the capture guide.
+
+## Step 1 — Configure the capture and start recon
+
+Launch Bettercap, select the adapter, set the handshake file and start reconnaissance. Deauthentication requires `wifi.recon` to be running; the command returns an error without it.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+set wifi.interface wlan0
+set wifi.handshakes.file ~/deauth.pcap
+wifi.recon on
+```
+
+Replace `wlan0` with your adapter. The capture file is where Bettercap saves EAPOL key material when the client reconnects; without it, the deauth still works but there is nothing to verify afterwards.
+
+**Checkpoint:** recon is running and `wifi.radio.info` reports `raw_tx: true` for the active radio.
+
+## Step 2 — Pin the channel and choose the target
+
+List the access points and pick one with a non-zero client count. Note the target’s BSSID, channel and encryption. A client-only target uses the client’s MAC address instead; both forms work, but the AP form affects all clients on that network.
+
+**Bettercap session**
+```text
+wifi.show
+```
+
+Pin the radio to the target channel so the reconnect is captured immediately instead of waiting for channel hopping to return to it.
+
+**Bettercap session**
+```text
+wifi.recon.channel 6
+```
+
+Replace `6` with the target channel from `wifi.show`. The option accepts a comma-separated list; a single channel keeps the radio there.
+
+**Checkpoint:** the target BSSID, channel and at least one connected client are recorded.
+
+## Step 3 — Send the deauthentication command
+
+Run `wifi.deauth` with the AP BSSID to deauthenticate every client associated with that access point. Each call sends 64 deauthentication frames in each direction for every matched client/AP pair, then returns.
+
+**Bettercap session**
+```text
+wifi.deauth AA:BB:CC:DD:EE:FF
+```
+
+To target one station, use its MAC address instead of the AP BSSID. The command logs `deauthing client ... from AP ...` for each client it matches. If it reports that the target has no detected clients, the AP has nobody associated or the client has not been seen yet.
+
+**Checkpoint:** the session logs at least one deauthenticated client/AP pair. If the target is unknown, copy the BSSID again from `wifi.show`.
+
+## Step 4 — Capture the reconnecting client
+
+A client that receives the deauth drops its association and normally reconnects within seconds. Bettercap captures the EAPOL exchange from that reconnect while recon remains on.
+
+**Bettercap session**
+```text
+events.show 20
+```
+
+Look for a `wifi.client.handshake` event containing the target AP and client addresses. If nothing appears after a few seconds, run `wifi.deauth` again; a single burst can be missed if the client is idle or slow to scan. If the client is still connected and the event never appears, check whether the network uses PMF.
+
+**Checkpoint:** a handshake event for the target after the deauth. A client staying connected after multiple bursts is the classic 802.11w/PMF symptom.
+
+## Step 5 — Verify the handshake with hcxpcapngtool
+
+Convert the capture and count the output lines. This confirms that the reconnect produced usable key material rather than just a disconnect.
+
+**Shell**
+```bash
+hcxpcapngtool -o hashes.hc22000 ~/deauth.pcap
+wc -l hashes.hc22000
+```
+
+If the count is zero, the deauth did not produce a complete capture. Repeat step 3, confirm the client actually reconnected, or switch to the [PMKID guide](/how-to/wifi/pmkid-without-a-client/). `hashcat -m 22000 hashes.hc22000 /path/to/wordlist.txt` can then test the converted file.
+
+**Checkpoint:** `hashes.hc22000` contains at least one line. The full capture workflow is covered in [How to Capture a WPA2/WPA3 Handshake](/how-to/wifi/capture-wpa-handshake/).
+
+## Step 6 — Repeat on a timer or narrow the target list
+
+`wifi.deauth` is one burst per call. To keep sending bursts every few seconds, use the ticker module from the [ticker reference](/modules/core/ticker/):
+
+**Bettercap session**
+```text
+set ticker.period 5
+set ticker.commands "wifi.deauth AA:BB:CC:DD:EE:FF"
+ticker on
+```
+
+Turn it off with `ticker off` when the capture is done. Before repeating blindly, check the deauth filters. Bettercap remembers which APs already have key material and skips them unless you ask it not to.
+
+**Bettercap session**
+```text
+set wifi.deauth.acquired true
+set wifi.deauth.open false
+set wifi.deauth.skip 11:22:33:44:55:66
+```
+
+- `wifi.deauth.acquired true` sends deauth even when Bettercap already captured key material from that AP. The default is `false`, so a second deauth against an already-captured AP is skipped unless you enable it.
+- `wifi.deauth.open false` skips open networks. The default is `true`.
+- `wifi.deauth.skip` is a comma-separated list of AP or client MAC addresses that must never be targeted.
+
+**Checkpoint:** a ticker-driven burst produces a fresh handshake event on each reconnect, or the command now targets only the APs you intended.
+
+## What 802.11w/PMF changes
+
+| Network | Deauth result | Better alternative |
+| --- | --- | --- |
+| Open or WPA2 without PMF | Client drops and reconnects; handshake is captured | This guide |
+| WPA2 with 802.11w/PMF negotiated | Forged deauth is dropped | PMKID or a rogue AP |
+| WPA3-SAE | PMF is mandatory; deauth usually fails | PMKID if the AP returns one, or rogue AP attacks |
+| Client is idle or out of range | No reconnect, no new handshake | Another client or wait for traffic |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `wifi.deauth` returns a recon error | `wifi.recon` is off | Run `wifi.recon on` first; deauth uses the active Wi-Fi module |
+| Error says target has no detected clients | AP has no associated clients, or client not discovered | Wait for a client, or target a different AP |
+| Client stays connected after deauth | PMF/802.11w is protecting the link, or the adapter cannot inject | Check encryption/PMF; verify `raw_tx` with `wifi.radio.info` |
+| Deauth runs but no handshake event | Client did not reconnect, or capture is incomplete | Repeat the burst, stay on the channel, check PMF |
+| Second deauth does nothing | AP already has key material and `wifi.deauth.acquired` is false | Run `set wifi.deauth.acquired true` |
+| Handshake event, but `hcxpcapngtool` writes zero hashes | Capture is incomplete or WPA3-SAE only | Re-capture, or use the handshake guide’s troubleshooting table |
+
+## Related guides
+
+- [How to Hack a WiFi Router](/how-to/wifi/hack-a-wifi-router/)
+- [How to Capture a WPA2/WPA3 Handshake](/how-to/wifi/capture-wpa-handshake/)
+- [How to Pull a PMKID Without a Client](/how-to/wifi/pmkid-without-a-client/)
+- [How to Crack WPS with Pixie Dust](/how-to/wifi/crack-wps-pixie-dust/)
+- [All Wi-Fi how-tos](/how-to/wifi/)
+
+## Reference
+
+- [Wi-Fi module reference](/modules/wifi/)
+- [Ticker module](/modules/core/ticker/)
+- [Session events](/modules/core/eventsstream/)
+- [hcxtools](https://github.com/ZerBea/hcxtools)
+- [hashcat](https://hashcat.net/hashcat/)

@@ -6,6 +6,13 @@ sidebar:
   order: 0
 ---
 
+## How Tos
+
+- [How to Find Every Device and Open Port on a LAN](/how-to/network/find-devices-and-open-ports/)
+- [How to MITM a LAN with ARP Spoofing](/how-to/network/arp-spoofing-mitm/)
+- [How to Intercept HTTPS Traffic](/how-to/network/intercept-https/)
+- [How to Host Payloads with a Built-In Web Server](/how-to/network/host-payloads-web-server/)
+
 ## Connected devices
 
 Bettercap lists devices it has seen on your local network. The list can include devices that have since disconnected.

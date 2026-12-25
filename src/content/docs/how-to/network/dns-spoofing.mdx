@@ -1,0 +1,174 @@
+---
+title: "How to Hack DNS with Spoofing"
+description: "Redirect DNS answers with Bettercap dns.spoof behind ARP MITM, map one domain or a hosts file, and compare dns.proxy scripting for live DNS edits."
+sidebar:
+  hidden: true
+howto:
+  category: network
+  kind: procedure
+  modules: [dns.spoof, dns.proxy, arp.spoof]
+  difficulty: beginner
+  time: "15 min"
+  duration: PT15M
+  requirements:
+    - Bettercap 2.43.0 with the DNS spoofing and DNS proxy modules
+    - Layer 2 access to the target client and default gateway
+    - Root privileges for ARP spoofing and DNS port redirection
+  reference: Bettercap 2.43.0
+  order: 50
+  steps:
+    - name: Step 1 — Put Bettercap in the DNS path
+      text: Discover the client and gateway, target the client with arp.spoof and enable full-duplex spoofing so DNS queries pass through Bettercap.
+    - name: Step 2 — Configure the domains and answer address
+      text: Set dns.spoof.domains to the name to redirect, dns.spoof.address to the reply address and dns.spoof.ttl for the answer lifetime.
+    - name: Step 3 — Start DNS spoofing
+      text: Enable dns.spoof and check the event stream while the spoofed resolver answers queries for the configured domain.
+    - name: Step 4 — Verify answers from the client
+      text: Query the spoofed name with dig or nslookup on the client and confirm the returned address and TTL in the Bettercap event stream.
+    - name: Step 5 — Map multiple domains with a hosts file
+      text: Create a hosts file with IP and name pairs, point dns.spoof.hosts at it and restart the module to serve those mappings.
+    - name: Step 6 — Stop spoofing and compare dns.proxy
+      text: Turn off dns.spoof and arp.spoof, then compare static spoofing with dns.proxy hooks that edit DNS requests and responses in flight.
+---
+
+Bettercap's `dns.spoof` module answers DNS queries for chosen domains with an address you control. For the client to receive those answers, its DNS requests must pass through the Bettercap host, which is normally arranged with `arp.spoof` or with `dhcp6.spoof` on IPv6 networks. The spoofer replies on port 53 as queries arrive and never needs to change the client configuration.
+
+The module maps one or more domains to `dns.spoof.address`, which defaults to the interface address. `dns.spoof.all` defaults to false and answers only requests aimed at the local host; setting it true answers every DNS request. A hosts file set through `dns.spoof.hosts` can map several names to different addresses, and `dns.spoof.ttl` controls the answer lifetime, defaulting to 1024 seconds.
+
+You need Layer 2 access to the client and root privileges to redirect traffic. The method only sees plain DNS on port 53: clients using DNS over HTTPS or DNS over TLS encrypt their queries and bypass it, DNSSEC-validating clients reject unsigned spoofed answers for signed zones, and resolver caches can keep serving older records until their TTL expires. The separate `dns.proxy` module is the scripted alternative for modifying queries and responses live.
+
+## Step 1 — Put Bettercap in the DNS path
+
+Start Bettercap on the LAN interface and use discovery to identify the client and gateway. Then target the client with ARP spoofing and enable full-duplex mode so both queries and replies cross the Bettercap host.
+
+**Shell**
+```bash
+sudo bettercap -iface eth0
+```
+
+**Bettercap session**
+```text
+net.recon on
+net.probe on
+net.show
+set arp.spoof.targets 192.168.1.6
+set arp.spoof.fullduplex true
+arp.spoof on
+```
+
+**Checkpoint:** the client and gateway appear in `net.show` and `arp.spoof` reports startup. The client keeps resolving names normally because forwarding is enabled while spoofing.
+
+## Step 2 — Configure the domains and answer address
+
+Set the domain to redirect and the address that should be returned in its A record. `dns.spoof.address` defaults to the interface address; choose a reachable host such as the Bettercap interface or a local server, and set the TTL for how long clients cache the answer.
+
+**Bettercap session**
+```text
+set dns.spoof.domains example.com
+set dns.spoof.address 192.168.1.50
+set dns.spoof.ttl 1024
+```
+
+**Checkpoint:** the session confirms the domain and address values. Leave `dns.spoof.all` false unless you want every DNS request answered, not just those targeting this host.
+
+## Step 3 — Start DNS spoofing
+
+Enable the spoofer with the configured domain mapping in place. Queries for the listed domain that arrive at Bettercap receive the spoofed answer while other names continue through the normal resolver path.
+
+**Bettercap session**
+```text
+dns.spoof on
+events.show 20
+```
+
+**Checkpoint:** events report `dns.spoof` starting. When the client next resolves the domain, the query and spoofed response appear in the event stream.
+
+## Step 4 — Verify answers from the client
+
+Resolve the configured name from the target client and inspect the returned address and TTL. The Bettercap event stream should show the matching query and response at the same time.
+
+**Shell**
+```bash
+dig example.com
+nslookup example.com
+```
+
+**Bettercap session**
+```text
+events.show 20
+```
+
+**Checkpoint:** the client receives `192.168.1.50` with the configured TTL and the event stream records the answer. If the real address returns, check encrypted DNS, DNSSEC validation and client cache before changing anything else.
+
+## Step 5 — Map multiple domains with a hosts file
+
+A hosts file maps several domains to different addresses in one place. Create one line per mapping with an IP address followed by the domain name, then point `dns.spoof.hosts` at the file and restart the module.
+
+**Shell**
+```bash
+cat > ~/dns.spoof.hosts <<'EOF'
+1.2.3.4 facebook.com
+1.2.3.5 cnn.com
+1.2.4.6 www.google.com
+EOF
+```
+
+**Bettercap session**
+```text
+set dns.spoof.hosts ~/dns.spoof.hosts
+dns.spoof off
+dns.spoof on
+```
+
+**Checkpoint:** querying a name from the file returns its mapped address. In the example, `facebook.com` resolves to `1.2.3.4` instead of the single `dns.spoof.address`.
+
+## Step 6 — Stop spoofing and compare dns.proxy
+
+Stop DNS spoofing before restoring the ARP path so new queries stop receiving forged answers. The separate `dns.proxy` module is an alternative for scripted DNS handling rather than static mappings.
+
+**Bettercap session**
+```text
+dns.spoof off
+arp.spoof off
+```
+
+**Checkpoint:** the client resolves through its normal resolver again once cached answers expire. `dns.proxy` can be compared separately: it listens on `dns.proxy.port` `8053` by default, forwards to `dns.proxy.nameserver` (`1.1.1.1`), supports `udp`, `tcp` and `tcp-tls` through `dns.proxy.protocol`, redirects port `53` when `dns.proxy.redirect` is true, and exposes `onRequest` and `onResponse` JavaScript hooks.
+
+## Decision and limits
+
+| Option | Default | Use | Technical limit |
+| --- | --- | --- | --- |
+| `dns.spoof.domains` | Empty | Domains answered with the spoofed address | Only plain DNS queries that reach Bettercap |
+| `dns.spoof.address` | Interface address | Address returned in spoofed A records | Must be reachable by the client |
+| `dns.spoof.all` | `false` | `true` answers every DNS request | Broad answers include unrelated queries |
+| `dns.spoof.ttl` | `1024` | Cache lifetime of spoofed answers | High TTL keeps stale answers cached after stop |
+| `dns.spoof.hosts` | Empty | Maps multiple names to different addresses | File must be readable by Bettercap |
+| `dns.proxy` | Off | JS hooks for request and response edits | Needs a script for changes; separate from static spoofing |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Client still gets the real address | Query bypasses Bettercap or uses DoH or DoT | Verify ARP path and disable encrypted DNS in the test client |
+| Spoofed answer is rejected | DNSSEC validation on the client or resolver | Use an unsigned name or disable validation in the test client |
+| Domain returns real record after enabling | Client or resolver cache holds the previous answer | Flush the cache on the client or wait for TTL expiry |
+| `dns.proxy` does not intercept | Redirection disabled, port conflict or run without privileges | Run as root, keep `dns.proxy.redirect true` and check port `53` |
+| Every name resolves to the spoof address | `dns.spoof.all` is true or targets too broad | Set `dns.spoof.all false` and narrow `dns.spoof.domains` |
+| Hosts mappings are ignored | Wrong file path or module not restarted | Point `dns.spoof.hosts` at the readable file and restart `dns.spoof` |
+| Spoofing stops after client reconnect | ARP cache refreshed or path changed | Restart `arp.spoof` and confirm full-duplex and target address |
+
+## Related guides
+
+- [How to MITM a LAN with ARP Spoofing](/how-to/network/arp-spoofing-mitm/)
+- [How to Hack IPv6 with NDP and DHCPv6 Spoofing](/how-to/network/ipv6-ndp-dhcpv6-spoofing/)
+- [How to Intercept HTTPS Traffic](/how-to/network/intercept-https/)
+- [All network how-tos](/how-to/network/)
+
+## Reference
+
+- [DNS spoofing module](/modules/ethernet/spoofers/dnsspoof/)
+- [DNS proxy module](/modules/ethernet/proxies/dnsproxy/)
+- [ARP spoofing module](/modules/ethernet/spoofers/arpspoof/)
+- [DHCPv6 spoofing module](/modules/ethernet/spoofers/dhcp6spoof/)
+- [Session events](/modules/core/eventsstream/)
+- Bettercap 2.43.0

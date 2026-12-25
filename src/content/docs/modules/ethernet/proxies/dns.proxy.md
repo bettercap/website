@@ -16,6 +16,10 @@ A DNS proxy processes resolver traffic. [Multicast DNS](/modules/ethernet/server
 
 See [proxy protocols](/modules/ethernet/proxies/introduction/) for the extension model.
 
+## How Tos
+
+- [How to Hack DNS with Spoofing](/how-to/network/dns-spoofing/)
+
 ## Commands
 
 ### `dns.proxy on`

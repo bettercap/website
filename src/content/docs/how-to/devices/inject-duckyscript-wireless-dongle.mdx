@@ -1,0 +1,180 @@
+---
+title: "How to Inject DuckyScript via a Wireless Dongle"
+description: "Build a DuckyScript payload file, select a keyboard layout and use Bettercap hid.inject with an RFStorm dongle, including forced blind injection."
+sidebar:
+  hidden: true
+howto:
+  category: devices
+  kind: procedure
+  modules: [hid]
+  difficulty: advanced
+  time: "20 min"
+  duration: PT20M
+  requirements:
+    - CrazyRadio PA, SparkFun nRF24LU1+ breakout or Logitech Unifying C-U0007
+    - Bastille RFStorm firmware flashed on the dongle
+    - Bettercap 2.43.0 and a DuckyScript file
+  reference: Bettercap 2.43.0
+  order: 60
+  steps:
+    - name: Step 1 — Prepare RFStorm hardware
+      text: Flash a supported dongle with RFStorm firmware and confirm dmesg shows the Research Firmware device before starting Bettercap.
+    - name: Step 2 — Scan for the target receiver
+      text: Enable hid.recon and use hid.show to obtain the target dongle address, or record the address if the device is not visible.
+    - name: Step 3 — Create the DuckyScript file
+      text: Write a DuckyScript payload using commands such as GUI SPACE, DELAY, STRING and ENTER with enough delay for the target system to respond.
+    - name: Step 4 — Choose the matching keyboard layout
+      text: Pick the layout code that matches the target operating system keyboard, from the documented list such as US, DE, FR or GB.
+    - name: Step 5 — Inject the script at the target address
+      text: Run hid.inject with the target address, layout code and DuckyScript filename to send the parsed frames.
+    - name: Step 6 — Use forced blind injection if needed
+      text: When the device is not listed in hid.show, set hid.force.type to logitech, amazon or microsoft and inject at the known address.
+    - name: Step 7 — Stop scanning and verify the result
+      text: Turn hid.recon off and clear the module state once the payload has been sent and the target has responded.
+---
+
+Bettercap's HID module parses a DuckyScript file and injects it as 2.4 GHz HID frames through an RFStorm-flashed nRF24LU1+ dongle. It spoofs a chosen wireless receiver address, so the target computer sees keystrokes from what it believes is its paired keyboard.
+
+This is the payload-focused workflow for the wireless HID module. The dongle scans the 2.4 GHz band for keyboards and mice, and `hid.inject` sends the parsed DuckyScript using a keyboard layout mapping. When the receiver is not visible in the listing, a forced device type lets you address its known MAC directly without waiting for a connected device to appear.
+
+You need supported hardware with Bastille's RFStorm firmware, Bettercap 2.43.0, the target receiver address and a DuckyScript file. Only the receiver models listed in the module documentation are in scope, and the target must be within 2.4 GHz range. If the layout code does not match the target keyboard, punctuation and some shifted characters will arrive wrong even when the keystrokes are delivered.
+
+## Step 1 — Prepare RFStorm hardware
+
+Flash a supported dongle with the Bastille RFStorm firmware and connect it to the host. Verify the USB device shows the RFStorm product and manufacturer strings before launching Bettercap.
+
+**Shell**
+```bash
+dmesg | tail -20
+```
+
+Look for `Product: Research Firmware` and `Manufacturer: RFStorm`. Supported dongles are the CrazyRadio PA, the SparkFun nRF24LU1+ breakout and the Nordic-based Logitech Unifying C-U0007. A dongle with stock firmware will not appear with these strings and Bettercap cannot use it.
+
+**Checkpoint:** `dmesg` reports the Research Firmware device.
+
+## Step 2 — Scan for the target receiver
+
+Start Bettercap and run HID reconnaissance. List the discovered addresses, or note the address of the target receiver if you already know it. Even for blind injection the address must be correct.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+hid.recon on
+hid.show
+```
+
+Use `hid.show.filter`, `hid.show.exclude` and `hid.show.limit` to narrow the list. The default sort is by MAC, and `hid.ttl` controls how long an idle entry remains. Supported models covered by the docs include Microsoft Wireless Keyboard 800, Logitech K400r, Logitech K750, Dell KM636 and AmazonBasics MG-0975, among others.
+
+**Checkpoint:** you have the target dongle address either from `hid.show` or from a previous scan.
+
+## Step 3 — Create the DuckyScript file
+
+Write the DuckyScript payload as a plain text file. The module documentation includes this example, which opens Spotlight or the system menu, types a command and presses Enter.
+
+**DuckyScript file**
+```text
+GUI SPACE
+DELAY 200
+STRING Terminal
+ENTER
+DELAY 500
+STRING echo injected
+ENTER
+```
+
+Commands execute in order, and `DELAY` is specified in milliseconds. Add delays after shortcuts that open an application or change focus, and avoid relying on a single long delay if the target is slow. The full DuckyScript command set is defined by the USB Rubber Ducky documentation linked from the module page.
+
+**Checkpoint:** `ducky.txt` contains one command per line with delays between application steps.
+
+## Step 4 — Choose the matching keyboard layout
+
+Select a layout code from the documented set: `BE`, `BR`, `CA`, `CH`, `DE`, `DK`, `ES`, `FI`, `FR`, `GB`, `HR`, `IT`, `NO`, `PT`, `RU`, `SI`, `SV`, `TR` and `US`. The layout tells Bettercap which keycodes produce the intended characters on the target.
+
+**Bettercap session**
+```text
+hid.show
+```
+
+Use the target system's keyboard layout, not the host's. For example, a system set to German needs `DE`, while a UK layout needs `GB`. If special characters in your `STRING` lines come out shifted or missing, the layout code is the first thing to change.
+
+**Checkpoint:** you have recorded the target address and the matching layout code.
+
+## Step 5 — Inject the script at the target address
+
+Run `hid.inject` with the address, layout and file path. Bettercap parses the file and sends frames while hopping channels according to `hid.hop.period`.
+
+**Bettercap session**
+```text
+hid.inject 32:26:9f:a4:08 US ducky.txt
+```
+
+Watch the target screen while injection runs. If the script starts and stops midway, increase delays inside the file rather than resending immediately, because a second injection may type into the wrong window. For the broader MouseJack scan and sniff workflow, see the [wireless keyboard and mouse guide](/how-to/devices/wireless-keyboard-mousejack/).
+
+**Checkpoint:** the target executes the injected keystrokes or the session reports the script was sent.
+
+## Step 6 — Use forced blind injection if needed
+
+The module notes that `hid.inject` does not require the HID device to be visible via `hid.show`. If you know the dongle address, force the device type with `hid.force.type` and inject directly.
+
+**Bettercap session**
+```text
+set hid.force.type logitech
+hid.recon on
+hid.inject 32:26:9f:a4:08 US ducky.txt
+```
+
+`hid.force.type` accepts `logitech`, `amazon` or `microsoft`; its default is `logitech`. The forced type changes how frames are framed for that receiver family. If the target does not respond, check the address, try the matching vendor type, and lengthen `hid.hop.period` so the radio spends more time on each channel.
+
+**Checkpoint:** the forced injection completes and the target responds.
+
+## Step 7 — Stop scanning and verify the result
+
+Stop reconnaissance after injection and clear the module state. Clearing the scan list keeps stale entries from being mistaken for a live target on the next run.
+
+**Bettercap session**
+```text
+hid.recon off
+hid.clear
+```
+
+If you used `hid.sniff` before injection, run `clear` first to stop payload collection as documented. Verify the target's resulting screen or system state manually; Bettercap does not read back what the host displayed.
+
+**Checkpoint:** reconnaissance is off, the list is cleared and the target result has been confirmed.
+
+## Injection reference
+
+| Feature | Value | Limit |
+| --- | --- | --- |
+| Supported dongles | CrazyRadio PA, SparkFun nRF24LU1+ breakout, Logitech Unifying C-U0007 | RFStorm firmware mandatory |
+| Layout codes | `US`, `DE`, `FR`, `GB`, `ES`, `IT`, `BE`, `BR`, `CA`, `CH`, `DK`, `FI`, `HR`, `NO`, `PT`, `RU`, `SI`, `SV`, `TR` | Must match target keyboard layout |
+| `hid.force.type` | `logitech`, `amazon`, `microsoft` | Only for known receiver families |
+| `hid.hop.period` | `100` ms | Shorter hops risk missing the receiver window |
+| DuckyScript timing | `DELAY` in milliseconds | Too short a delay causes lost input on slow systems |
+| Receiver scope | Documented Microsoft, Logitech, Dell and AmazonBasics models | Other 2.4 GHz devices are out of scope |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Dongle not detected | Stock firmware or unsupported board | Reflash RFStorm and check for `Research Firmware` in `dmesg` |
+| Target not listed in `hid.show` | Out of range, unsupported receiver or no traffic | Use forced blind injection with a known address and raise `hid.hop.period` |
+| Characters are wrong | Layout mismatch with target keyboard | Change the layout code passed to `hid.inject` |
+| Script stops midway | `DELAY` too short for the target system | Increase delays after shortcuts and before `STRING` lines |
+| `hid.inject` runs but nothing appears | Wrong address or forced type mismatch | Confirm the address and try `logitech`, `amazon` or `microsoft` |
+| Re-injection types in the wrong place | Target focus changed between runs | Wait for the target to settle and verify the screen before resending |
+
+## Related guides
+
+- [How to Hack Wireless Keyboards and Mice](/how-to/devices/wireless-keyboard-mousejack/)
+- [How to Hack Bluetooth Low Energy Devices](/how-to/devices/hack-ble-devices/)
+- [All device how-tos](/how-to/devices/)
+
+## Reference
+
+- [Wireless HID module reference](/modules/hid/)
+- [BLE module reference](/modules/ble/)
+- [Session events](/modules/core/eventsstream/)

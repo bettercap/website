@@ -1,0 +1,176 @@
+---
+title: "How to Pull a Client Out of Its VPN via Rogue AP"
+description: "Push DHCP classless routes from a Bettercap rogue AP so selected client traffic leaves its VPN tunnel and reaches the rogue gateway."
+sidebar:
+  hidden: true
+howto:
+  category: wifi
+  kind: procedure
+  modules: [wifi, wifi.rogue]
+  difficulty: advanced
+  time: "20 min"
+  duration: PT20M
+  requirements:
+    - Linux host with a monitor-mode Wi-Fi adapter that can inject frames
+    - An upstream interface such as eth0 for forwarding
+    - Target client that honors DHCP classless static routes
+    - Bettercap 2.43.0
+  reference: Bettercap 2.43.0
+  order: 150
+  steps:
+    - name: Step 1 — Prepare the rogue AP interface and upstream
+      text: Select the wireless interface, choose the SSID and encryption, and set wifi.rogue.upstream to the interface with the working route.
+    - name: Step 2 — Set the routes to push through DHCP
+      text: Set wifi.rogue.dhcp.routes to a comma-separated list of CIDRs. Bettercap pushes them to rogue clients as classless static routes through DHCP options 121 and 249.
+    - name: Step 3 — Enable route overlap and forwarding
+      text: Confirm wifi.rogue.route_overlap true and wifi.rogue.forward true. Route overlap pushes 0.0.0.0/1 and 128.0.0.0/1 through DHCP so the rogue gateway attracts default traffic.
+    - name: Step 4 — Start the rogue AP and steer clients onto it
+      text: Stop recon, start wifi.rogue, and get the target client to associate using its preferred SSID, deauth, CSA or BTM steering.
+    - name: Step 5 — Verify the lease, routes and traffic
+      text: Check wifi.rogue show and the event stream for the client IP, then observe whether traffic for the pushed CIDRs leaves through the rogue gateway instead of the VPN tunnel.
+    - name: Step 6 — Stop the AP and evaluate client behavior
+      text: Turn wifi.rogue off, then compare results against the client's DHCP behavior, VPN tunnel configuration and split-tunnel policy.
+---
+
+A client with an active VPN tunnel usually sends most or all traffic through its virtual interface, bypassing the Wi-Fi gateway. Bettercap's rogue access point can influence that at the DHCP layer. `wifi.rogue.dhcp.routes` pushes a comma-separated list of CIDRs as classless static routes, and `wifi.rogue.route_overlap` pushes `0.0.0.0/1` and `128.0.0.0/1` through DHCP options 121 and 249. Routes delivered this way point at the rogue gateway, so clients honoring them send that traffic to Bettercap instead of the tunnel.
+
+`wifi.rogue.route_overlap` defaults to `true`. CIDRs from `wifi.rogue.dhcp.routes` are served by the built-in DHCP server, enabled by default. Choose public ranges representing the traffic to pull out of the tunnel, and set `wifi.rogue.upstream` so the rogue AP can forward traffic. `wifi.rogue.forward` enables IP forwarding and NAT and defaults to `true`.
+
+The limits are client-side. Some systems ignore DHCP classless routes, reinstall routes after the tunnel comes up, or use a kill switch that blocks non-tunnel traffic. Split tunnels may route specific ranges differently. This guide configures the advertisements, starts the AP and verifies whether matching traffic actually reaches the rogue gateway.
+
+## Step 1 — Prepare the rogue AP interface and upstream
+
+Start Bettercap and select the wireless interface and upstream. The upstream is the host interface that has a route, for example `eth0`. Set an open SSID that the target client probes for, or the base SSID you plan to impersonate.
+
+**Shell**
+```bash
+sudo bettercap
+```
+
+**Bettercap session**
+```text
+set wifi.interface wlan0
+set wifi.rogue.ssid CorpWiFi
+set wifi.rogue.encryption open
+set wifi.rogue.upstream eth0
+```
+
+**Checkpoint:** the wireless interface, SSID and upstream interface are set.
+
+## Step 2 — Set the routes to push through DHCP
+
+Set `wifi.rogue.dhcp.routes` to the CIDRs you want the client to send to the rogue gateway. The example below uses documentation ranges; replace them with the public ranges to pull out of the client's tunnel.
+
+**Bettercap session**
+```text
+set wifi.rogue.dhcp.routes 203.0.113.0/24,198.51.100.0/24
+```
+
+Bettercap pushes these CIDRs as classless static routes through DHCP options 121 and 249. A client that accepts them installs a route for each range with the rogue gateway as next hop. Clients that ignore option 121 or 249 do not install them, even though they still receive a normal lease.
+
+**Checkpoint:** `wifi.rogue.dhcp.routes` contains the intended CIDRs.
+
+## Step 3 — Enable route overlap and forwarding
+
+Keep `wifi.rogue.route_overlap` enabled. It pushes `0.0.0.0/1` and `128.0.0.0/1`, which together cover the entire IPv4 space and are more specific than a standard `0.0.0.0/0` default route, so they can attract traffic a client would otherwise send through a VPN default route. Keep `wifi.rogue.forward` true so the host forwards and NATs traffic from rogue clients.
+
+**Bettercap session**
+```text
+set wifi.rogue.route_overlap true
+set wifi.rogue.forward true
+```
+
+If you want to rely only on the explicit CIDRs from step 2, you can disable route overlap, but then the client keeps its original default route unless the pushed CIDRs cover the target traffic.
+
+**Bettercap session**
+```text
+set wifi.rogue.route_overlap false
+```
+
+**Checkpoint:** route overlap and forwarding are set to the intended values.
+
+## Step 4 — Start the rogue AP and steer clients onto it
+
+Stop recon first, then start the rogue AP. Get the client to associate: it may join automatically if it probes for the advertised SSID, or you can steer it with `wifi.rogue.deauth`, `wifi.rogue.csa`, `wifi.rogue.btm` or `wifi.rogue.autosteer`.
+
+**Bettercap session**
+```text
+wifi.recon off
+wifi.rogue on
+wifi.rogue show
+```
+
+If the client stays on its original AP, use a steering command from the rogue AP session. For example, disconnect a specific client so it rescans, or enable autosteer for impersonated access points.
+
+**Bettercap session**
+```text
+wifi.rogue.deauth DE:AD:BE:EF:00:01
+```
+
+**Checkpoint:** the rogue AP is running and the target client appears in `wifi.rogue show`.
+
+## Step 5 — Verify the lease, routes and traffic
+
+Check that the client received an address and that traffic is visible on the rogue AP. Each lease generates a `wifi.rogue.client.ip` event, and `wifi.rogue show` displays connected clients, addresses and traffic counters. Watch for traffic to the pushed CIDRs appearing on the rogue side while the client's VPN is active.
+
+**Bettercap session**
+```text
+wifi.rogue show
+events.show 20
+```
+
+From the client side, inspect its routing table if you control the test device and confirm that the pushed CIDRs point at the rogue gateway. If no traffic arrives for those ranges, the client likely ignored the DHCP routes or its VPN client reinstalled routes after connecting.
+
+**Checkpoint:** the client has a lease and traffic for the pushed ranges is visible on the rogue AP, or you have confirmed that the client did not install the routes.
+
+## Step 6 — Stop the AP and evaluate client behavior
+
+Stop the rogue AP when the test is complete. The client will lose its lease and reconnect to its original network, at which point its VPN client may re-establish the tunnel and restore its own routes.
+
+**Bettercap session**
+```text
+wifi.rogue off
+events.show 50
+```
+
+Compare the observed behavior with the client's DHCP implementation, VPN configuration and split-tunnel policy. A VPN client that uses a kill switch, enforces a full tunnel after DHCP, or ignores classless static routes will not send traffic to the rogue gateway.
+
+**Checkpoint:** the rogue AP is stopped and you have a clear result on whether the client honored the pushed routes.
+
+## Limits and decisions
+
+| Factor | Effect | What to do |
+| --- | --- | --- |
+| Client ignores DHCP option 121/249 | No pushed routes installed | Test another client or accept that this one does not honor classless routes |
+| VPN client restores routes after tunnel setup | Pushed routes are overwritten | Observe route and traffic behavior after the VPN reconnects |
+| VPN kill switch blocks non-tunnel traffic | Traffic to the rogue gateway is dropped | The route push alone does not bypass the kill switch |
+| Split tunneling already routes target ranges | Traffic may already leave the tunnel | Confirm the client's split-tunnel configuration |
+| Missing upstream or forwarding off | Client gets a lease but no forwarded traffic | Set `wifi.rogue.upstream` and keep `wifi.rogue.forward true` |
+| `dhcp.routes` malformed | Routes are not pushed or are ignored | Use comma-separated CIDRs with valid prefixes |
+| Route overlap disabled | Only explicit CIDRs are pushed | Keep `wifi.rogue.route_overlap true` |
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Client gets an IP but no traffic reaches the rogue AP | Client ignored classless routes or forwarding is off | Check `wifi.rogue.forward` and test whether the client honors option 121/249 |
+| Traffic still goes through the VPN | VPN client reinstalled its routes or kill switch is active | Compare behavior after VPN reconnect; test a different client |
+| No lease at all | DHCP disabled or client not associated | Keep `wifi.rogue.dhcp true`; check `wifi.rogue show` |
+| Pushed routes not installed | Client does not support DHCP classless routes | Use a client that honors them for verification |
+| Some ranges work, others do not | Split-tunnel rules overlap or CIDR typo | Verify the CIDR list and client route table |
+| Upstream traffic fails | Wrong upstream interface or missing NAT | Set `wifi.rogue.upstream` to the routed interface; keep forwarding on |
+| Client never joins the rogue AP | SSID not in probe list | Advertise a preferred SSID or steer with deauth, CSA or BTM |
+| `wifi.rogue on` fails | Recon is still running | Run `wifi.recon off` first |
+
+## Related guides
+
+- [How to Steer Wi-Fi Clients to a Rogue AP](/how-to/wifi/rogue-ap-client-steering/)
+- [How to Build a Fake Captive Portal](/how-to/wifi/fake-captive-portal/)
+- [How to Hack eduroam and Passpoint Hotspots](/how-to/wifi/eduroam-passpoint-hotspots/)
+- [All Wi-Fi how-tos](/how-to/wifi/)
+
+## Reference
+
+- [Wi-Fi module reference](/modules/wifi/)
+- [Session events](/modules/core/eventsstream/)
+- [Wi-Fi adapter compatibility](/project/wifi-compatibility/)

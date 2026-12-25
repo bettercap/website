@@ -9,6 +9,11 @@ The Bettercap **ticker** module runs session commands at regular intervals. A ti
 
 See [session events](/modules/core/eventsstream/) for changes reported by a module. Use [JavaScript scripts](/usage/scripting/) for conditional logic.
 
+## How Tos
+
+- [How to Trigger Attacks from Network Events](/how-to/tooling/trigger-attack-from-events/)
+- [How to Deauthenticate Wi-Fi Clients](/how-to/wifi/deauthenticate-wifi-clients/)
+
 ## Commands
 
 ### `ticker on`

@@ -11,6 +11,10 @@ By default, the server shares the current directory. Keep private files outside 
 
 HTTP sends data in clear text. See [HTTPS file serving](/modules/ethernet/servers/httpsserver/) and the [server directory](/modules/ethernet/servers/introduction/).
 
+## How Tos
+
+- [How to Host Payloads with a Built-In Web Server](/how-to/network/host-payloads-web-server/)
+
 ## Commands
 
 ### `http.server on`

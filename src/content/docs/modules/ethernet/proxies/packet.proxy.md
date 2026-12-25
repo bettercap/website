@@ -16,6 +16,10 @@ This module is only supported on GNU/Linux.
 
 For a comparison with JavaScript-based extensions, see the [proxy directory](/modules/ethernet/proxies/introduction/). The Linux dependencies are listed under [installation](/project/installation/#dependencies).
 
+## How Tos
+
+- [How to Drop or Modify Packets with NFQUEUE](/how-to/network/nfqueue-packet-plugin/)
+
 ## Commands
 
 ### `packet.proxy on`
