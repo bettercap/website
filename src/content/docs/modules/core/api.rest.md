@@ -28,13 +28,9 @@ Choose the smallest interface that meets your application's needs. The links bel
 
 ### Snapshot or stream?
 
-A device count is a snapshot. A chart of when devices appeared needs a timeline.
+A device count is a snapshot. A chart of when devices appeared needs a timeline. A later snapshot cannot tell you every change that occurred while a client was offline.
 
-A later snapshot cannot tell you every change that occurred while a client was offline.
-
-In v2.43.0 the WebSocket writer sends the buffered history first. It clears the session event buffer and then listens for new events.
-
-A second reader may therefore see a different history.
+In v2.43.0 the WebSocket writer sends the buffered history, clears the session event buffer and then listens for new events. A second reader may therefore see a different history.
 
 Treat the stream as a live feed. If the connection drops, mark the gap in your timeline and refresh the current state.
 
@@ -120,92 +116,6 @@ Stop **replaying** the recorded session.
 | `/api/file` | Host file access requiring particular care with permissions |
 
 Example payloads illustrate the response shape. Values from a recorded session can differ from current defaults.
-
-## How requests are handled
-
-The REST API server listens on the configured local address and port. The default bind address is loopback and the default port is 8081.
-
-A client sends each request using HTTP Basic authentication credentials. Both the configured user name and password values must be nonempty.
-
-The server checks these values before it serves any API route. Change both default values before you expose the server beyond loopback.
-
-Session routes read current state from the active bettercap session. A snapshot route returns the complete current view at request time.
-
-The modules route lists each module along with its settings. The LAN and Wi-Fi routes return discovered local endpoints.
-
-The events route returns stored session event records. The file route reads a requested file from the host.
-
-An HTTP POST to the main session route sends one command. The request body is a JSON object with a cmd field.
-
-The JSON response reports success and may include an error message. The command runs inside the same session as the interactive prompt.
-
-Its command output is not part of the simple success response. Use the events stream or the output view when you need command text.
-
-WebSocket mode changes only the behaviour of the events route. Set the websocket option to true to enable this mode.
-
-The events route then accepts a WebSocket connection instead of HTTP requests. The WebSocket stream first sends buffered history and then live events.
-
-Keep the WebSocket connection open to receive live session updates. Treat a dropped WebSocket connection as a gap in your timeline.
-
-## Recording and replay
-
-The record command polls the running session at regular time intervals. The record clock setting sets the delay between captured samples in seconds.
-
-Each captured sample goes into a compressed recording file. Run the record off command to stop capturing any new samples.
-
-The compressed recording file can later be replayed through the API. The replay command starts the API module in recorded replay mode.
-
-It reads recorded data from the file instead of the live session. The API module returns to normal mode when playback ends.
-
-Use the replay off command to stop playback early. A replayed API response can show old recorded values.
-
-Check the session timestamp field when returned values look stale. Recording the session is useful for demos and offline review.
-
-Choose a sample interval that fits the expected rate of change. A short sample interval captures more detail and makes larger recording files.
-
-A long sample interval can miss brief intermediate states. Record the active module state and selected interface with your notes.
-
-Those session details explain much of the data in the file.
-
-## Practical notes
-
-Keep API clients small and focused on one route at a time. Poll a snapshot route when you need current session counters.
-
-Use the event stream when you need an ordered activity timeline. Use a file export when the client does not need live API access.
-
-This reduces server load and keeps the client access path simple. Respect the JSON response shapes documented on this page.
-
-JSON fields can be nested and some values can be null or missing. Parse JSON fields by name rather than by array position.
-
-Check for an empty list before you compute any totals. Values from an example session may differ from your live session values.
-
-Review the file route behaviour with extra care. It can read host files using the API process account permissions.
-
-Keep API credentials out of browser code and application logs. Use TLS when API traffic crosses any network you do not control.
-
-Set the CORS origin policy to the narrowest value that works.
-
-## Common failure modes
-
-An API request may fail when the credentials are missing. Confirm that both the API user name and password are set.
-
-Check the HTTP Authorization header format and token encoding. A wrong port or bind address also causes connection errors.
-
-Confirm the server is running and listening on the expected address value. An empty event list can mean the event buffer was cleared.
-
-A DELETE request clears the event buffer. A new bettercap session also starts with no event history.
-
-Check that the WebSocket event stream is still active. Events that arrive during a reconnect gap may be missed.
-
-TLS can fail when only one certificate file is configured. HTTPS needs both a valid certificate path and private key path.
-
-A self signed certificate can also cause client trust errors. Install a trusted certificate or configure the client trust store.
-
-Keep TLS private keys readable only by the service account. Replay mode can confuse a client that expects live session data.
-
-Mark recorded replay responses clearly in the client display. Stop replay mode when the offline review session ends.
-
-Recheck the API module state before you resume live polling.
 
 ### `GET /api/file?name=FILENAME`
 

@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: network
-  card: "Place yourself between clients and the gateway with ARP spoofing."
   kind: procedure
   modules: [arp.spoof, net.probe, net.recon]
   difficulty: intermediate
@@ -32,35 +31,15 @@ howto:
       text: Turn off the sniffer and stop arp.spoof so targets restore their original ARP mappings unless restoration was disabled.
 ---
 
-Bettercap's `arp.spoof` module places the host between an IPv4 client and its gateway. It sends forged ARP replies to the client.
+Bettercap's `arp.spoof` module places the host between an IPv4 client and its gateway by sending forged ARP replies. ARP has no built-in authentication, so a target that accepts a reply updates its cache and sends gateway-bound frames to Bettercap's MAC address. Full-duplex spoofing updates the gateway as well, so return traffic follows the same path and the connection stays bidirectional.
 
-ARP has no built-in authentication.
+The module can impersonate a chosen address with `arp.spoof.spoofed`, defaulting to the gateway, and can limit or exclude hosts with `arp.spoof.targets` and `arp.spoof.whitelist`. IP forwarding is enabled while spoofing is active by default through `arp.spoof.forwarding true`, and stopping the module restores target caches unless `arp.spoof.skip_restore` is true.
 
-A target that accepts a reply updates its cache. It then sends gateway frames to Bettercap's MAC address.
-
-Full-duplex spoofing updates the gateway as well. Return traffic then follows the same path and the connection stays bidirectional.
-
-The module can impersonate a chosen address with `arp.spoof.spoofed`. This defaults to the gateway.
-
-`arp.spoof.targets` and `arp.spoof.whitelist` limit or exclude hosts.
-
-IP forwarding is on while spoofing by default through `arp.spoof.forwarding true`. Stopping the module restores target caches unless `arp.spoof.skip_restore` is true.
-
-You need Layer 2 access to the target and root privileges. Static ARP entries ignore forged replies.
-
-Dynamic ARP Inspection on a managed switch drops unexpected mappings.
-
-The module covers IPv4 only. IPv6 needs a separate neighbor discovery spoofer.
-
-Full-duplex is required when the gateway enforces ARP protections. ARP spoofing only redirects traffic.
-
-Proxies or sniffers handle the interception itself.
+You need Layer 2 access to the target and root privileges. Static ARP entries ignore forged replies, Dynamic ARP Inspection on a managed switch drops unexpected mappings, and the module covers IPv4 only; IPv6 needs a separate neighbor discovery spoofer. Full-duplex is required when the gateway itself enforces ARP protections, and ARP spoofing only redirects traffic while proxies or sniffers handle interception.
 
 ## Step 1 - Discover the gateway and targets
 
-Start Bettercap on the interface connected to the LAN. Enable reconciliation and probing so the host table fills with client and gateway addresses.
-
-The table gives you the target address. It also confirms the default gateway before any forged replies are sent.
+Start Bettercap on the interface connected to the LAN and enable reconciliation and probing so the host table fills with client and gateway addresses. The table gives you the target address and confirms the default gateway before any forged ARP replies are sent.
 
 **Shell**
 ```bash
@@ -78,9 +57,7 @@ net.show
 
 ## Step 2 - Choose ARP spoof targets
 
-`arp.spoof.targets` accepts MAC addresses, IP addresses, IP ranges or aliases. It defaults to the entire subnet.
-
-Narrow it to the client you want to route through Bettercap. Use `arp.spoof.whitelist` to skip addresses even when a broad range matches them.
+`arp.spoof.targets` accepts MAC addresses, IP addresses, IP ranges or aliases and defaults to the entire subnet. Narrow it to the client you want to route through Bettercap, and use `arp.spoof.whitelist` to skip addresses even when a broad target range matches them.
 
 **Bettercap session**
 ```text
@@ -88,13 +65,11 @@ set arp.spoof.targets 192.168.1.6
 set arp.spoof.whitelist 192.168.1.1
 ```
 
-**Checkpoint:** the session confirms the new parameter values. The target list no longer covers the whole subnet.
+**Checkpoint:** the session confirms the new parameter values, and the target list no longer covers the whole subnet.
 
 ## Step 3 - Enable full-duplex spoofing
 
-Full-duplex spoofing tells the gateway that the target's IP belongs to Bettercap. This is needed when the gateway would send replies to the real target.
-
-`arp.spoof.internal` controls whether local-to-local traffic is redirected. `arp.spoof.spoofed` selects the impersonated address, and `arp.spoof.interval` sets the milliseconds between broadcasts.
+Full-duplex spoofing also tells the gateway that the target's IP belongs to Bettercap's MAC address, which is needed when the gateway would send replies directly to the real target. `arp.spoof.internal` controls whether local-to-local traffic is redirected, while `arp.spoof.spoofed` selects the address Bettercap impersonates and `arp.spoof.interval` sets the milliseconds between broadcasts.
 
 **Bettercap session**
 ```text
@@ -105,15 +80,11 @@ set arp.spoof.interval 1000
 set arp.spoof.forwarding true
 ```
 
-**Checkpoint:** full-duplex is true, the impersonated address is the gateway and forwarding is enabled. Setting `arp.spoof.forwarding false` disables IP forwarding while spoofing.
-
-Traffic is then no longer relayed and the target loses connectivity.
+**Checkpoint:** full-duplex is true, the impersonated address is the gateway, and forwarding is enabled. Setting `arp.spoof.forwarding false` disables IP forwarding while spoofing, so traffic is no longer relayed and the target loses connectivity.
 
 ## Step 4 - Start ARP spoofing
 
-With targets and the impersonated address configured, `arp.spoof on` starts forged replies. They are sent on the configured interval.
-
-When forwarding is left on, Bettercap forwards transit packets. The mappings stay poisoned while spoofing is active.
+With targets and the impersonated address configured, `arp.spoof on` begins sending forged ARP replies on the configured interval. When forwarding is left on, Bettercap forwards transit packets while the mappings are poisoned.
 
 **Bettercap session**
 ```text
@@ -125,7 +96,7 @@ events.show 20
 
 ## Step 5 - Verify the traffic path
 
-Confirm that transit packets pass through Bettercap before adding a proxy or DNS spoofer. A narrow `net.sniff` filter with verbose output makes a target ping visible.
+Confirm that transit packets actually pass through Bettercap before adding a proxy or DNS spoofer. `net.sniff` with a narrow filter and verbose output makes a simple ping from the target visible as it crosses the host.
 
 **Bettercap session**
 ```text
@@ -143,9 +114,7 @@ ping -c 3 192.168.1.1
 
 ## Step 6 - Stop spoofing and restore mappings
 
-`arp.spoof off` stops the module. With the default `arp.spoof.skip_restore false`, it corrects the targets' ARP caches.
-
-Stop the sniffer first so capture output ends before the path changes.
+`arp.spoof off` stops the module and, with the default `arp.spoof.skip_restore false`, corrects the targets' ARP caches. Stop the sniffer first so capture output ends before the path changes.
 
 **Bettercap session**
 ```text
@@ -153,93 +122,7 @@ net.sniff off
 arp.spoof off
 ```
 
-**Checkpoint:** events report the module stopping and the target reaches the gateway directly again. If `arp.spoof.skip_restore` was true, the target keeps the forged mapping until it expires.
-
-Clearing the ARP entry on the client also removes it.
-
-## How ARP redirection works
-
-An IPv4 host keeps a small ARP cache. The cache maps a neighbor IP address to a MAC address.
-
-The host uses it to build Ethernet frames.
-
-Bettercap sends replies that claim the gateway address belongs to its own MAC. The target replaces the gateway entry.
-
-Frames for the gateway then arrive at Bettercap.
-
-With full-duplex on, Bettercap also tells the gateway that the client address is at its MAC. Reply frames from the gateway then pass through Bettercap too.
-
-Without this step, replies can go straight to the client.
-
-Forwarding keeps both sides talking. The kernel moves packets between the interfaces.
-
-If forwarding is off, packets reach Bettercap and stop there.
-
-The forged replies repeat on an interval. ARP caches expire and hosts may ask again.
-
-Repeating the reply keeps the entry fresh.
-
-ARP spoofing only changes the path. It does not decrypt or rewrite traffic by itself.
-
-Add a proxy, sniffer or DNS spoofer for that work.
-
-## Reading the result on a busy LAN
-
-Start spoofing on a narrow target list. A broad target list poisons many hosts at once.
-
-Their traffic then competes for the same relay path.
-
-Check one client first. Confirm that it can ping its gateway through Bettercap.
-
-Then test a second client or a wider target range.
-
-Use a sniffer filter to confirm the path. ICMP is a simple test because it is easy to spot.
-
-A successful ping from the client should appear in the capture.
-
-Watch for duplicate or missing replies. They can point to a missing full-duplex setting or a gateway that filters forged ARP.
-
-Fix the path before adding another service.
-
-Keep `arp.spoof.whitelist` for critical hosts such as the gateway. This prevents a range or alias from matching an address you must not disturb.
-
-Stop the module cleanly at the end. The default restore sends correct mappings back to the targets.
-
-Without restore, the target waits for its ARP entry to expire.
-
-## Placement and timing
-
-Run Bettercap on the LAN interface that faces the target. If the host routes traffic elsewhere, select the interface that receives the client frames.
-
-Start any proxy before ARP spoofing. Traffic that reaches Bettercap without a listener has nowhere to go.
-
-Starting the proxy first removes that gap.
-
-Keep the spoof interval reasonable. A very short interval adds needless ARP traffic on the link.
-
-A long interval lets cache entries expire between replies.
-
-The spoofed address should match the gateway the client uses. Check the gateway address in the client network settings.
-
-A wrong address sends traffic to the wrong path.
-
-Forwarding rules and kernel settings must permit IP forwarding. Bettercap can enable forwarding during spoofing.
-
-The host must also route packets between interfaces.
-
-Test connectivity after every change. Small changes to targets, forwarding or duplex mode can cut the client off.
-
-A quick ping catches this early.
-
-## Small checks that save time
-
-Keep notes on the target and gateway addresses. You will need both during cleanup.
-
-Clear notes also help when testing a second client.
-
-Stop work after a failed check. Fix the target list or forwarding first.
-
-Then retest from the client.
+**Checkpoint:** events report the module stopping and the target reaches the gateway directly again. If `arp.spoof.skip_restore` was set true, the target keeps the forged mapping until its ARP entry expires or is cleared on the client.
 
 ## Decision and limits
 

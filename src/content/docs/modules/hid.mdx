@@ -18,7 +18,7 @@ The module works with **RFStorm-supported devices**:
 - Logitech Unifying dongle (model C-U0007, Nordic Semiconductor based)
 
 :::caution
-The module needs a supported device with the [Bastille’s RFStorm firmware](https://github.com/BastilleResearch/nrf-research-firmware) installed. Flash one of the supported adapters before you start the module.
+In order for this module to work, you need to make sure you installed the [Bastille’s RFStorm firmware](https://github.com/BastilleResearch/nrf-research-firmware) on one of the supported devices.
 
 :::
 
@@ -52,126 +52,6 @@ The attack is known to support detection and [DuckyScript](https://github.com/ha
 Only some wireless receivers are in scope. Devices on the same band can use [Bluetooth Low Energy](/modules/ble/) or a proprietary protocol.
 
 Check the receiver model and the manufacturer's firmware notices before drawing conclusions about exposure.
-
-## How the module works
-
-The HID module studies wireless keyboards and mice on the 2.4 GHz band. It needs a supported USB dongle with the RFStorm firmware.
-
-The dongle sends and receives raw radio frames. Bettercap uses those frames for discovery, sniffing and injection.
-
-The module does not use the normal Bluetooth stack. It works with a specific family of proprietary wireless devices.
-
-The radio hops between channels while it scans. The hop period controls how long each channel stays active.
-
-A longer period gives each channel more time. A shorter period covers the band more quickly.
-
-The module also sends ping frames during sniffing. The ping period sets the delay between those attempts.
-
-These timings let you trade coverage speed for detection chance. The module tracks each device with an activity timer.
-
-The ttl setting defines how long silence is allowed. A device becomes stale after that period without activity.
-
-The show command lists what the module has collected. The clear command removes the collected devices.
-
-Use clear when you start a new test.
-
-## Scanning and tracking
-
-Start discovery with the recon on command. The module then listens for HID traffic on the selected band.
-
-Devices that answer or transmit appear in the list. Stop discovery with the recon off command.
-
-The cached list stays available after discovery stops. The show command prints the devices currently known to the session.
-
-Sorting and filtering work like other bettercap modules. The sort setting accepts the mac and seen fields.
-
-The filter setting keeps rows that match a regular expression. The exclude setting hides rows that match its pattern.
-
-The limit setting caps the number of rows shown. A limit of zero shows every row.
-
-These options only change the view. They do not change the stored device list.
-
-A receiver can be quiet when no device is active. Move closer to the target or wait for a key press.
-
-The receiver must also use a compatible wireless protocol. A device on the same band may use Bluetooth Low Energy instead.
-
-Check the receiver model before you assume compatibility.
-
-## Sniffing payloads
-
-The sniff command follows one address. It records payloads sent by that address.
-
-You must supply the address of the target device. The sniff period setting helps the module learn the device type.
-
-It sets how long the module listens for automatic payloads. A detected device can then be classified with more confidence.
-
-The command runs until you clear the capture. Run clear to stop collecting payloads.
-
-Review the captured data before you start an injection. The sniff feature collects frames from the chosen address only.
-
-It does not scan every device at once.
-
-## Injection and layouts
-
-The inject command sends a DuckyScript file as HID frames. It takes an address, a keyboard layout and a file name.
-
-The address selects the device to impersonate. The layout maps characters to the right key codes.
-
-The layout table lists the accepted two letter codes. A wrong layout can produce different characters on the target.
-
-Pick the layout that matches the target keyboard. Injection does not always need a visible device.
-
-You can target a dongle address directly when you know it. Set the force type setting to logitech, amazon or microsoft first.
-
-Then run the inject command without waiting for discovery. The module still needs the address and a valid DuckyScript file.
-
-A missing file or a bad layout keeps the command from running. The parameter table lists the accepted force values.
-
-Use it to match the receiver or dongle family. The force value does not replace the target address.
-
-It only tells the module how to format the traffic.
-
-## Practical notes
-
-Run discovery before you plan an injection test. Note the device address and its type when it appears.
-
-Save the layout and file together with your notes. That makes the test easy to repeat later.
-
-Keep the radio close during short tests. Move away to see how range affects detection.
-
-The hop and ping settings affect how quickly devices appear. A slow hop period can miss a short transmission.
-
-A fast hop period may spend less time on each channel. Test the timing on a known device before a larger study.
-
-Keep notes of the settings used for each run. Compare results only when those settings stay the same.
-
-The show filters make large tests easier to read. Use a sort order that puts recent devices first.
-
-Use a limit to focus on the top rows. Clear the list before you start a new capture.
-
-Remove notes with device addresses before sharing output.
-
-## Common failure modes
-
-No devices may appear when the firmware is missing. Check that the dongle uses the RFStorm firmware.
-
-Confirm that the system sees it as a supported device. Check the dmesg output shown above.
-
-Then verify that the module is using the correct radio. A device may appear but stay hard to classify.
-
-Let the sniff period run for a while. The automatic payload capture needs enough time.
-
-You can also compare the address with a known device list. The force type setting helps when the type stays unknown.
-
-Injection can fail without a nearby target. The target dongle must be powered and in range.
-
-A wrong address sends frames to no one. Check the address format before you run the command.
-
-Confirm that the chosen layout matches the target keyboard. Timing can make a test look unreliable.
-
-A short hop period leaves little time per channel. A long ttl keeps old devices in the list.
-
-Adjust one setting at a time. Record each change in your notes.
 
 ## How Tos
 
@@ -215,11 +95,9 @@ Spoofs the device at `ADDRESS` using the `LAYOUT` keyboard mapping.
 | S-Z | `SI`, `SV`, `TR`, `US` |
 
 :::note
-
-The `hid.inject` command does not require the HID device to be visible via `hid.show`. If you know the dongle address, set `hid.force.type` to `logitech`, `amazon`, or `microsoft`.
-
+The `hid.inject` command does not require the HID device to be visible via `hid.show`.
+If you know the dongle address, set `hid.force.type` to `logitech`, `amazon`, or `microsoft`.
 Then run the injection "blindly".
-
 :::
 
 ## Parameters

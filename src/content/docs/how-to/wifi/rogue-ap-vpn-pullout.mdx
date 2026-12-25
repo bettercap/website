@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: wifi
-  card: "Push routes that pull selected client traffic out of its VPN."
   kind: procedure
   modules: [wifi, wifi.rogue]
   difficulty: advanced
@@ -33,31 +32,15 @@ howto:
       text: Turn wifi.rogue off, then compare results against the client's DHCP behavior, VPN tunnel configuration and split-tunnel policy.
 ---
 
-A client with an active VPN tunnel often sends most traffic through its virtual interface. That path bypasses the local Wi-Fi gateway.
+A client with an active VPN tunnel usually sends most or all traffic through its virtual interface, bypassing the Wi-Fi gateway. Bettercap's rogue access point can influence that at the DHCP layer. `wifi.rogue.dhcp.routes` pushes a comma-separated list of CIDRs as classless static routes, and `wifi.rogue.route_overlap` pushes `0.0.0.0/1` and `128.0.0.0/1` through DHCP options 121 and 249. Routes delivered this way point at the rogue gateway, so clients honoring them send that traffic to Bettercap instead of the tunnel.
 
-Bettercap's rogue access point can still influence routing at the DHCP layer.
+`wifi.rogue.route_overlap` defaults to `true`. CIDRs from `wifi.rogue.dhcp.routes` are served by the built-in DHCP server, enabled by default. Choose public ranges representing the traffic to pull out of the tunnel, and set `wifi.rogue.upstream` so the rogue AP can forward traffic. `wifi.rogue.forward` enables IP forwarding and NAT and defaults to `true`.
 
-`wifi.rogue.dhcp.routes` pushes a comma-separated list of CIDRs as classless static routes. `wifi.rogue.route_overlap` pushes `0.0.0.0/1` and `128.0.0.0/1` through options 121 and 249.
-
-Routes delivered this way point at the rogue gateway. Clients that honor them send that traffic to Bettercap instead of the tunnel.
-
-`wifi.rogue.route_overlap` defaults to `true`. CIDRs from `wifi.rogue.dhcp.routes` are served by the built-in DHCP server, enabled by default.
-
-Choose public ranges for the traffic you want to pull out of the tunnel. Set `wifi.rogue.upstream` so the rogue AP can forward traffic.
-
-`wifi.rogue.forward` enables IP forwarding and NAT. It defaults to `true`.
-
-The limits are client-side. Some systems ignore DHCP classless routes or reinstall routes after the tunnel comes up.
-
-A kill switch can also block non-tunnel traffic.
-
-Split tunnels may route specific ranges differently. This guide sets the routes, starts the AP and checks traffic on the rogue gateway.
+The limits are client-side. Some systems ignore DHCP classless routes, reinstall routes after the tunnel comes up, or use a kill switch that blocks non-tunnel traffic. Split tunnels may route specific ranges differently. This guide configures the advertisements, starts the AP and verifies whether matching traffic actually reaches the rogue gateway.
 
 ## Step 1 - Prepare the rogue AP interface and upstream
 
-Start Bettercap and select the wireless interface and upstream. The upstream is the host interface that has a route, for example `eth0`.
-
-Set an open SSID the target client probes for. You can also use the base SSID you plan to impersonate.
+Start Bettercap and select the wireless interface and upstream. The upstream is the host interface that has a route, for example `eth0`. Set an open SSID that the target client probes for, or the base SSID you plan to impersonate.
 
 **Shell**
 ```bash
@@ -76,30 +59,20 @@ set wifi.rogue.upstream eth0
 
 ## Step 2 - Set the routes to push through DHCP
 
-Set `wifi.rogue.dhcp.routes` to the CIDRs the client should send to the rogue gateway. The example uses documentation ranges.
-
-Replace them with the public ranges you want to pull out of the client's tunnel.
+Set `wifi.rogue.dhcp.routes` to the CIDRs you want the client to send to the rogue gateway. The example below uses documentation ranges; replace them with the public ranges to pull out of the client's tunnel.
 
 **Bettercap session**
 ```text
 set wifi.rogue.dhcp.routes 203.0.113.0/24,198.51.100.0/24
 ```
 
-Bettercap pushes these CIDRs as classless static routes. It uses DHCP options 121 and 249.
-
-A client that accepts them installs a route for each range. The next hop is the rogue gateway.
-
-Some clients ignore option 121 or 249 and install nothing. They still receive a normal DHCP lease.
+Bettercap pushes these CIDRs as classless static routes through DHCP options 121 and 249. A client that accepts them installs a route for each range with the rogue gateway as next hop. Clients that ignore option 121 or 249 do not install them, even though they still receive a normal lease.
 
 **Checkpoint:** `wifi.rogue.dhcp.routes` contains the intended CIDRs.
 
 ## Step 3 - Enable route overlap and forwarding
 
-Keep `wifi.rogue.route_overlap` enabled. It pushes `0.0.0.0/1` and `128.0.0.0/1`, which together cover the entire IPv4 space.
-
-Both routes are more specific than a standard `0.0.0.0/0` default route. They can attract traffic a client would otherwise send through its VPN.
-
-Keep `wifi.rogue.forward` true so the host forwards and NATs traffic from rogue clients.
+Keep `wifi.rogue.route_overlap` enabled. It pushes `0.0.0.0/1` and `128.0.0.0/1`, which together cover the entire IPv4 space and are more specific than a standard `0.0.0.0/0` default route, so they can attract traffic a client would otherwise send through a VPN default route. Keep `wifi.rogue.forward` true so the host forwards and NATs traffic from rogue clients.
 
 **Bettercap session**
 ```text
@@ -107,7 +80,7 @@ set wifi.rogue.route_overlap true
 set wifi.rogue.forward true
 ```
 
-If you rely only on the explicit CIDRs from step 2, you can disable route overlap. The client then keeps its original default route unless pushed CIDRs cover the target traffic.
+If you want to rely only on the explicit CIDRs from step 2, you can disable route overlap, but then the client keeps its original default route unless the pushed CIDRs cover the target traffic.
 
 **Bettercap session**
 ```text
@@ -118,9 +91,7 @@ set wifi.rogue.route_overlap false
 
 ## Step 4 - Start the rogue AP and steer clients onto it
 
-Stop recon first, then start the rogue AP. The client may join automatically if it probes for the advertised SSID.
-
-You can also steer it with `wifi.rogue.deauth`, `wifi.rogue.csa`, `wifi.rogue.btm` or `wifi.rogue.autosteer`.
+Stop recon first, then start the rogue AP. Get the client to associate: it may join automatically if it probes for the advertised SSID, or you can steer it with `wifi.rogue.deauth`, `wifi.rogue.csa`, `wifi.rogue.btm` or `wifi.rogue.autosteer`.
 
 **Bettercap session**
 ```text
@@ -140,11 +111,7 @@ wifi.rogue.deauth DE:AD:BE:EF:00:01
 
 ## Step 5 - Verify the lease, routes and traffic
 
-Check that the client received an address and that traffic is visible on the rogue AP. Each lease generates a `wifi.rogue.client.ip` event.
-
-`wifi.rogue show` displays connected clients, addresses and traffic counters.
-
-Watch for traffic to the pushed CIDRs on the rogue side. Do this while the client's VPN is active.
+Check that the client received an address and that traffic is visible on the rogue AP. Each lease generates a `wifi.rogue.client.ip` event, and `wifi.rogue show` displays connected clients, addresses and traffic counters. Watch for traffic to the pushed CIDRs appearing on the rogue side while the client's VPN is active.
 
 **Bettercap session**
 ```text
@@ -152,17 +119,13 @@ wifi.rogue show
 events.show 20
 ```
 
-From the client side, inspect its routing table if you control the test device. Confirm that the pushed CIDRs point at the rogue gateway.
+From the client side, inspect its routing table if you control the test device and confirm that the pushed CIDRs point at the rogue gateway. If no traffic arrives for those ranges, the client likely ignored the DHCP routes or its VPN client reinstalled routes after connecting.
 
-If no traffic arrives for those ranges, the client likely ignored the DHCP routes. Its VPN client may also have reinstalled routes after connecting.
-
-**Checkpoint:** the client has a lease and traffic for the pushed ranges is visible. Otherwise, you have confirmed that the client did not install the routes.
+**Checkpoint:** the client has a lease and traffic for the pushed ranges is visible on the rogue AP, or you have confirmed that the client did not install the routes.
 
 ## Step 6 - Stop the AP and evaluate client behavior
 
-Stop the rogue AP when the test is complete. The client will lose its lease and reconnect to its original network.
-
-Its VPN client may then re-establish the tunnel and restore its own routes.
+Stop the rogue AP when the test is complete. The client will lose its lease and reconnect to its original network, at which point its VPN client may re-establish the tunnel and restore its own routes.
 
 **Bettercap session**
 ```text
@@ -170,27 +133,9 @@ wifi.rogue off
 events.show 50
 ```
 
-Compare the observed behavior with the client's DHCP implementation and VPN policy. A VPN client with a kill switch or full tunnel will not use the rogue gateway.
+Compare the observed behavior with the client's DHCP implementation, VPN configuration and split-tunnel policy. A VPN client that uses a kill switch, enforces a full tunnel after DHCP, or ignores classless static routes will not send traffic to the rogue gateway.
 
-A client that ignores classless static routes will also send nothing to that gateway.
-
-**Checkpoint:** the rogue AP is stopped. You have a clear result on whether the client honored the pushed routes.
-
-## Test design that shows a clear result
-
-Pick a small set of public test ranges for the first run. Keep the list short, and add more ranges only after the basic case works.
-
-Record the client route table before it joins the rogue AP. That baseline shows which routes came from the VPN and what the lease adds.
-
-Use one known service in a pushed range for traffic checks. A simple ping or HTTP request is easier to spot than a broad scan.
-
-Keep the VPN connected during the lease step. Reconnecting it later can hide whether DHCP routes were installed, so test timing separately.
-
-Repeat the same test on a second client when possible. Differences between systems are common; one working client does not prove option 121 support.
-
-Write down the lease time and the pushed route list. Those details explain behavior when results change between runs.
-
-Set `wifi.rogue.dhcp.routes` back to empty when you finish. Leaving old ranges active affects later tests on the same AP.
+**Checkpoint:** the rogue AP is stopped and you have a clear result on whether the client honored the pushed routes.
 
 ## Limits and decisions
 

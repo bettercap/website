@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: devices
-  card: "Map a BLE smart lock's services and send GATT write commands."
   kind: procedure
   modules: [ble]
   difficulty: intermediate
@@ -32,25 +31,15 @@ howto:
       text: Turn ble.recon off and run ble.clear to reset the collected devices after the test.
 ---
 
-Bettercap's BLE module can scan for a Bluetooth Low Energy smart lock. It can list the lock's GATT services and characteristics.
+Bettercap's BLE module can scan for a Bluetooth Low Energy smart lock, enumerate its GATT services and characteristics, and write hex values to exposed characteristics. On some locks that write path is enough to trigger a state change; on others the lock requires pairing, bonding or an application-level authentication step first.
 
-It can also write hex values to some exposed characteristics. On some locks that write path can trigger a state change.
+A smart lock advertises over BLE and exposes a GATT tree once connected: services group characteristics that hold status values, lock commands, configuration or credentials. Bettercap connects to the chosen MAC address, prints that tree, and can write raw bytes to any characteristic UUID. Whether a write does anything depends entirely on what the firmware exposes and which access checks guard it.
 
-Other locks require pairing, bonding or an app-level check first. The result depends on what the firmware exposes and which checks guard it.
-
-A smart lock advertises over BLE and exposes a GATT tree once connected. Services group characteristics that hold status, lock commands, settings or keys.
-
-Bettercap connects to the chosen MAC address and prints that tree. It can also write raw bytes to a characteristic UUID.
-
-You need Bettercap 2.43.0 on Linux, macOS or Windows with a working Bluetooth adapter. The lock must also be advertising within range.
-
-The module docs include a Loccess smart lock demo video as an example. There is no single lock protocol or universal bypass here.
-
-Many locks require a login or refuse connections. Each OS Bluetooth stack also exposes restricted characteristics in its own way.
+You need Bettercap 2.43.0 on Linux, macOS or Windows with a working Bluetooth adapter, and a lock that is advertising within range. The module documentation includes a Loccess smartlock demonstration video as an example, but there is no universal lock protocol or bypass here. Many locks require authentication or refuse connections, and platform BLE stacks differ in how they expose restricted characteristics.
 
 ## Step 1 - Scan for BLE locks
 
-Start an interactive Bettercap session and enable BLE discovery. The module scans nonstop and records address, name, signal strength and last-seen time.
+Start an interactive Bettercap session and enable BLE discovery. The module scans continuously and records address, name, signal strength and last-seen time.
 
 **Shell**
 ```bash
@@ -64,95 +53,65 @@ set ble.show.limit 15
 ble.show
 ```
 
-Look for rows whose name matches the lock or whose MAC address you know. RSSI helps separate the lock from other nearby devices.
-
-Radio conditions make it a rough guide at best.
-
-On Linux set `ble.device` before starting if you have several adapters.
+Look for rows whose name matches the lock or whose MAC address you already know. RSSI helps separate the lock from other nearby peripherals, though radio conditions make it a rough guide. On Linux set `ble.device` before starting if you have several adapters.
 
 **Checkpoint:** `ble.show` shows the lock's MAC address and a plausible RSSI.
 
 ## Step 2 - Enumerate the lock GATT tree
 
-Connect to the lock and dump its services and characteristics. Listing needs `ble.recon on` to stay active.
-
-It also uses the link timeout `ble.timeout`.
+Connect to the lock and dump its services and characteristics. Enumeration requires `ble.recon on` to remain active and respects the connection timeout `ble.timeout`.
 
 **Bettercap session**
 ```text
 ble.enum AA:BB:CC:DD:EE:FF
 ```
 
-The output lists service and characteristic UUIDs. It also shows any values the lock returns without pairing.
-
-If the link times out, the lock may be asleep or out of range. It may also be linked to its phone app already.
-
-Close the phone app or press the lock's wake button and retry.
+The output lists service UUIDs, characteristic UUIDs and any values the lock returns without pairing. If the connection times out, the lock may only accept connections when awoken, may have moved out of range, or may already be connected to its phone app. Disconnect the legitimate app or press the lock's wake button and retry.
 
 **Checkpoint:** the enumeration prints at least one service and characteristic for the lock.
 
 ## Step 3 - Map the characteristics to lock functions
 
-Study the GATT listing. Standard services like Device Information or Battery Service confirm the device.
-
-Custom vendor UUIDs usually hold the lock-specific commands.
-
-Operate the lock with its normal app or keypad, then compare values. That shows which characteristics change.
+Study the GATT listing. Standard services such as Device Information or Battery Service help confirm you are looking at the right device; custom vendor UUIDs usually hold the lock-specific commands. Compare values before and after operating the lock with its normal app or keypad to see which characteristics change.
 
 **Bettercap session**
 ```text
 ble.show
 ```
 
-Note each characteristic UUID and its observed value. Then list the device again after a physical lock action to find status fields.
-
-Command characteristics may stay read-only until pairing. Some values are write-only, while others send notifications instead of readable data.
-
-A blank value is not zero. It means the lock did not return data.
+Note every characteristic UUID and its observed value, then enumerate again after a physical lock operation to find status characteristics. Writable command characteristics may not appear writable until paired, and some values are write-only or return notifications instead of readable data. A blank value is not zero; it means the lock did not return data.
 
 **Checkpoint:** you have a shortlist of characteristic UUIDs with observed values and suspected roles.
 
 ## Step 4 - Send a write command to a characteristic
 
-Write a hex payload to the candidate characteristic. Payload length and byte order must match what the lock expects.
-
-There is no shared command format across locks.
+Write a hex payload to the candidate characteristic. Payload length and byte order must match what the lock expects; there is no generic command format across locks.
 
 **Bettercap session**
 ```text
 ble.write AA:BB:CC:DD:EE:FF 234bfbd5e3b34536a3fe723620d4b78d ffffffffffffffff
 ```
 
-Start with the payload format from the characteristic value or the vendor app traffic. One wrong byte can be ignored, cause a disconnect or put the lock in an error state.
-
-If the write fails, the characteristic may be read-only or need authentication. It may also reject the length at the current MTU.
-
-Retry only after changing one item: payload, UUID or pairing state.
+Start with the payload format suggested by the characteristic value or the vendor app's traffic. A single wrong byte can be ignored, trigger a disconnect or put the lock into an error state. If the write fails, the characteristic may be read-only, require authentication, or reject the length at the current MTU. Retry only after changing one variable: payload, UUID or pairing state.
 
 **Checkpoint:** `ble.write` returns without an error, or reports a specific GATT failure.
 
 ## Step 5 - Reconnect and verify the lock state
 
-List the device again and check the characteristic values and the physical lock. This confirms whether the write changed state.
-
-It also shows if a notification acknowledged it.
+Enumerate again and check the characteristic values and the physical lock. This confirms whether the write changed state or was acknowledged via a notification.
 
 **Bettercap session**
 ```text
 ble.enum AA:BB:CC:DD:EE:FF
 ```
 
-If the value reverts, the lock likely checks login or expects a command sequence. Some locks accept writes only from a bonded link.
+If the value reverts or the lock stays unchanged, it likely enforces authentication or expects a command sequence. Some locks accept writes only from a bonded connection; in that case, pair through the OS Bluetooth stack, then enumerate again. If the lock disconnects on every write, try the other candidate characteristic or verify whether its payload is checksummed.
 
-In that case, pair through the OS Bluetooth stack and list services again.
-
-If the lock disconnects on every write, try another candidate. Also check whether the payload carries a checksum.
-
-**Checkpoint:** the lock state or a characteristic value changed. You also identified the access check blocking the write.
+**Checkpoint:** the lock state or a characteristic value changed, or you have identified the access check blocking the write.
 
 ## Step 6 - Stop reconnaissance and clear the device list
 
-End the session by stopping discovery and clearing collected devices. This frees the radio and stops stale rows from confusing the next run.
+End the session cleanly by stopping discovery and clearing collected devices. This releases the radio and prevents stale rows from confusing the next run.
 
 **Bettercap session**
 ```text
@@ -161,32 +120,6 @@ ble.clear
 ```
 
 **Checkpoint:** `ble.recon` is off and `ble.show` is empty.
-
-## How services and UUIDs fit together
-
-BLE groups data into services and characteristics. A service holds related values, and each characteristic has a UUID and a value.
-
-Some characteristics are readable, some can be written and some do both. Others only send a notification when state changes.
-
-The UUID tells you what a value is meant to be. The same UUID can appear in more than one service with different meanings.
-
-Bettercap prints these fields in a short tree. Read from top to bottom and match each UUID to its service.
-
-The radio link is short and shared. Keep the host close to the lock and avoid other BLE apps using the same adapter.
-
-Many locks accept one connected host at a time. Close the phone app before you try to connect.
-
-## What a successful write looks like
-
-A write can succeed at the GATT layer and still do nothing useful. The lock may accept the bytes and ignore them.
-
-Look for a change in a status characteristic or in the physical lock. A notification from the lock is another good sign.
-
-If nothing changes, do not send the same frame many times. Compare the payload with a capture from the normal app or keypad.
-
-Keep a short log of UUID, payload and result for each test. That log makes it easy to rule out one bad byte or a wrong handle.
-
-The goal is to show which field controls a state change, not to force every UUID. Measure one change at a time.
 
 ## BLE lock paths and limits
 

@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: network
-  card: "Run an HTTPS proxy behind ARP spoofing and inspect TLS sessions."
   kind: procedure
   modules: [https.proxy, http.proxy, arp.spoof]
   difficulty: intermediate
@@ -35,31 +34,15 @@ howto:
       text: Turn off ARP spoofing first, stop the proxies, and remove the CA from the client trust store.
 ---
 
-Bettercap's `https.proxy` is a transparent intercepting proxy for HTTP over TLS. When a client opens a TLS connection, the proxy fetches the origin certificate.
+Bettercap's `https.proxy` is a transparent intercepting proxy for HTTP over TLS. When a client opens a TLS connection through it, the proxy fetches the original certificate from the destination and re-signs the chain on the fly with its own certificate authority. The client accepts the result only if it trusts that CA, so interception depends on redirection and client trust.
 
-It then re-signs the chain on the fly with its own certificate authority.
+The CA is read from `~/.bettercap-ca.cert.pem` and `~/.bettercap-ca.key.pem` by default, with configurable key bits and authority fields such as common name, country, locality and organization. The proxy listens on `https.proxy.port` (`8083` by default) while `https.port` (`443`) is redirected when the proxy starts, and hostname filters, JavaScript hooks and SSL stripping are separate options.
 
-The client accepts the result only if it trusts that CA. Interception therefore depends on redirection and client trust.
-
-The CA is read from `~/.bettercap-ca.cert.pem` and `~/.bettercap-ca.key.pem` by default. Key bits and authority fields are configurable.
-
-These fields include common name, country, locality and organization.
-
-The proxy listens on `https.proxy.port`, which defaults to `8083`. It redirects `https.port`, which defaults to `443`, when the proxy starts.
-
-Hostname filters, JavaScript hooks and SSL stripping are separate options.
-
-You need Layer 2 access to the client and root privileges. You also need a way to install the CA on the client.
-
-Certificate pinning and Certificate Transparency checks still reject a re-signed certificate. Clients that use their own trust store also reject it.
-
-SSL stripping only tries an HTTP downgrade. It does not bypass HSTS, pinned clients or end-to-end TLS checks.
+You need Layer 2 access to the client, root privileges and the ability to install the CA on the client. Certificate pinning, Certificate Transparency enforcement and clients using their own trust stores reject a re-signed certificate even when the CA is trusted. SSL stripping only attempts an HTTP downgrade and does not bypass HSTS, pinned clients or end-to-end TLS validation.
 
 ## Step 1 - Discover the client and gateway
 
-Start Bettercap on the LAN interface and enable passive and active discovery. The host list will then contain the client and gateway.
-
-Use those addresses to set the ARP targets and impersonated gateway. Both values are needed in the next step.
+Start Bettercap on the LAN interface and enable passive and active discovery so the host list contains the client and gateway. Use the resulting addresses to configure the ARP targets and impersonated gateway in the next step.
 
 **Shell**
 ```bash
@@ -77,11 +60,7 @@ net.show
 
 ## Step 2 - Configure the HTTPS proxy CA
 
-Point Bettercap at the CA certificate and key files. You can also set the authority fields used when the CA is generated.
-
-The default files are `~/.bettercap-ca.cert.pem` and `~/.bettercap-ca.key.pem`. The `https.proxy.certificate.bits` value defaults to 4096 bits.
-
-If you already manage a CA, set both paths to the matching certificate and key files.
+Point Bettercap at the CA certificate and key files and optionally set the authority fields used when the CA is generated. The default files are `~/.bettercap-ca.cert.pem` and `~/.bettercap-ca.key.pem`, and `https.proxy.certificate.bits` defaults to 4096 bits. If you already manage a CA, set both paths to the matching certificate and key files.
 
 **Bettercap session**
 ```text
@@ -94,15 +73,11 @@ set https.proxy.certificate.locality Scottsdale
 set https.proxy.certificate.organization "ACME Test"
 ```
 
-**Checkpoint:** the session confirms each value. The certificate path points at the CA certificate you will import into the client.
-
-The key file must remain on the Bettercap host.
+**Checkpoint:** the session confirms each value, and the certificate path points at the CA certificate you will import into the client. The key file must remain on the Bettercap host.
 
 ## Step 3 - Place Bettercap in the traffic path
 
-Narrow `arp.spoof.targets` to the client and enable full-duplex spoofing. This makes the gateway send its replies through Bettercap as well.
-
-Keep `arp.spoof.internal false` to limit redirection to traffic leaving the local subnet. With `arp.spoof.forwarding true`, transit packets continue through the host.
+Narrow `arp.spoof.targets` to the client and enable full-duplex spoofing so the gateway also sends traffic through Bettercap. Keeping `arp.spoof.internal false` limits redirection to traffic leaving the local subnet, while `arp.spoof.forwarding true` lets transit packets continue through the host.
 
 **Bettercap session**
 ```text
@@ -116,9 +91,7 @@ set arp.spoof.forwarding true
 
 ## Step 4 - Start the HTTPS proxy
 
-Set the ports and enable the HTTPS proxy before starting the spoofer. The iptables redirections will then be ready when traffic arrives.
-
-Configure hostname filters, JavaScript hooks and SSL stripping before the proxy starts.
+Set the ports and enable the HTTPS proxy before starting the spoofer, so iptables redirections are in place when traffic arrives. Hostname filters, JavaScript hooks and SSL stripping are configured before the proxy starts.
 
 **Bettercap session**
 ```text
@@ -132,26 +105,18 @@ arp.spoof on
 
 ## Step 5 - Trust the CA on the client
 
-Deliver the CA certificate to the client and install it as a trusted root. On iOS and macOS, install the profile and enable trust for TLS.
-
-On Linux and Windows, import it into the system trust store. Import it into browsers that keep their own certificate store.
+Deliver the CA certificate to the client and install it as a trusted root. On iOS and macOS the certificate profile must be installed and explicitly trusted for TLS; on Linux and Windows import it into the system trust store, and import it into browsers with their own store.
 
 **Shell**
 ```bash
 openssl x509 -in ~/.bettercap-ca.cert.pem -noout -subject -issuer
 ```
 
-**Checkpoint:** the client loads `https://example.com` without a certificate warning. The chain shows the Bettercap CA.
-
-If a warning remains, the CA is missing or installed as a user cert only. It may also not be trusted for TLS.
+**Checkpoint:** the client loads `https://example.com` without a certificate warning and the certificate chain shows the Bettercap CA. If a warning remains, the CA is missing, installed as a user certificate only or not trusted for TLS.
 
 ## Step 6 - Verify and filter HTTPS sessions
 
-Once the client trusts the CA, decrypted requests and responses appear in the event stream. Hostname filters use wildcard expressions.
-
-Changes to `https.proxy.blacklist` and `https.proxy.whitelist` require a proxy restart.
-
-JavaScript modules loaded through `https.proxy.script` can edit requests and responses. They can also emit `https.spoofed-request` and `https.spoofed-response` events.
+With the client trusting the CA, decrypted requests and responses appear in the session event stream. Hostname filters use wildcard expressions; changes to `https.proxy.blacklist` and `https.proxy.whitelist` require restarting the proxy. JavaScript modules loaded through `https.proxy.script` can modify requests and responses and emit `https.spoofed-request` and `https.spoofed-response` events.
 
 **Bettercap session**
 ```text
@@ -178,76 +143,6 @@ net.recon off
 ```
 
 **Checkpoint:** events report the modules stopping and client traffic reaches the gateway directly again. If `http.proxy` was started for downgrade testing, confirm it is also off.
-
-## Quick checks before you start
-
-Read each step before changing settings. A small mistake in a target or port can cut the client off.
-
-Check the current values first.
-
-Confirm the client address and gateway address from the host list. Then write them down for the setup.
-
-Do not rely on memory during later steps.
-
-Check that ports `443` and `8083` are free. A local web server may already hold one of them.
-
-Stop that service or pick another port.
-
-Keep the CA key file on the Bettercap host. Only the certificate file goes to the client.
-
-The client needs the cert to trust the chain.
-
-Test one domain at a time. That makes it easy to see which rule worked.
-
-Add more domains only after the first one loads.
-
-Watch the session for module startup errors. They often point to a busy port or a bad path.
-
-Fix the error before testing from the client.
-
-## What happens during a proxied request
-
-When a client sends TLS traffic to the proxy, the proxy reads the requested hostname. It then opens its own connection to the real server.
-
-The proxy gets the server certificate and checks the hostname. It makes a new certificate signed by the Bettercap CA.
-
-The client sees that new certificate instead of the origin one.
-
-After the handshake, the proxy decrypts the request inside TLS. It forwards the request to the server over a second TLS session.
-
-Responses flow back through the same pair of sessions.
-
-Each side completes a separate handshake. That is why the client must trust the CA.
-
-It is also why pinning inside an app breaks interception.
-
-## Planning the proxy path
-
-Start the proxy before ARP spoofing. The proxy installs port redirection rules when it starts.
-
-Traffic that arrives before those rules exist may bypass the listener.
-
-Keep `arp.spoof.forwarding true` in most setups. Without forwarding, the host receives traffic but does not relay it.
-
-The client then loses connectivity.
-
-Full-duplex spoofing matters when the gateway replies directly to the client. It makes the gateway send return traffic through Bettercap.
-
-Hostname filters are checked per connection. A blacklist entry `*` with a whitelist of chosen domains limits which sites are intercepted.
-
-Restart the proxy after changing either list.
-
-Proxy hooks run JavaScript around requests and responses. They can edit headers or bodies and emit request and response events.
-
-They do not help when the client rejects the TLS chain.
-
-Choose ports that are free on the host. A busy port stops the listener from starting.
-
-Then inspect the event stream to confirm startup.
-
-Clear failing entries from the filter lists. A typo in a wildcard can skip a site you expected to intercept.
-
-Retest with one domain before adding a longer list.
 
 ## Decision and limits
 

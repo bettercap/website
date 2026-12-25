@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: network
-  card: "Hijack IPv6 router discovery and DHCPv6 DNS settings."
   kind: procedure
   modules: [ndp.spoof, dhcp6.spoof, dns.spoof]
   difficulty: advanced
@@ -35,33 +34,15 @@ howto:
       text: Stop dns.spoof, dhcp6.spoof, ndp.spoof and optional servers, then let the client renew its IPv6 configuration.
 ---
 
-Bettercap can redirect IPv6 discovery and DNS settings with `ndp.spoof` and `dhcp6.spoof`. IPv6 hosts use Neighbor Discovery for local address resolution.
+Bettercap can redirect IPv6 discovery and DNS configuration with `ndp.spoof` and `dhcp6.spoof`. IPv6 hosts use Neighbor Discovery for local address resolution and listen for router advertisements that supply prefixes and default routers. Dual-stack clients can accept DNS settings from DHCPv6 while keeping a working IPv4 connection, which is the behavior the documented mitm6-style workflow relies on.
 
-They also listen for router advertisements that supply prefixes and default routers.
+`ndp.spoof` sends forged neighbor and router advertisements. `ndp.spoof.neighbour` defaults to `fe80::1` and `ndp.spoof.prefix` defaults to `d00d::` with length `64` and a router lifetime of `10` seconds. `dhcp6.spoof` replies to DHCPv6 solicitations and must be used together with `dns.spoof` to answer the queries that follow; `dhcp6.spoof.domains` defaults to a list of common domains and can be narrowed to match.
 
-Dual-stack clients can accept DNS settings from DHCPv6. Their IPv4 connection keeps working at the same time.
-
-The documented mitm6-style workflow relies on this behavior.
-
-`ndp.spoof` sends forged neighbor and router advertisements. `ndp.spoof.neighbour` defaults to `fe80::1`.
-
-`ndp.spoof.prefix` defaults to `d00d::` with length `64`. The router lifetime defaults to `10` seconds.
-
-`dhcp6.spoof` replies to DHCPv6 solicitations. It must be used with `dns.spoof` to answer the queries that follow.
-
-`dhcp6.spoof.domains` defaults to a list of common domains. You can narrow that list to match the DNS spoofer.
-
-You need an IPv6-capable interface and a target that accepts router advertisements or DHCPv6. Several conditions prevent the spoof from working.
-
-These include IPv6 disabled on the client and clients that ignore these messages. RA Guard on the switch or an IPv6 firewall on the host also blocks it.
-
-`ndp.ban on` is a separate ban mode that breaks target connectivity. Use `ndp.spoof on` when the goal is redirection.
+You need an IPv6-capable interface and a target that accepts router advertisements or DHCPv6. Clients with IPv6 disabled, clients that ignore these messages, RA Guard on the switch or an IPv6 firewall on the host all prevent the spoof from taking effect. `ndp.ban on` is a separate ban mode that deliberately breaks target connectivity, so use `ndp.spoof on` when the goal is redirection.
 
 ## Step 1 - Inspect IPv6 targets
 
-Start Bettercap on the LAN interface and enable discovery. The host table will then be populated.
-
-Also check the interface IPv6 addresses and the kernel neighbor table. This confirms that the segment uses IPv6 and reveals the target address.
+Start Bettercap on the LAN interface and enable discovery so the host table is populated. In parallel, check the interface IPv6 addresses and the kernel's IPv6 neighbor entries to confirm the segment uses IPv6 and to record the target address.
 
 **Shell**
 ```bash
@@ -81,15 +62,11 @@ net.probe on
 net.show
 ```
 
-**Checkpoint:** the interface has an IPv6 link-local or global address. The target's IPv6 address appears in the neighbor table or host list.
-
-If the interface has no IPv6 address, stop here.
+**Checkpoint:** the interface has an IPv6 link-local or global address and the target's IPv6 address appears in the neighbor table or host list. If no IPv6 address exists on the interface, stop here.
 
 ## Step 2 - Configure NDP spoofing
 
-Set the target address and the advertisement values. `ndp.spoof.neighbour` is the neighbor address announced to the target.
-
-`ndp.spoof.prefix`, `ndp.spoof.prefix.length` and `ndp.spoof.router_lifetime` shape the router advertisement. Clearing neighbor disables neighbor advertisements, and clearing prefix disables router advertisements.
+Set the target address and the advertisement values. `ndp.spoof.neighbour` is the neighbor address announced to the target, while `ndp.spoof.prefix`, `ndp.spoof.prefix.length` and `ndp.spoof.router_lifetime` shape the router advertisement; clearing neighbor disables neighbor advertisements and clearing prefix disables router advertisements.
 
 **Bettercap session**
 ```text
@@ -100,15 +77,11 @@ set ndp.spoof.prefix.length 64
 set ndp.spoof.router_lifetime 10
 ```
 
-**Checkpoint:** the session confirms the target IPv6 address and advertisement parameters. An empty `ndp.spoof.targets` sends router advertisements without a specific victim list.
-
-Setting targets limits both targeted messages.
+**Checkpoint:** the session confirms the target IPv6 address and advertisement parameters. Leaving `ndp.spoof.targets` empty produces router advertisements without a specific victim list, while setting it limits both targeted messages.
 
 ## Step 3 - Start NDP spoofing
 
-With the parameters in place, `ndp.spoof on` sends forged router and neighbor advertisements. Targets that accept them place Bettercap on the IPv6 path.
-
-That prepares them for the DHCPv6 and DNS replies that follow.
+With the parameters in place, `ndp.spoof on` starts sending forged router and neighbor advertisements. Targets that accept them place Bettercap on the IPv6 path, which prepares them for the DHCPv6 and DNS replies that follow.
 
 **Bettercap session**
 ```text
@@ -116,15 +89,11 @@ ndp.spoof on
 events.show 20
 ```
 
-**Checkpoint:** events report `ndp.spoof` starting and the target keeps connectivity through the gateway. To cut the target off on purpose, `ndp.ban on` runs the module in ban mode.
-
-Target connectivity then fails, and `ndp.ban off` stops that mode.
+**Checkpoint:** events report `ndp.spoof` starting and the target still has connectivity through the gateway path. If you intentionally want to cut the target off, `ndp.ban on` runs the module in ban mode instead and makes target connectivity fail; `ndp.ban off` stops it.
 
 ## Step 4 - Configure DHCPv6 and dns.spoof
 
-Configure matching domain lists for the DHCPv6 reply and the DNS spoofer. Also select the IPv4 address that spoofed DNS answers should return.
-
-The optional local HTTP server serves files when a redirected request reaches Bettercap. It mirrors the documented mitm6 caplet flow.
+Configure matching domain lists for the DHCPv6 reply and the DNS spoofer, and select the IPv4 address that spoofed DNS answers should return. The optional local HTTP server serves files when a redirected request reaches Bettercap, mirroring the documented mitm6 caplet flow.
 
 **Bettercap session**
 ```text
@@ -135,15 +104,11 @@ set http.server.path /var/www/html
 http.server on
 ```
 
-**Checkpoint:** both domain lists match and `dns.spoof.address` is reachable from the client. The optional HTTP server also reports startup.
-
-Skip `http.server` if only DNS answers are needed.
+**Checkpoint:** both domain lists match, `dns.spoof.address` is reachable from the client, and the optional HTTP server reports startup. Skip `http.server` if only DNS answers are needed.
 
 ## Step 5 - Start DHCPv6 and DNS spoofing
 
-Start `dhcp6.spoof` first. Clients then receive a DHCPv6 reply that names Bettercap as the DNS server.
-
-Start `dns.spoof` next to answer the resulting queries. DHCPv6 changes the resolver setting and `dns.spoof` supplies the forged records.
+Start `dhcp6.spoof` first so clients receive the DHCPv6 reply with Bettercap as DNS server, then start `dns.spoof` to answer the resulting queries. The two modules work as a pair: DHCPv6 changes the resolver setting and `dns.spoof` supplies the forged records.
 
 **Bettercap session**
 ```text
@@ -156,9 +121,7 @@ events.show 20
 
 ## Step 6 - Verify client resolver and DNS answers
 
-On the target client, inspect the full network setup. Query one of the spoofed names as well.
-
-A working relay shows Bettercap's IPv6 address as the DNS server. It returns the configured IPv4 address for the domain.
+On the target client, inspect the full network configuration and query one of the spoofed names. A working relay shows Bettercap's IPv6 address as the DNS server and returns the configured IPv4 address for the domain.
 
 **Shell (Windows client)**
 ```powershell
@@ -171,15 +134,11 @@ nslookup microsoft.com
 events.show 50
 ```
 
-**Checkpoint:** `ipconfig /all` lists the Bettercap DNS server and `nslookup` returns `192.168.1.50`. The event stream shows the matching query and response.
-
-If the server address did not change, the client is ignoring router or DHCPv6 messages.
+**Checkpoint:** `ipconfig /all` lists the Bettercap DNS server, `nslookup` returns `192.168.1.50`, and the event stream shows the matching query and response. If the server address did not change, the client is ignoring router or DHCPv6 messages.
 
 ## Step 7 - Stop spoofers and restore state
 
-Stop the DNS and DHCPv6 spoofers. Then stop NDP spoofing, the optional HTTP server and discovery.
-
-Clients revert when the router lifetime, DHCPv6 lease or neighbor cache expires. Renew the connection on the client if it keeps stale settings.
+Stop the DNS and DHCPv6 spoofers, stop NDP spoofing and the optional HTTP server, and disable discovery. Clients revert when the router lifetime, DHCPv6 lease or neighbor cache expires, so renew the connection on the client if it keeps stale settings.
 
 **Bettercap session**
 ```text
@@ -192,58 +151,6 @@ net.recon off
 ```
 
 **Checkpoint:** events report the modules stopping and the client returns to its normal IPv6 resolver after renewal. If `ndp.ban on` was used instead of `ndp.spoof on`, stop it with `ndp.ban off`.
-
-## How IPv6 redirection fits together
-
-IPv6 hosts find local neighbors with neighbor solicitation and advertisement messages. They find routers through router advertisements.
-
-Both messages are unauthenticated on a normal local link.
-
-`ndp.spoof` sends these messages toward the target. The target updates its neighbor or router entry.
-
-It then sends traffic toward the address that Bettercap announced.
-
-Router advertisements carry a prefix and a lifetime. The lifetime controls how long the client keeps the learned route.
-
-A short lifetime means the client forgets the route sooner.
-
-Neighbor advertisements map an IPv6 address to a link-layer address. Clearing the neighbor value disables that part.
-
-Clearing the prefix disables the router advertisement part.
-
-DHCPv6 is a separate step. The spoofed reply tells the client which DNS server to use.
-
-`dns.spoof` then answers the actual queries.
-
-Pair the two modules with the same domain list. A mismatch leaves the client pointing at Bettercap for names the spoofer does not answer.
-
-The client then sees lookup failures.
-
-## Verifying each layer
-
-Check the client resolver setting first. A changed DNS server shows that NDP or DHCPv6 worked.
-
-Then query a listed name.
-
-An unchanged resolver setting points to a delivery problem. The client may ignore router advertisements or DHCPv6 replies.
-
-A switch guard or host firewall can also drop them.
-
-An answered query with the wrong address points to the DNS setup. Check `dns.spoof.address` and the domain list.
-
-Confirm that the address is reachable from the client.
-
-Keep the modules running during tests. Router lifetime, DHCPv6 leases and neighbor caches expire over time.
-
-The spoof must keep answering or the client reverts.
-
-Stop the modules in reverse order. Stop DNS and DHCPv6 spoofing, then NDP spoofing.
-
-Stop optional servers and discovery last.
-
-The client may keep the old resolver until its lease or cache expires. Renew the connection or wait for the timers.
-
-Then confirm that normal resolution returns.
 
 ## Decision and limits
 

@@ -21,36 +21,6 @@ Use DOT for diagrams and JSON for further analysis. Review identifiers and priva
 
 See [network inventory](/modules/ethernet/) and [session events](/modules/core/eventsstream/) for the observations behind a diagram.
 
-## How the graph is built
-
-The graph module listens to session observations while it runs. It turns each useful observation into a node or an edge.
-
-Nodes hold entities such as hosts, access points and Bluetooth devices. Edges hold the links found between those entities.
-
-The module keeps this structure in memory during the session. It can also store data under the configured base path.
-
-The map reflects what bettercap observed, not what exists at every moment. The module does not scan the network by itself.
-
-It depends on other modules for input. A LAN module may report a new endpoint.
-
-A Wi-Fi module may report an association. A Bluetooth module may report a nearby device.
-
-The graph combines these reports into one view. This design keeps discovery and drawing separate.
-
-It also means the quality of the map depends on the active modules. Start the graph before the modules that produce observations.
-
-If you start it later, early events may be missing from the map. Check the session event stream when a node does not appear.
-
-An event may show a device that never reached the graph. Confirm that the graph module is running at that time.
-
-Then confirm that the event type is one the graph accepts. Missing links often come from a module that was stopped too early.
-
-The graph is a session view, not a full asset database. Restarting bettercap creates a new session state.
-
-Use an export when you need a durable record. Record the modules that were active during the session.
-
-That context helps explain gaps in the diagram. It also helps compare two exports taken on different days.
-
 ## Reading a network map
 
 Consider a laptop called Cedar and a lab access point called Maple. Bettercap can represent one Wi-Fi association with two directed links.
@@ -76,52 +46,6 @@ See the [relationship definitions](https://github.com/bettercap/bettercap/blob/v
 By default, the JSON export omits nodes without a connection. A device can appear in the session inventory and still be missing from the exported diagram.
 
 The [privacy filter](https://github.com/bettercap/bettercap/blob/v2.43.0/modules/graph/to_json.go) masks parts of MAC addresses. Review names, timestamps and any location data separately before sharing.
-
-## Choosing an export
-
-Use DOT when the next step is a picture. A diagram makes topology and clusters easy to see.
-
-Use JSON when the next step is analysis. A script can read nodes and edges without parsing text.
-
-Both exports can filter by one optional MAC address. That filter is useful when a large map hides one device.
-
-Export the full map first if you need the surrounding context. The DOT layout setting changes how the renderer places nodes.
-
-The default layout works well for many small maps. Other layouts can spread dense clusters in different ways.
-
-The distance between two nodes is not a measurement of signal or traffic. Read the arrow labels for meaning.
-
-Do not infer link quality from line length. The JSON export omits unconnected nodes by default.
-
-Set the disconnected option when isolated devices matter. This keeps a diagram focused on relationships in the default case.
-
-It can also hide a device that was seen but never linked. Check the session inventory before concluding that a device was absent.
-
-The disconnected option changes the output only, not the stored map. Output file names come from the dot and json output settings.
-
-Choose clear names when you take several exports. The graph name appears in DOT output and helps label the diagram.
-
-Keep the layout and name stable across reports. Stable settings make two diagrams easier to compare.
-
-## Practical notes
-
-Review privacy before sharing any export. MAC masking is only one part of the review.
-
-Hostnames, SSIDs, aliases and timestamps can identify a place. A device vendor can also narrow down a location.
-
-Treat every export as sensitive session data. Check the arrow direction against the relationship table.
-
-A single association creates two directed links. Count the association once when you summarize the map.
-
-A BLE sighting is weaker evidence than a Wi-Fi association. Do not merge different kinds of links without context.
-
-The linked source files define each direction and creation rule. Exports describe one session.
-
-Run another session when you need a fresh view. Compare exports by node identifiers and edge labels.
-
-Expect some identifiers to change between captures. Note the scan modules and filters used for each export.
-
-This makes differences easier to explain.
 
 ## Commands
 

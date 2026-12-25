@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: devices
-  card: "Read CAN traffic, list ECUs, load DBC files and decode OBD-II."
   kind: procedure
   modules: [canbus]
   difficulty: intermediate
@@ -34,27 +33,15 @@ howto:
       text: Turn can.recon off and run can.clear to reset the collected devices before the next run.
 ---
 
-Bettercap reads Controller Area Network (CAN) frames from several inputs. It can use a Linux SocketCAN interface, a UDP transport or a saved candump log.
+Bettercap reads Controller Area Network (CAN) frames from a Linux SocketCAN interface, a UDP transport or a saved candump log. It lists ECUs, decodes frames with a DBC database or the built-in OBD-II parser, filters output and injects or fuzzes frames.
 
-It lists ECUs and decodes frames with a DBC database or the built-in OBD-II parser. It can also filter output and inject or fuzz frames.
+The transport supplies raw frames; a decoder maps identifiers and bytes to named signals. Bettercap checks a loaded DBC file first, then the OBD-II decoder when enabled, and falls back to displaying the raw identifier and payload when neither matches. That order matters because a wrong DBC file still labels frames, just with the wrong signal names.
 
-The transport supplies raw frames. A decoder maps identifiers and bytes to named signals.
-
-Bettercap checks a loaded DBC file first, then the OBD-II decoder when enabled. If neither matches, it shows the raw identifier and payload.
-
-That order matters because a wrong DBC file still labels frames. It just uses the wrong signal names.
-
-You need access to the CAN bus through a SocketCAN interface or a candump log. The default interface is `can0`, though examples also use `/dev/can0`.
-
-A DBC file must match the vehicle and revision. Standard OBD-II decoding only covers supported PIDs.
-
-Manufacturer-specific signals need their own definitions.
+You need access to the CAN bus through a SocketCAN interface such as `can0` (the module default, though examples also use `/dev/can0`), or a candump log for offline work. A DBC file must match the vehicle and revision, and standard OBD-II decoding only covers supported PIDs. Manufacturer-specific signals need their own definitions.
 
 ## Step 1 - Configure the CAN input
 
-Start an interactive Bettercap session and choose the input. For live traffic, point `can.device` at the SocketCAN interface.
-
-For a recording, set `can.dump` to the candump log.
+Start an interactive Bettercap session and choose the input. For live traffic, point `can.device` at the SocketCAN interface; for a recording, set `can.dump` to the candump log.
 
 **Shell**
 ```bash
@@ -66,7 +53,7 @@ sudo bettercap
 set can.device /dev/can0
 ```
 
-For a candump log instead, use `set can.dump obd2-candump-2023-11-22_031813.log`. Select the UDP transport with `set can.transport udp` when frames arrive over a network socket.
+For a candump log instead, use `set can.dump obd2-candump-2023-11-22_031813.log`. The UDP transport is selected with `set can.transport udp` when frames arrive over a network socket rather than SocketCAN.
 
 **Checkpoint:** the configured interface or log path exists and the session accepts the setting.
 
@@ -79,45 +66,33 @@ Turn on the CAN module. It begins reading frames from the selected transport and
 can.recon on
 ```
 
-If you use a DBC file, load it before or during recon. Frames then decode as they arrive.
-
-On a log, recon consumes recorded frames instead of waiting on a live interface.
+If you use a DBC file, load it before or during recon so frames decode as they arrive. If reading from a log, recon consumes the recorded frames rather than waiting on a live interface.
 
 **Checkpoint:** the session logs CAN frames or decoder output without transport errors.
 
 ## Step 3 - List the detected ECUs
 
-Ask Bettercap which CAN devices and identifiers it has seen. Use those frame IDs to look them up in a DBC file.
-
-You can also target those IDs with injection and fuzzing.
+Ask Bettercap which CAN devices and identifiers have been observed. This gives you frame IDs to look up in a DBC file or to target with injection and fuzzing.
 
 **Bettercap session**
 ```text
 can.show
 ```
 
-Record the identifiers you care about and the traffic pattern around them. On a live bus, traffic changes all the time.
-
-In a candump log, the same IDs repeat on each replay.
+Record the identifiers you care about and the traffic pattern around them. On a live bus, traffic changes constantly; in a candump log, the same IDs repeat deterministically on each replay.
 
 **Checkpoint:** `can.show` returns at least one ECU or frame identifier.
 
 ## Step 4 - Decode traffic with a DBC or OBD-II
 
-Load a DBC file describing the protocol. Bettercap parses every incoming frame automatically and can also use the database for fuzzing later.
-
-The docs point to CSS Electronics and comma.ai open DBC collections as sources.
+Load a DBC file describing the protocol. Bettercap parses every incoming frame automatically and can also use the database for fuzzing later. The docs point to CSS Electronics and comma.ai open DBC collections as sources.
 
 **Bettercap session**
 ```text
 can.dbc.load css-electronics/obd2-pack-v5/obd2-dbc/CSS-Electronics-11-bit-OBD2-v2.2.dbc
 ```
 
-For standard OBD-II parameter IDs without a DBC, enable the built-in parser. Run `set can.parse.obd2 true` in the session.
-
-DBC definitions take precedence over OBD-II. If a DBC contains the frame ID, Bettercap uses that definition.
-
-Manufacturer-specific PIDs still need a DBC.
+For standard OBD-II parameter IDs without a DBC, enable the built-in parser with `set can.parse.obd2 true`. DBC definitions take precedence over OBD-II: if a DBC contains the frame ID, Bettercap uses that definition. Manufacturer-specific PIDs still need a DBC.
 
 **Checkpoint:** decoded signal names or OBD-II PID values appear instead of only raw hex bytes.
 
@@ -130,28 +105,20 @@ Send one raw frame as `id#hex-data`. The payload is the data bytes in hex; the i
 can.inject 0#aabbccddee
 ```
 
-A single injection helps confirm the interface and shows how another ECU reacts. Keep the payload valid for classic CAN, up to eight bytes.
-
-Expect the injected frame to appear alongside real traffic.
-
-Injected frames can change ECU behavior, so use exact IDs and short payloads when testing.
+A single injection helps confirm you have the right interface and that another ECU responds or changes state. Keep the payload length valid for classic CAN (up to eight bytes) and expect the frame to appear alongside real traffic. Injected frames can change ECU behavior, so use exact IDs and short payloads when testing.
 
 **Checkpoint:** the injected frame appears in the session output or produces an observable response.
 
 ## Step 6 - Filter and read decoded output
 
-Set a boolean expression to limit which frames are reported. Use the filter when the log or bus is noisy.
-
-It keeps output to one identifier or decoded field.
+Set a boolean expression to limit which frames are reported. This is useful when the log or bus is noisy and you only want one identifier or a decoded field.
 
 **Bettercap session**
 ```text
 set can.filter id == 0x0c
 ```
 
-Run `set can.filter ""` to clear the filter. With a DBC loaded, decoded frames show signal names and values from the matching definition.
-
-With only raw frames, the bytes are still visible. Their physical meaning remains unknown.
+Run `set can.filter ""` to clear the filter. With a DBC loaded, decoded frames show signal names and values from the matching definition; with only raw frames, the bytes are still visible but their physical meaning remains unknown.
 
 **Checkpoint:** only frames matching the filter appear in the output.
 
@@ -166,64 +133,6 @@ can.clear
 ```
 
 **Checkpoint:** `can.recon` is off and `can.show` is empty.
-
-## What each step does
-
-A CAN bus carries short frames with an identifier and up to eight data bytes. Many ECUs share the same bus.
-
-They send periodic status frames and react to commands.
-
-The SocketCAN interface gives Linux a network-like view of the bus. Bettercap opens that interface and reads every frame it sees.
-
-With a candump log, it reads recorded frames instead.
-
-Recon builds a list of identifiers and devices. `can.show` prints that list.
-
-The list helps you find IDs worth decoding or testing.
-
-A DBC file describes how bytes inside each frame map to signals. It also records scaling and units.
-
-The matching revision matters because small bit changes alter the meaning.
-
-The OBD-II parser handles standard diagnostic parameter IDs. It is useful for quick checks on a vehicle.
-
-A DBC is still needed for vendor-specific data.
-
-Injection puts one raw frame on the bus. The frame can trigger an ECU response or change state.
-
-Keep payloads short and choose the ID carefully.
-
-## Reading logs and live traffic
-
-Live traffic changes from moment to moment. Logs repeat in the same order on every replay.
-
-Use a log when you need repeatable tests.
-
-Start with a narrow filter when output is busy. A single identifier keeps the view readable.
-
-Clear the filter to return to all frames.
-
-A frame can match the filter even when no decoder knows it. In that case you still see the raw bytes.
-
-Load a DBC or enable OBD-II to get labels.
-
-Stop recon and clear the device list between runs. The next recon starts with a clean state.
-
-A log replay starts again from the first frame.
-
-## Common failure checks
-
-Empty output usually means the input is wrong. Check the interface name or the log path.
-
-A Linux CAN interface must be up before Bettercap can read it.
-
-Wrong labels usually mean the DBC does not match the vehicle. Try another revision and verify units.
-
-Confirm that the ID exists in the file.
-
-An injected frame can affect real ECUs. Use a recording or an isolated bus for broad tests.
-
-For more on replay, see the related fuzz guide.
 
 ## Input and decoder choices
 

@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: devices
-  card: "Scan, sniff and inject against 2.4 GHz wireless keyboards and mice."
   kind: procedure
   modules: [hid]
   difficulty: advanced
@@ -34,23 +33,11 @@ howto:
       text: Turn hid.recon off and clear collected devices with hid.clear when the run is complete.
 ---
 
-Bettercap's HID module targets 2.4 GHz wireless keyboards and mice. Many MouseJack-era receivers use this proprietary radio band.
+Bettercap's HID module works against 2.4 GHz wireless keyboards and mice, the proprietary radio band used by many MouseJack-era receivers, not Bluetooth Low Energy. It scans for devices, sniffs payloads from a chosen address, and injects DuckyScript as if it were the legitimate keyboard or mouse.
 
-It is not Bluetooth Low Energy.
+The module needs a Nordic nRF24LU1+ dongle running Bastille's RFStorm firmware. Supported hardware is the CrazyRadio PA, the SparkFun nRF24LU1+ breakout, and the Nordic-based Logitech Unifying C-U0007. With the firmware loaded, `dmesg` reports the dongle as `Research Firmware` from `RFStorm`, which Bettercap uses to talk to it.
 
-The module scans for devices and sniffs payloads from a chosen address. It can also inject DuckyScript as if it were the real keyboard or mouse.
-
-The module needs a Nordic nRF24LU1+ dongle with Bastille RFStorm firmware. Supported hardware includes the CrazyRadio PA, the SparkFun nRF24LU1+ breakout and the Nordic-based Logitech Unifying C-U0007.
-
-With the firmware loaded, `dmesg` reports the dongle as `Research Firmware` from `RFStorm`. Bettercap uses those strings to talk to the dongle.
-
-You need one of those dongles with RFStorm firmware. You also need Bettercap 2.43.0 and a target device within 2.4 GHz range.
-
-Support is limited to receiver models listed in the module docs.
-
-Other devices on the band may use BLE or another proprietary protocol.
-
-The payload reaches the target only through the targeted receiver address. Range and channel hopping affect reliability.
+You need one of those dongles with RFStorm firmware, Bettercap 2.43.0, and a target device within 2.4 GHz range. Support is limited to the receiver models listed in the module documentation; other devices on the same band may use BLE or a different proprietary protocol. The payload reaches the target only through the targeted receiver address, so range and channel hopping affect reliability.
 
 ## Step 1 - Flash and verify the RFStorm dongle
 
@@ -61,11 +48,7 @@ Flash a supported dongle with the Bastille RFStorm firmware and connect it over 
 dmesg | tail -20
 ```
 
-Look for a line containing `Product: Research Firmware` and `Manufacturer: RFStorm`. A stock Logitech or CrazyRadio dongle will not present these strings.
-
-The module cannot drive a dongle without RFStorm firmware.
-
-If the strings are missing, reflash or try another USB port.
+Look for a line containing `Product: Research Firmware` and `Manufacturer: RFStorm`. A stock Logitech or CrazyRadio dongle without RFStorm firmware will not present these strings and the module cannot drive it. If the strings are missing, reflash or try another USB port.
 
 **Checkpoint:** `dmesg` shows the RFStorm Research Firmware device.
 
@@ -84,38 +67,26 @@ hid.recon on
 hid.show
 ```
 
-Each row includes the device address and last-seen information. Rows are sorted by MAC by default.
-
-Narrow the list with `hid.show.filter`, `hid.show.exclude` and `hid.show.limit`. Raise or lower `hid.ttl` if devices vanish from the list.
-
-Known supported models include Microsoft Wireless Keyboard 800 and Logitech K400r. The list also includes Logitech K750, Dell KM636 and AmazonBasics MG-0975.
-
-Several mice are supported as well.
+Each row includes the device address and last-seen information, sorted by MAC by default. Narrow the list with `hid.show.filter`, `hid.show.exclude` and `hid.show.limit`, and raise or lower `hid.ttl` if devices vanish from the list. Known supported models include Microsoft Wireless Keyboard 800, Logitech K400r, Logitech K750, Dell KM636 and AmazonBasics MG-0975, plus several mice.
 
 **Checkpoint:** `hid.show` lists the target keyboard or mouse address.
 
 ## Step 3 - Sniff the target address
 
-Start sniffing the chosen address to collect payloads. The module uses payloads to determine the device type.
-
-It can also sniff automatically once a device is detected. Each automatic window lasts `hid.sniff.period` milliseconds.
+Start sniffing the chosen address to collect payloads. The module uses payloads to determine the device type and can automatically sniff once a device is detected for `hid.sniff.period` milliseconds.
 
 **Bettercap session**
 ```text
 hid.sniff 32:26:9f:a4:08
 ```
 
-Watch the session output while using or moving the target device. According to the module docs, use `clear` to stop collecting once you have seen enough traffic.
-
-Ping attempts during sniffing use `hid.ping.period` milliseconds; shorter periods probe more often but add traffic.
+Watch the session output while using or moving the target device. According to the module docs, use `clear` to stop collecting once you have seen enough traffic. Ping attempts during sniffing use `hid.ping.period` milliseconds; shorter periods probe more often but add traffic.
 
 **Checkpoint:** payloads or device-type identification appear for the target address.
 
 ## Step 4 - Prepare the DuckyScript payload
 
-Write a plain DuckyScript file for the target's keyboard layout. Commands go one per line.
-
-Use `DELAY` between lines to give the target system time. It needs time to open windows and process input.
+Write a plain DuckyScript file for the target's keyboard layout. Commands are one per line, with `DELAY` used between lines to give the target operating system time to open windows and process input.
 
 **DuckyScript file**
 ```text
@@ -128,34 +99,26 @@ STRING echo ready
 ENTER
 ```
 
-Keep the payload short and add delays after shortcuts that open applications. Some modifiers and characters map differently on non-US keyboards.
-
-The layout passed to `hid.inject` must match the target keyboard.
+Keep the payload short and include delays after shortcuts that open applications. Some modifiers and characters map differently on non-US keyboards, so the layout passed to `hid.inject` must match the target keyboard.
 
 **Checkpoint:** `ducky.txt` exists and contains valid DuckyScript commands.
 
 ## Step 5 - Inject the script with the right layout
 
-Send the DuckyScript as HID frames with the target address and a layout code. The module docs list `US`, `DE`, `FR`, `ES`, `IT`, `GB`, `PT`, `SV`, `NO` and `DK`.
-
-Other listed codes include `FI`, `BE`, `CH`, `BR`, `CA`, `HR`, `RU`, `SI` and `TR`.
+Send the DuckyScript as HID frames, spoofing the target address with a keyboard layout code. The module docs list `US`, `DE`, `FR`, `ES`, `IT`, `GB`, `PT`, `SV`, `NO`, `DK`, `FI`, `BE`, `CH`, `BR`, `CA`, `HR`, `RU`, `SI` and `TR`.
 
 **Bettercap session**
 ```text
 hid.inject 32:26:9f:a4:08 US ducky.txt
 ```
 
-Use the layout of the target system, not your own keyboard. While injection runs, Bettercap sends the parsed frames over the channel sequence.
+Use the layout of the target system, not your own keyboard. While injection runs, Bettercap sends the parsed frames over the channel sequence. If the target is a supported Logitech or Microsoft receiver, the spoofed address must match the one shown in `hid.show`.
 
-If the target is a supported Logitech or Microsoft receiver, use the address from `hid.show`. The spoofed address must be the same one.
-
-**Checkpoint:** the target device acts on the injected keystrokes. The session may also report that the script was sent.
+**Checkpoint:** the target device acts on the injected keystrokes, or the session reports that the script was sent.
 
 ## Step 6 - Force the device type for blind injection
 
-If the receiver is not visible in `hid.show`, you can still address it directly. This works when you know the dongle address.
-
-Set `hid.force.type` to `logitech`, `amazon` or `microsoft` and inject.
+If the receiver or its paired device is not visible in `hid.show`, you can still address it directly when you know the dongle address. Set `hid.force.type` to `logitech`, `amazon` or `microsoft` and inject.
 
 **Bettercap session**
 ```text
@@ -164,11 +127,7 @@ hid.recon on
 hid.inject 32:26:9f:a4:08 US ducky.txt
 ```
 
-The forced type changes the packet framing. It stops the module from waiting for a detected device.
-
-If nothing happens, the address may be wrong or the receiver may be unsupported. Channel hopping may also miss its window.
-
-Increase `hid.hop.period` to dwell longer per channel. For a deeper walkthrough of payload structure, see the [DuckyScript injection guide](/how-to/devices/inject-duckyscript-wireless-dongle/).
+The forced type changes the packet framing and keeps the module from waiting for a detected device. If nothing happens, the address may be wrong, the receiver may not be one of the supported models, or channel hopping may be missing its window. Increase `hid.hop.period` to dwell longer per channel. For a deeper walkthrough of payload structure, see the [DuckyScript injection guide](/how-to/devices/inject-duckyscript-wireless-dongle/).
 
 **Checkpoint:** the forced injection completes and the target responds to the script.
 
@@ -184,66 +143,6 @@ hid.clear
 ```
 
 **Checkpoint:** reconnaissance is off and `hid.show` is empty.
-
-## How the radio link works
-
-The dongle runs custom firmware that lets software send and receive raw 2.4 GHz frames. Bettercap hops across channels to find devices and their traffic.
-
-`hid.hop.period` sets how long it stays on each channel.
-
-Each device has an address shown in `hid.show`. Sniffing uses that address to collect payloads.
-
-The payloads show the device type and receiver behavior.
-
-Injection sends keyboard frames with a spoofed address. The receiver accepts them as input from its paired device.
-
-The target system then acts on the keystrokes.
-
-Channel hopping can miss short packets. A device that talks only during a brief window may not appear.
-
-Slower hopping helps discovery but takes longer.
-
-Distance and radio noise affect both sniffing and injection. Move closer or adjust the antenna for a cleaner signal.
-
-Results can vary between attempts.
-
-## Reading scan output and device types
-
-`hid.show` lists addresses with last-seen data. Rows are sorted by MAC by default.
-
-Filters narrow the table by address or pattern. `hid.ttl` removes devices after they have been idle for a while.
-
-Automatic sniffing starts when a device appears. It lasts for `hid.sniff.period` milliseconds.
-
-A longer window collects more payloads but adds work.
-
-Some receivers are known to work. Examples include Microsoft, Logitech, Dell and AmazonBasics models listed in the docs.
-
-Other receivers fall outside the tested set.
-
-`hid.force.type` sets the packet framing for blind injection. It accepts `logitech`, `amazon` or `microsoft`.
-
-Use it when the receiver is not in the scan table but its address is known.
-
-## Payload and layout notes
-
-DuckyScript commands run one per line. `DELAY` gives the target time to open windows and process input.
-
-Short scripts are easier to verify and debug.
-
-The keyboard layout must match the target system. Layout codes change how characters map to key presses.
-
-A US script on a German system can produce the wrong text.
-
-Injection repeats the target address while sending frames. The receiver must accept that address for the script to arrive.
-
-Confirm the address from a scan when possible.
-
-If nothing happens, check four things. Is the address right?
-
-Is the layout right? Is the receiver supported?
-
-Does channel hopping catch its window?
 
 ## Scope and parameters
 

@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: network
-  card: "Cut a target's IPv4 or IPv6 connectivity with a ban mode."
   kind: procedure
   modules: [arp.spoof, ndp.spoof]
   difficulty: beginner
@@ -33,31 +32,13 @@ howto:
       text: Run arp.ban off and ndp.ban off, then confirm the victim can reach its gateway again and its ARP cache has been restored.
 ---
 
-Bettercap's `arp.spoof` module includes a ban mode. It cuts the target's network access instead of relaying traffic.
+Bettercap's `arp.spoof` includes a ban mode that cuts target connectivity instead of relaying traffic. When you run `arp.ban on`, Bettercap answers the victim with false IPv4 mappings and keeps IP forwarding disabled, so packets headed for the gateway arrive at the Bettercap host and stop there. Stopping the module with `arp.ban off` removes the poisoning and restores the victim's ARP cache by default.
 
-When you run `arp.ban on`, Bettercap answers the victim with false IPv4 mappings. It also keeps IP forwarding disabled.
-
-Packets headed for the gateway arrive at the Bettercap host and stop there.
-
-Stopping the module with `arp.ban off` removes the poison. Bettercap also restores the victim's ARP cache by default.
-
-IPv6 has a separate twin. `ndp.ban on` in `ndp.spoof` sends spoofed Neighbor Advertisements and Router Advertisements.
-
-These break the target's IPv6 access.
-
-Both modes use the same spoofing parameters as their normal variants. That includes target lists, whitelists and interval.
-
-You need root or administrator rights for raw packet injection. The effect depends on the victim accepting dynamic ARP or NDP entries.
-
-Static entries, ARP inspection or RA guard can prevent or undo the ban.
+IPv6 has a separate twin: `ndp.ban on` in `ndp.spoof` sends spoofed Neighbor Advertisements and Router Advertisements that break the target's IPv6 connectivity. Both modes use the same spoofing parameters as their normal spoof variants, including target lists, whitelists and interval. You need root or administrator privileges for raw packet injection. The effect depends on the victim accepting dynamic ARP or NDP entries; static entries, ARP inspection or RA guard can prevent or undo the ban.
 
 ## Step 1 - Identify the target address
 
-Read the victim's IPv4 address, IPv6 address and default gateway from its own configuration. Do this when you have access to the device.
-
-Otherwise, Bettercap can find local hosts with active probing and ARP monitoring.
-
-Enable the probe and reconnaissance modules and let them run for a few seconds.
+Read the victim's IPv4 address, IPv6 address and default gateway from its own network configuration when you have access. Otherwise, Bettercap can discover local hosts with active probing and ARP-cache monitoring. Enable the probe and reconnaissance modules and let them populate for a few seconds.
 
 **Bettercap session**
 ```text
@@ -65,17 +46,13 @@ net.probe on
 net.recon on
 ```
 
-`net.probe` sends discovery probes to local addresses. `net.recon` watches the ARP cache.
+`net.probe` sends discovery probes to local addresses and `net.recon` monitors the ARP cache. Record the victim's address and the gateway address. For the IPv6 path, note the victim's link-local or global IPv6 address as well.
 
-Record the victim's address and the gateway address. For the IPv6 path, also note the victim's IPv6 address.
-
-**Checkpoint:** you have a target IP, its gateway IP and optionally its IPv6 address.
+**Checkpoint:** you have a concrete target IP, its gateway IP, and optionally its IPv6 address.
 
 ## Step 2 - Select the ARP ban target
 
-`arp.spoof.targets` takes a comma-separated list of MAC addresses, IP addresses, IP ranges or aliases. `arp.spoof.whitelist` can exclude hosts that must never be poisoned.
-
-`arp.spoof.interval` controls milliseconds between ARP broadcasts. `arp.spoof.spoofed` controls which address is impersonated and defaults to the gateway.
+`arp.spoof.targets` accepts a comma-separated list of MAC addresses, IP addresses, IP ranges or aliases. With `arp.spoof.whitelist` you can exclude hosts that should never be poisoned. `arp.spoof.interval` controls milliseconds between ARP broadcasts and `arp.spoof.spoofed` controls which address is impersonated, defaulting to the gateway.
 
 **Bettercap session**
 ```text
@@ -83,40 +60,26 @@ set arp.spoof.targets 192.168.1.50
 set arp.spoof.interval 1000
 ```
 
-Replace `192.168.1.50` with the victim address. A range such as `192.168.1.2-4` or a MAC address also works.
+Replace `192.168.1.50` with the victim address. A range such as `192.168.1.2-4` or a MAC address also works. If you want to protect infrastructure addresses during a broader operation, add them to `arp.spoof.whitelist`. Narrow targeting avoids cutting off other clients by mistake.
 
-Add infrastructure addresses to `arp.spoof.whitelist` during a broad run. Narrow targeting avoids cutting off other clients by mistake.
-
-**Checkpoint:** the target string matches only the victim. The interval is short enough for the test window.
+**Checkpoint:** the configured target string matches only the victim, and the interval is short enough for the test window.
 
 ## Step 3 - Start ARP ban mode
 
-Use `arp.ban on` instead of `arp.spoof on`. In ban mode, forwarding is always disabled regardless of `arp.spoof.forwarding`.
-
-The victim then gets no relay through the Bettercap host.
-
-The target's ARP cache entry for the gateway is replaced with the Bettercap host's MAC address.
+Use `arp.ban on` instead of `arp.spoof on`. In ban mode, forwarding is always disabled regardless of `arp.spoof.forwarding`, so the victim gets no relay through the Bettercap host. The target's ARP cache entry for the gateway is replaced with the Bettercap host's MAC address.
 
 **Bettercap session**
 ```text
 arp.ban on
 ```
 
-Bettercap keeps sending spoofed ARP replies at `arp.spoof.interval`. That keeps the false mapping in place.
+Bettercap continues sending spoofed ARP replies according to `arp.spoof.interval` to keep the false mapping in place. Because forwarding is off, packets destined for the gateway are dropped at the Bettercap host rather than forwarded. Traffic to other hosts on the same local subnet may still work if it does not pass through the gateway.
 
-Because forwarding is off, packets for the gateway are dropped at the Bettercap host. They are not forwarded.
-
-Traffic to other hosts on the same local subnet may still work. It does not pass through the gateway.
-
-**Checkpoint:** `arp.ban on` reports the spoofer started. The session shows ARP traffic directed at the target.
+**Checkpoint:** `arp.ban on` reports the spoofer started, and the session shows ARP traffic directed at the target.
 
 ## Step 4 - Verify the target loses connectivity
 
-Run ping from the victim, not from the Bettercap host. First ping the victim's default gateway to check the local mapping.
-
-Then ping an external address to confirm routed traffic fails.
-
-These commands run in a shell on the target.
+Run ping from the victim, not from the Bettercap host. Ping the victim's default gateway first to confirm the local gateway mapping is broken, then ping an external address to confirm routed connectivity fails. These commands run in a shell on the target.
 
 **Shell**
 ```bash
@@ -124,21 +87,13 @@ ping -c 3 192.168.1.1
 ping -c 3 1.1.1.1
 ```
 
-Replace `192.168.1.1` with the actual gateway. In ban mode both commands should time out or fail.
+Replace `192.168.1.1` with the actual gateway. In ban mode both commands should time out or fail with destination unreachable. Local traffic between the victim and another host on the same subnet can remain reachable because it does not use the gateway. If the gateway ping still succeeds, the target may have a static ARP entry or a switch with ARP inspection.
 
-Local traffic between the victim and another host on the same subnet can stay reachable. It does not use the gateway.
-
-If the gateway ping still succeeds, the target may have a static ARP entry. A switch with ARP inspection can also stop the poison.
-
-**Checkpoint:** the victim cannot ping its gateway or the external address while the ban is active.
+**Checkpoint:** the victim cannot ping its gateway or the external address while the ARP ban is active.
 
 ## Step 5 - Ban an IPv6 target with ndp.ban
 
-IPv6 connectivity uses Neighbor Discovery instead of ARP. Set `ndp.spoof.targets` to the victim's IPv6 address and run `ndp.ban on`.
-
-The module sends spoofed Neighbor Advertisements with `ndp.spoof.neighbour` (default `fe80::1`).
-
-It sends Router Advertisements using `ndp.spoof.prefix` (default `d00d::`). It also uses `ndp.spoof.prefix.length` (default `64`) and `ndp.spoof.router_lifetime` (default `10`).
+IPv6 connectivity uses Neighbor Discovery instead of ARP. Set `ndp.spoof.targets` to the victim's IPv6 address and run `ndp.ban on`. The module sends spoofed Neighbor Advertisements using `ndp.spoof.neighbour` (default `fe80::1`) and Router Advertisements using `ndp.spoof.prefix` (default `d00d::`), `ndp.spoof.prefix.length` (default `64`) and `ndp.spoof.router_lifetime` (default `10`).
 
 **Bettercap session**
 ```text
@@ -146,17 +101,13 @@ set ndp.spoof.targets fe80::1234
 ndp.ban on
 ```
 
-Replace `fe80::1234` with the victim's actual IPv6 address. Leaving `ndp.spoof.targets` empty changes behavior.
-
-The module then performs router-advertisement-only spoofing instead of targeting specific victims. For a ban, list the victim address explicitly.
-
-`ndp.ban off` stops the IPv6 ban independently of the IPv4 spoofer.
+Replace `fe80::1234` with the victim's actual IPv6 address. Leaving `ndp.spoof.targets` empty changes behavior: the module performs router-advertisement-only spoofing rather than targeting specific victims. For a ban you want the victim address explicitly listed. `ndp.ban off` stops the IPv6 ban independently of the IPv4 spoofer.
 
 **Checkpoint:** the IPv6 target loses router reachability while `ndp.ban on` is active.
 
 ## Step 6 - Stop the ban and restore traffic
 
-Stop both ban modes when the test is done. By default `arp.spoof.skip_restore` is `false`, so Bettercap restores the target's ARP cache on stop.
+Stop both ban modes when the test is done. With the default `arp.spoof.skip_restore false`, Bettercap restores the target's ARP cache entries when ARP spoofing stops. Wait a few seconds and verify from the victim that the gateway and an external destination respond again.
 
 **Bettercap session**
 ```text
@@ -164,35 +115,9 @@ ndp.ban off
 arp.ban off
 ```
 
-Wait a few seconds. Verify from the victim that the gateway and an external destination respond again.
+If you set `arp.spoof.skip_restore true`, the victim's ARP cache is not restored on stop and must expire or be cleared manually. Reloading the victim's network interface or waiting for the ARP cache timeout usually recovers connectivity. Re-run the same ping checks from the target to confirm both IPv4 and IPv6 paths are back.
 
-If you set `arp.spoof.skip_restore true`, the victim's ARP cache is not restored on stop. It must expire or be cleared manually.
-
-Reloading the victim's network interface or waiting for the ARP timeout usually restores access.
-
-Re-run the same ping checks from the target to confirm both IPv4 and IPv6 paths are back.
-
-**Checkpoint:** `arp.ban` and `ndp.ban` report stopped. The target can ping its gateway and an external destination again.
-
-## How the ban differs from spoofing
-
-Spoofing normally puts Bettercap in the middle and forwards packets. Ban mode keeps the false mapping but turns forwarding off.
-
-The victim still sends gateway-bound traffic to the Bettercap host. That host drops it, so the route fails.
-
-Local subnet peers may stay reachable because their MAC addresses are not changed. Only paths through the poisoned gateway break.
-
-IPv6 ban mode uses neighbor and router messages. It does not touch IPv4 mappings.
-
-## Checking what the victim learned
-
-On the victim, inspect the ARP or neighbor table after starting the ban. The gateway entry should point at the Bettercap host.
-
-After stopping, check the same table again. The real gateway MAC should return when restore works.
-
-Static entries do not update from spoofed replies. Managed switches may also filter the frames.
-
-Keep a note of the original gateway mapping. It helps you confirm recovery after the test.
+**Checkpoint:** `arp.ban` and `ndp.ban` report stopped, and the target can ping its gateway and an external destination again.
 
 ## Ban mode choices and limits
 

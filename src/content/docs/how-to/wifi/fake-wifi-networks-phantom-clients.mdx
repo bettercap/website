@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: wifi
-  card: "Spawn fake beacons and phantom clients, then filter probe results."
   kind: procedure
   modules: [wifi, wifi.ap]
   difficulty: intermediate
@@ -33,31 +32,15 @@ howto:
       text: Use wifi.client.probe.ap.filter and wifi.client.probe.sta.filter with regular expressions or clear to narrow the client probe listing.
 ---
 
-`wifi.ap` injects fake management beacons to create fake access points in nearby Wi-Fi scans. You set the advertised SSID, BSSID, channel and whether the network looks encrypted.
+`wifi.ap` injects fake management beacons to create fake access points in nearby Wi-Fi scans. You set the advertised SSID, BSSID, channel and whether the network looks encrypted, and Bettercap transmits beacons while recon runs. On the client side, `wifi.probe` sends a fake probe request from a chosen station address searching for an ESSID, making a phantom client appear in the survey and in probes observed by access points.
 
-Bettercap transmits beacons while recon runs.
+These commands only spoof frames. `wifi.ap` broadcasts beacons; it does not run a real AP, serve DHCP or accept associations. Neighboring clients may display the fake network and probe for it, but no AP exists behind it. For a connectable network with DHCP, handshake capture or a portal, use `wifi.rogue`. Beacons are useful for studying scan behavior, adding decoy networks to the survey or observing client probes.
 
-On the client side, `wifi.probe` sends a fake probe request from a chosen station address. That request searches for an ESSID and makes a phantom client appear in the survey.
-
-Access points may also record the phantom client in their own probe observations.
-
-These commands only spoof frames. `wifi.ap` broadcasts beacons; it does not run a real AP, serve DHCP or accept associations.
-
-Neighboring clients may display the fake network and probe for it, but no AP exists behind it. For a connectable network with DHCP, handshake capture or a portal, use `wifi.rogue`.
-
-Beacons are useful for studying scan behavior, adding decoy networks to the survey or observing client probes.
-
-Both commands require `wifi.recon on`; without it they error. They also need a radio that can transmit frames.
-
-Receive-only adapters or the macOS kernel driver fail instead of sending beacons.
-
-The beacon settings live in `wifi.ap.*`, and probe display is filtered with `wifi.client.probe.*.filter`.
+Both commands require `wifi.recon on`; without it they error. They also need a radio that can transmit frames, so receive-only adapters or the macOS kernel driver fail instead of sending beacons. The beacon settings live in `wifi.ap.*`, and probe display is filtered with `wifi.client.probe.*.filter`.
 
 ## Step 1 - Start recon and inspect nearby networks
 
-Start Bettercap, select the adapter and run recon. Look at the networks already present so the fake SSID and BSSID avoid clashes.
-
-Note a free channel for the fake network.
+Start Bettercap, select the adapter and run recon. Look at the networks already present so the fake SSID and BSSID do not clash with real access points, and note a free channel.
 
 **Shell**
 ```bash
@@ -71,7 +54,7 @@ wifi.recon on
 wifi.show
 ```
 
-You can keep recon on for all following steps; the beacon and probe commands require it. Pin the radio to the intended channel to keep the fake network consistent.
+You can keep recon on for all following steps; the beacon and probe commands require it. Pin the radio to the intended channel if you want the fake network to stay on one channel consistently.
 
 **Bettercap session**
 ```text
@@ -82,11 +65,7 @@ wifi.recon.channel 6
 
 ## Step 2 - Configure the fake access point beacons
 
-Set the beacon parameters. `wifi.ap.ssid` defaults to `FreeWiFi` and `wifi.ap.bssid` defaults to a random MAC.
-
-`wifi.ap.channel` defaults to `1` and `wifi.ap.encryption` defaults to `true`. That encryption default advertises WPA2.
-
-Set encryption to `false` for an open-looking network.
+Set the beacon parameters. `wifi.ap.ssid` defaults to `FreeWiFi`, `wifi.ap.bssid` defaults to a random MAC, `wifi.ap.channel` defaults to `1` and `wifi.ap.encryption` defaults to `true`, which advertises WPA2. Set encryption to `false` for an open-looking network.
 
 **Bettercap session**
 ```text
@@ -102,26 +81,20 @@ Choose a channel supported by the radio and consistent with the band you want cl
 
 ## Step 3 - Inject the fake beacons
 
-Run `wifi.ap` while recon is active. Bettercap injects fake management beacons carrying the configured SSID, BSSID and capabilities.
-
-Nearby devices then treat the network as present in the environment.
+Run `wifi.ap` while recon is active. Bettercap injects fake management beacons carrying the configured SSID, BSSID and capabilities, so nearby devices treat the network as present in the environment.
 
 **Bettercap session**
 ```text
 wifi.ap
 ```
 
-The command requires `wifi.recon on` and fails with `this command requires wifi.recon on` otherwise. A receive-only adapter or the macOS kernel interface cannot transmit frames.
-
-The command then returns a single error instead of sending frames.
+The command requires `wifi.recon on` and fails with `this command requires wifi.recon on` otherwise. If the radio cannot transmit, such as a receive-only adapter or the macOS kernel interface, the command returns a single error instead of sending frames.
 
 **Checkpoint:** the command runs without a recon or injection error.
 
 ## Step 4 - Verify the fake access point in wifi.show
 
-Check the survey to confirm the fake AP appears with the configured BSSID, SSID, channel and encryption. The fake AP follows the normal access point TTL.
-
-`wifi.ap.ttl` defaults to 300 seconds, after which an idle access point is considered out of range.
+Check the survey to confirm the fake AP appears with the configured BSSID, SSID, channel and encryption. The fake AP is subject to the normal access point TTL: `wifi.ap.ttl` defaults to 300 seconds, after which an idle access point is considered out of range.
 
 **Bettercap session**
 ```text
@@ -136,43 +109,31 @@ set wifi.show.filter Banana
 wifi.show
 ```
 
-Nearby clients should start showing the network in their scan lists. Probes for it or connection attempts may appear in the session output.
+Nearby clients should start showing the network in their scan lists, and probes for it or connection attempts may appear in the session output.
 
 **Checkpoint:** the fake beacon entry appears in `wifi.show` with the expected SSID and BSSID.
 
 ## Step 5 - Send phantom client probes
 
-`wifi.probe` sends a fake client probe request with the given station BSSID and ESSID. This creates a phantom client on the air.
-
-Access points or monitors can then record a station looking for that network.
+`wifi.probe` sends a fake client probe request with the given station BSSID, searching for the given ESSID. This creates a phantom client on the air and can make access points or monitors record a station looking for that network.
 
 **Bettercap session**
 ```text
 wifi.probe DE:AD:BE:EF:00:01 CorpWiFi
 ```
 
-The first argument is the station address to use for the probe. The second argument is the ESSID being searched for.
-
-The command requires recon to be running and an injecting radio, just like `wifi.ap`.
-
-Use a station MAC that does not collide with a real client on the channel. A separate `wifi.fake_auth BSSID CLIENT` command sends a fake authentication frame.
-
-It sends that frame from a client address to an access point.
+The first argument is the station address to use for the probe, the second is the ESSID being searched for. The command requires recon to be running and an injecting radio, just like `wifi.ap`. Use a station MAC that does not collide with a real client on the channel. `wifi.fake_auth BSSID CLIENT` is available separately to send a fake authentication frame from a client address to an access point.
 
 **Bettercap session**
 ```text
 wifi.fake_auth AA:BB:CC:DD:EE:FF DE:AD:BE:EF:00:01
 ```
 
-**Checkpoint:** the probe command runs without error. The phantom station is visible in client or probe listings.
+**Checkpoint:** the probe command runs without error and the phantom station is visible in client or probe listings.
 
 ## Step 6 - Filter probe traffic for useful clients
 
-Client probe results can be noisy. You can also filter by station address.
-
-Apply a regular expression to the access point name to filter client probes.
-
-Both filters accept `clear` to reset.
+Client probe results can be noisy. Apply a regular expression to the access point name to filter which client probes appear, or filter by station address. Both filters accept `clear` to reset.
 
 **Bettercap session**
 ```text
@@ -188,27 +149,9 @@ set wifi.client.probe.ap.filter clear
 set wifi.client.probe.sta.filter clear
 ```
 
-The filters affect what Bettercap displays for client probes. They do not change the fake beacons sent by `wifi.ap`.
+The filters affect what Bettercap displays for client probes; they do not change the fake beacons sent by `wifi.ap`. Use `wifi.show.filter` for the access point listing separately.
 
-Use `wifi.show.filter` for the access point listing separately.
-
-**Checkpoint:** the probe listing shows only the matching SSIDs or stations. Clearing the filter restores the full view.
-
-## Beacon and probe behavior in practice
-
-Fake beacons are ordinary management frames with the fields you configure. Clients have no way to tell them from beacons sent by real hardware.
-
-Probe requests are the reverse direction. A client or a tool can ask for any ESSID, and monitoring radios will record that request.
-
-The survey treats both as observations with timestamps. If no beacon arrives before the TTL expires, the fake AP leaves the list.
-
-Use a unique BSSID and a quiet channel for cleaner results. That keeps a fake network from merging with a real access point in the survey.
-
-Probe traffic grows quickly on busy channels. The two probe filters keep the display readable while you watch for a target.
-
-Remember that spoofed frames cannot complete a connection. Clients that try to join an open fake network will fail to get an address.
-
-Keep a separate test SSID when you want to compare behavior across tools. Record the channel and BSSID so you can repeat the same scan later.
+**Checkpoint:** the probe listing shows only the matching SSIDs or stations, and clearing the filter restores the full view.
 
 ## Limits and decisions
 

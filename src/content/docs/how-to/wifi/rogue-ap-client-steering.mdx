@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: wifi
-  card: "Steer clients onto a rogue AP with deauth, CSA, BTM and autosteer."
   kind: procedure
   modules: [wifi, wifi.rogue]
   difficulty: advanced
@@ -33,27 +32,15 @@ howto:
       text: Enable wifi.rogue.autosteer to periodically deauth clients of impersonated APs, and check wifi.rogue show and the event stream for joined clients.
 ---
 
-`wifi.rogue` runs a rogue AP that answers probe requests with the names clients look for.
+`wifi.rogue` runs a rogue access point that answers nearby probe requests with the network names clients look for, so clients associate with Bettercap instead of their real AP. On its own the rogue AP is passive: a client connects only when it scans and selects the network. This guide covers commands that actively make clients drop their association or change channels and land on the rogue AP.
 
-Clients then associate with Bettercap instead of their real AP. On its own the rogue AP is passive, so a client must scan and select it.
+The steering tools act at different 802.11 layers. `wifi.rogue.deauth` sends forged deauthentication frames. `wifi.rogue.csa` floods channel switch announcements claiming the real AP is moving to the rogue channel and works on 802.11w PMF links. `wifi.rogue.btm` sends 802.11v BSS Transition Management requests as if from the client's current AP. `wifi.rogue.autosteer` repeats deauth for clients of impersonated APs.
 
-This guide covers commands that make clients drop their link or move to the rogue AP.
-
-The steering tools act at different layers; `wifi.rogue.deauth` sends forged deauth frames.
-
-`wifi.rogue.csa` floods channel switch announcements that claim a move to the rogue channel. This works on 802.11w PMF links too.
-
-`wifi.rogue.btm` sends 802.11v BSS transition requests that look like they come from the current AP. `wifi.rogue.autosteer` repeats deauth for clients of impersonated APs.
-
-`wifi.rogue` is Linux-only, takes over the interface, and needs recon and bruteforce off.
-
-Run recon to learn target SSIDs, BSSIDs and clients. Stop it, then start the AP and check `wifi.rogue show` and events.
+`wifi.rogue` is Linux-only and takes over the interface, so recon and bruteforce must be off before it starts. Run recon to learn target SSIDs, BSSIDs and clients, stop it, then start the AP and verify with `wifi.rogue show` and events.
 
 ## Step 1 - Map nearby networks before starting the AP
 
-Run recon first to get what the steering commands need. Collect real AP BSSIDs, client MAC addresses and the SSIDs to advertise.
-
-`wifi.show` lists networks, and event listings show connected stations.
+Run recon first. You need the real access point BSSIDs for CSA and BTM, the client MAC addresses for per-client steering, and the SSIDs to advertise or impersonate. `wifi.show` lists the networks; the event and client listings show connected stations.
 
 **Shell**
 ```bash
@@ -73,9 +60,7 @@ Record the target BSSID, the SSID clients are probing for, and at least one clie
 
 ## Step 2 - Start the rogue access point
 
-Stop recon, then configure the rogue AP. With `encryption open` and an upstream interface, the rogue AP provides DHCP and NAT to clients.
-
-With `wifi.rogue.encryption wpa2` and no password, it captures WPA2 half handshakes instead. For a connectable encrypted AP, set `wifi.rogue.password`.
+Stop recon, then configure the rogue AP. With `encryption open` and an upstream interface, the rogue AP provides DHCP and NAT to clients. With `wifi.rogue.encryption wpa2` and no password, it captures WPA2 half handshakes instead. For a connectable encrypted AP, set `wifi.rogue.password`.
 
 **Bettercap session**
 ```text
@@ -87,15 +72,13 @@ wifi.rogue on
 wifi.rogue show
 ```
 
-`wifi.rogue.modern_phy` defaults to `true` and copies real AP PHY capabilities. It also advertises zero load, which helps the rogue AP win scan selection.
-
-`wifi.rogue.channel 0` keeps the current channel.
+`wifi.rogue.modern_phy` defaults to `true` and copies the PHY capabilities of real access points while advertising zero load, which helps the rogue AP win scan selection. `wifi.rogue.channel 0` keeps the current channel.
 
 **Checkpoint:** `wifi.rogue on` starts and `wifi.rogue show` reports the rogue AP as running.
 
 ## Step 3 - Steer one client with deauth
 
-Disconnect a client from its access point so it rescans and can pick the rogue AP. Pass the client MAC and real AP BSSID if recon did not find it.
+Disconnect a client from its access point so it rescans and can pick the rogue AP. Pass the client MAC, and optionally the real AP BSSID when it was not discovered during recon.
 
 **Bettercap session**
 ```text
@@ -103,32 +86,26 @@ wifi.rogue.deauth DE:AD:BE:EF:00:01
 wifi.rogue.deauth DE:AD:BE:EF:00:01 AA:BB:CC:DD:EE:FF
 ```
 
-`wifi.rogue.deauth.reason` defaults to `3`, which makes clients rescan and reconnect. The docs warn against reason codes `4`, `6`, `7` and `8`.
+`wifi.rogue.deauth.reason` defaults to `3`, which makes clients rescan and reconnect. The docs warn against reason codes `4`, `6`, `7` and `8`. After a deauth, watch `wifi.rogue show` and the event stream for the client joining.
 
-After a deauth, watch `wifi.rogue show` and the event stream for the client joining.
-
-**Checkpoint:** the client leaves its original AP. It then appears in `wifi.rogue show` or probes the rogue SSID.
+**Checkpoint:** the client disappears from its original AP and appears in `wifi.rogue show` or probes the rogue SSID.
 
 ## Step 4 - Force a channel move with CSA
 
-The CSA command sends channel switch announcements for the rogue channel. This helps when PMF blocks deauth.
+The CSA command floods channel switch announcements claiming the real access point is moving to the rogue AP's channel. This is useful when deauth is blocked by PMF, because the docs note that CSA also works on 802.11w-protected links.
 
 **Bettercap session**
 ```text
 wifi.rogue.csa DE:AD:BE:EF:DE:AD
 ```
 
-The argument is the real AP BSSID, not the client. Make sure the rogue AP uses a channel the client can use.
-
-A channel or PHY mismatch can make the client reject the move or fail to connect.
+The argument is the BSSID of the real access point being impersonated, not the client. Make sure the rogue AP is on a channel the client can use; channel mismatches or unsupported PHY modes can make the client reject the move or fail to connect.
 
 **Checkpoint:** clients of the target BSSID move channel, and stations start appearing in `wifi.rogue show`.
 
 ## Step 5 - Request a BSS transition with BTM
 
-For clients that support 802.11v, send a BSS Transition Management request. It should look like it came from the client's current AP.
-
-Pass the client MAC and, optionally, the current AP BSSID.
+For clients that support 802.11v, send a BSS Transition Management request as if it came from the client's current AP. Pass the client MAC and optionally the current AP BSSID.
 
 **Bettercap session**
 ```text
@@ -136,17 +113,13 @@ wifi.rogue.btm DE:AD:BE:EF:00:01
 wifi.rogue.btm DE:AD:BE:EF:00:01 AA:BB:CC:DD:EE:FF
 ```
 
-BTM is a request, not a forced disconnect. The client can reject it, ignore it, or choose another BSS if one is available.
+BTM is a request, not a forced disconnect: the client can reject it, ignore it, or choose another BSS if one is available. Combine it with CSA or deauth when the client refuses to move.
 
-Combine BTM with CSA or deauth when the client refuses to move.
-
-**Checkpoint:** the client roams to the rogue BSS or logs a BTM response. `wifi.rogue show` then reflects connected clients.
+**Checkpoint:** the client roams to the rogue BSS or logs a BTM response, and `wifi.rogue show` reflects connected clients.
 
 ## Step 6 - Automate steering and verify the result
 
-Set `wifi.rogue.autosteer true` to have the rogue AP periodically deauth clients. It targets clients of the real access points it impersonates, so they keep roaming back.
-
-Then confirm connected clients, their leases and traffic.
+Set `wifi.rogue.autosteer true` to have the rogue AP periodically deauthenticate clients of the real access points it is impersonating, so those clients keep roaming back to it. Then confirm connected clients, their leases and traffic.
 
 **Bettercap session**
 ```text
@@ -156,45 +129,9 @@ wifi.rogue show
 events.show 20
 ```
 
-Look for `wifi.rogue.client.ip` events on leases, and check `wifi.rogue.cred` by encryption mode.
+Look for `wifi.rogue.client.ip` events when clients obtain DHCP leases, and `wifi.rogue.cred` or related events depending on encryption mode. For a repeatable reaction, use `events.on` with the event stream, as shown in the Wi-Fi module examples.
 
-For a repeatable reaction, use `events.on` as in the Wi-Fi module examples.
-
-**Checkpoint:** clients appear in `wifi.rogue show` with IP addresses and traffic. The event stream confirms leases or credentials.
-
-## Steering order that works well
-
-Start with the least noisy option for the client. CSA and BTM are better first tries than a stream of deauth bursts.
-
-They ask the client to move, then try one targeted deauth if it ignores them.
-
-Send it only to the tested client; one call is cleaner than a repeating stream.
-
-Check `wifi.rogue show` after each attempt; a joined client should list an IP address soon.
-
-If it only probes, wait or retry and keep the AP on a supported channel.
-
-Also use a PHY mode that matches the real network to avoid client rejection.
-
-Autosteer is handy for longer tests because it repeats deauth for impersonated AP clients.
-
-Use it after you confirm one manual steer works. Record which method moved each client.
-
-Behavior differs by chipset and security mode; a client may answer another method.
-
-Restart the AP after changing its SSID, channel or encryption, and expect clients to drop.
-
-Confirm they return before testing more clients, or check the AP channel and SSID settings.
-
-Keep notes on which method works per client model, since that saves time later.
-
-CSA and BTM depend on client support for 802.11v and channel switch handling frames. A wireless driver that ignores those frames will not move even on a strong signal.
-
-Use a short deauth burst when the client rejects both of those requests. Check its reconnection state and the event stream before you send another burst.
-
-Repeated bursts can look like channel noise to nearby access points. Pause between attempts so the client can finish scanning and renew its DHCP lease.
-
-A rogue AP lease confirms the step worked, so repeat that order on the next target.
+**Checkpoint:** clients appear in `wifi.rogue show` with IP addresses and traffic, and the event stream confirms leases or credentials.
 
 ## Limits and failure modes
 

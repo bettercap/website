@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: wifi
-  card: "Disconnect a Wi-Fi client with deauth, fake auth or channel switches."
   kind: procedure
   modules: [wifi, wifi.deauth, wifi.fake_auth, wifi.channel_switch_announce]
   difficulty: beginner
@@ -33,31 +32,15 @@ howto:
       text: Check whether the network uses 802.11w PMF, which blocks forged deauth and fake auth. For an IP-layer cut, note that arp.ban can target a host on the local network.
 ---
 
-Bettercap disconnects Wi-Fi clients at the 802.11 management layer. `wifi.deauth` sends forged deauthentication frames that tell a client or AP to drop a link.
+Bettercap disconnects Wi-Fi clients at the 802.11 management layer. `wifi.deauth` sends forged deauthentication frames that tell a client or AP to drop an association, and `wifi.fake_auth` sends an authentication frame using the client's address so the AP disconnects that station. `wifi.channel_switch_announce` announces a channel switch to force associated clients to hop channels and drop their connection.
 
-`wifi.fake_auth` sends an authentication frame using the client's address. The AP then disconnects that station.
+All three commands require an injecting radio and `wifi.recon on`. Deauth is the broadest: its argument can be a client BSSID, AP BSSID, exact ESSID, case-sensitive wildcard or `all`. Selecting an AP targets every client on it. Each call sends 64 deauthentication frames in each direction for every matched client/AP pair and then returns; repeating it is a separate choice.
 
-`wifi.channel_switch_announce` announces a channel switch. This can force connected clients to hop channels and drop their link.
-
-All three commands need an injecting radio and `wifi.recon on`. Deauthentication is the broadest and takes a client BSSID, AP BSSID, ESSID, wildcard or `all`.
-
-The ESSID and wildcard forms are case-sensitive.
-
-Selecting an AP targets every client on it. Each call sends 64 deauthentication frames each way per matched client and AP pair.
-
-It then returns, so repeating the call is a separate choice.
-
-The main limit is 802.11w Protected Management Frames. When PMF is negotiated, forged deauthentication and authentication frames are dropped.
-
-Channel switch announcements may still affect clients. They are not a guaranteed disconnect.
-
-For an IP-layer cut, the ARP spoofer's `arp.ban on` can drop a host's traffic. This works where ARP spoofing applies.
+The main limit is 802.11w Protected Management Frames. When PMF is negotiated, forged deauth and authentication frames are protected and dropped. Channel switch announcements may still affect clients depending on behavior, but are not a guaranteed disconnect. For an IP-layer cut instead of a wireless one, the ARP spoofer's `arp.ban on` can drop a host's traffic where ARP spoofing applies.
 
 ## Step 1 - Start recon and identify the target
 
-Start Bettercap, select the adapter and run recon. `wifi.show` lists access points with BSSIDs, channels, encryption and client counts.
-
-Record the target AP BSSID or client MAC address. Note the channel so you can pin the radio.
+Start Bettercap, select the adapter and run recon. `wifi.show` lists access points with BSSIDs, channels, encryption and client counts. Record the target AP BSSID or the client MAC address, and note the channel so you can pin the radio.
 
 **Shell**
 ```bash
@@ -71,7 +54,7 @@ wifi.recon on
 wifi.show
 ```
 
-Pin recon to the target channel while working on one network. The adapter then stays put between commands.
+Pin recon to the target channel while working on one network so the adapter does not hop away between commands.
 
 **Bettercap session**
 ```text
@@ -80,13 +63,11 @@ wifi.recon.channel 6
 
 Replace `6` with the target channel.
 
-**Checkpoint:** `wifi.show` shows the target AP and clients. The radio is tuned to the target channel.
+**Checkpoint:** `wifi.show` shows the target AP and clients, and the radio is tuned to the target channel.
 
 ## Step 2 - Disconnect clients with wifi.deauth
 
-Pass an AP BSSID to deauthenticate every client on that AP. Pass a client BSSID to target one station.
-
-`wifi.deauth` also accepts an exact ESSID, a wildcard such as `Corp*`, and `all` or `*`. The value `ff:ff:ff:ff:ff:ff` also matches everything.
+Pass an access point BSSID to deauthenticate every client on that AP, or a client BSSID to target one station. `wifi.deauth` also accepts an exact ESSID, a wildcard such as `Corp*`, and `all`, `*` or `ff:ff:ff:ff:ff:ff` for everything.
 
 **Bettercap session**
 ```text
@@ -96,55 +77,39 @@ wifi.deauth Corp*
 wifi.deauth all
 ```
 
-Each call sends a burst of 64 frames each way per matched client and AP pair. It then returns.
-
-The session logs a deauthing message with client and AP for each match.
-
-By default the module skips APs with key material already captured. `wifi.deauth.acquired true` removes that skip, and `wifi.deauth.open false` skips open networks.
-
-Use `wifi.deauth.skip` to exclude MACs.
+Each call sends a burst of 64 frames in each direction per matched client/AP pair and then returns. The session logs `deauthing client ... from AP ...` for each match. By default the module skips APs for which key material was already captured; `wifi.deauth.acquired true` removes that skip, and `wifi.deauth.open false` skips open networks. Use `wifi.deauth.skip` to exclude MACs.
 
 **Checkpoint:** the log reports at least one client/AP pair deauthenticated. If the target is unknown, copy the BSSID again from `wifi.show`.
 
 ## Step 3 - Force a disconnect with fake authentication
 
-`wifi.fake_auth` takes the access point BSSID and the client's MAC address. It sends a fake authentication frame with the client's address to the AP.
-
-The AP then disconnects that client.
+`wifi.fake_auth` takes the access point BSSID and the client's MAC address. It sends a fake authentication frame using the client's address to the AP, causing the AP to disconnect that client.
 
 **Bettercap session**
 ```text
 wifi.fake_auth AA:BB:CC:DD:EE:FF DE:AD:BE:EF:00:01
 ```
 
-The first argument is the AP BSSID and the second is the client address. `wifi.fake_auth.silent true` hides the module's messages from the session log.
+The first argument is the AP BSSID and the second is the client station address. `wifi.fake_auth.silent true` suppresses the module's messages if you do not want them in the session log.
 
 **Checkpoint:** the command logs the forged authentication and the client drops from the access point.
 
 ## Step 4 - Force a channel hop with channel switch announce
 
-`wifi.channel_switch_announce` takes an access point BSSID and a channel. Bettercap then sends channel switch announcements to connected clients.
-
-The goal is to make them change channel and drop their link.
+`wifi.channel_switch_announce` takes an access point BSSID and a channel. Bettercap sends channel switch announcements that force associated clients to change channel, leading to a connection drop.
 
 **Bettercap session**
 ```text
 wifi.channel_switch_announce AA:BB:CC:DD:EE:FF 11
 ```
 
-The channel must be valid for the band. Unlike deauthentication and fake authentication, client behavior varies.
-
-Some clients follow the announcement and lose the link. Others ignore it or recover.
-
-`wifi.channel_switch_announce.silent true` hides module messages.
+The channel should be a valid channel for the band. Unlike deauth and fake auth, channel switch behavior varies by client: some clients follow the announcement and lose the connection, while others ignore or recover from it. `wifi.channel_switch_announce.silent true` suppresses module messages.
 
 **Checkpoint:** the command is accepted and the client's connection drops or visibly changes channel.
 
 ## Step 5 - Repeat the disconnect with ticker
 
-A single `wifi.deauth` call is one burst. To keep sending bursts every few seconds, use the ticker module.
-
-Set the period and command, then turn ticker on.
+A single `wifi.deauth` call is one burst. To keep sending bursts every few seconds, use the ticker module. Set the period and command, then turn ticker on.
 
 **Bettercap session**
 ```text
@@ -153,9 +118,7 @@ set ticker.commands "wifi.deauth AA:BB:CC:DD:EE:FF"
 ticker on
 ```
 
-Turn it off with `ticker off` when you are done. The same pattern works for `wifi.fake_auth` or `wifi.channel_switch_announce`.
-
-Keep the target channel pinned so each burst lands while the client is still associated.
+Turn it off with `ticker off` when you are done. The same pattern works for `wifi.fake_auth` or `wifi.channel_switch_announce`. Keep the target channel pinned so each burst lands while the client is still associated.
 
 **Bettercap session**
 ```text
@@ -166,11 +129,7 @@ ticker off
 
 ## Step 6 - Recognize PMF limits and IP-layer alternatives
 
-If a client stays connected after several bursts, the network likely uses 802.11w PMF. Forged deauthentication and fake authentication frames are ignored on PMF links.
-
-This includes WPA3-SAE and PMF-enabled WPA2.
-
-Channel switch announcements may behave differently from deauth. They still do not guarantee a disconnect.
+If a client remains connected after several bursts, the network probably negotiated 802.11w Protected Management Frames. Forged deauth and fake auth frames are protected and ignored on PMF links, including WPA3-SAE and PMF-enabled WPA2. Channel switch announcements may behave differently from deauth but do not guarantee a disconnect either.
 
 **Bettercap session**
 ```text
@@ -178,11 +137,7 @@ wifi.deauth AA:BB:CC:DD:EE:FF
 events.show 20
 ```
 
-For an IP-layer cut instead of a wireless disconnect, use `arp.ban on`. The ARP spoofer can ban a host on a local network that way.
-
-This needs a network where ARP spoofing reaches the target. It must also affect the target's gateway traffic.
-
-It does not work where ARP manipulation cannot reach the target.
+For an IP-layer cut instead of a wireless disconnect, Bettercap's ARP spoofer can ban a host on a local network with `arp.ban on`. That requires a network where ARP spoofing reaches the target and affects its gateway traffic; it does not work on switched or encrypted links where ARP manipulation is not possible.
 
 **Bettercap session**
 ```text
@@ -190,23 +145,7 @@ set arp.spoof.targets 192.168.1.50
 arp.ban on
 ```
 
-**Checkpoint:** if the client stays connected after repeated attempts, check the network's PMF state. Then decide whether a channel switch or IP-layer method fits.
-
-## Pick the method for the link
-
-Start with deauthentication when you know the AP or client address. One call sends a short burst that is easy to verify.
-
-Use fake authentication when you know both addresses. It makes the AP drop the client with a forged authentication frame.
-
-Try channel switch announcements when deauthentication fails on a protected link. Client support varies, so not every client will follow the move.
-
-Keep the radio on the target channel during a test. Channel hopping can make each burst fire at the wrong time and miss the client.
-
-Watch for the client in `wifi.show` after each attempt. A client that drops leaves the AP list, while one that stays may use PMF.
-
-Do not assume every failure means PMF is active. Signal range and client sleep states also matter, so retry from a closer spot.
-
-When you finish, turn off any ticker and restore the target's link. Confirm the client reconnects to its normal AP and leaves the network as found.
+**Checkpoint:** if the client stays connected after repeated deauth attempts, confirm the network's PMF state and decide whether a channel switch or IP-layer method fits.
 
 ## Limits and decisions
 

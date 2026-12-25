@@ -7,111 +7,10 @@ sidebar:
 
 Bettercap’s **http.proxy** is a transparent HTTP proxy with JavaScript support. HTTP messages can contain private information, so use synthetic data for debugging.
 
-When used with a [spoofer](/modules/ethernet/spoofers/introduction/), all **HTTP traffic** redirects to this proxy. Port redirections are handled automatically.
+When used with a [spoofer](/modules/ethernet/spoofers/introduction/), all **HTTP traffic** redirects to this proxy.
+Port redirections are handled automatically.
 
 See [JavaScript extensions](/usage/scripting/) for the runtime and [HTTPS proxy support](/modules/ethernet/proxies/httpsproxy/) for the additional TLS trust requirements.
-
-## How the HTTP proxy works
-
-An HTTP proxy receives requests and forwards them to the real server. Responses then travel back through the proxy to the client.
-
-In transparent mode the client does not configure a proxy itself. Bettercap redirects the connection with firewall rules instead.
-
-The module works with a spoofer or another redirect source. Port redirection sends intercepted HTTP sessions to the proxy port.
-
-The http.port setting selects the original port to redirect. The http.proxy.port setting selects the port where Bettercap listens.
-
-The bind address matters when a host has several interfaces. The default uses the address of the active interface.
-
-Set http.proxy.address when you need a specific address. The proxy only accepts traffic directed to that address.
-
-## First steps with the proxy
-
-Start the proxy with the http.proxy on command. It runs in the background and reports events in the session.
-
-Stop it with http.proxy off when the test ends. Stopping the proxy also removes its redirection rules.
-
-Port redirection is enabled by default through http.proxy.redirect. Disable it when you want to point clients at the proxy by hand.
-
-Manual setup can be useful for quick client checks. Automatic redirection is better for whole-network tests.
-
-The proxy is most useful when paired with a spoofer. A spoofer places Bettercap in the path of the traffic.
-
-The proxy then receives the HTTP requests that pass through. Without that path, little traffic will reach the proxy.
-
-## Blacklists and whitelists
-
-Hostname filters let you limit which requests the proxy handles. The http.proxy.blacklist value skips listed hostnames.
-
-Wildcard expressions can match many names at once. A blacklist is useful when a few sites disturb your test.
-
-The http.proxy.whitelist value narrows handling when a blacklist is used. The sample sets the blacklist to a wildcard and lists two names.
-
-Only cnn.com and its subdomains are then proxied. That pattern is a common way to target one domain family.
-
-Check the order before starting the proxy. A broad blacklist with a small whitelist gives a focused run.
-
-A blacklist alone is easier to reason about. Record both values so results are reproducible.
-
-## Changing requests and responses
-
-The proxy calls JavaScript functions at fixed points in a session. The onLoad function runs when the script loads.
-
-The onExit function runs when the module stops. These hooks handle setup and cleanup tasks.
-
-The onRequest hook runs before the request reaches the server. It can change the request or return a fake response directly.
-
-The web-override caplet uses this hook to serve a local page. That page replaces the original content for matching requests.
-
-The onResponse hook runs after a server response arrives. It can change headers and the response body.
-
-The login-man-abuse caplet injects a script into HTML pages. The script is added before the closing head tag.
-
-The onCommand hook handles custom session commands. Return true after handling a command in your script.
-
-That tells the session that the command was processed. Other commands continue to the normal session parser.
-
-## Scripts and injection
-
-The http.proxy.script parameter sets the path of a proxy module. The proxy loads that file when it starts.
-
-Keep one script for each focused task where possible. Small scripts are easier to debug and review.
-
-The http.proxy.injectjs parameter accepts a URL, a path or inline code. That content is injected into every HTML page.
-
-Inline code can add a simple alert for visible proof. A file path is better for larger scripts.
-
-The http.proxy.sslstrip parameter enables or disables SSL stripping. It is disabled by default.
-
-Enable it only when the test covers HTTPS downgrade behavior. The HTTPS proxy covers full TLS interception with its own trust requirements.
-
-## Builtin runtime limits
-
-The interpreter is limited to ES5 language features. Features such as for/of loops and classes are unavailable.
-
-Write scripts with plain functions and objects instead. Check the example scripts for compatible patterns.
-
-Builtin helpers provide files, logging and event access. File helpers read and write data on the local host.
-
-Logging helpers write messages into the interactive session. Event helpers register and remove callbacks by tag.
-
-## Common failure modes
-
-No traffic reaches the proxy when redirection is missing. Check that a spoofer is active on the correct interface.
-
-Confirm that http.proxy.redirect is enabled. Inspect firewall rules if connections still bypass the proxy.
-
-Clients may fail if the proxy stops in the middle of a session. Long-lived connections can break when the module exits.
-
-Restart the proxy and let clients reconnect. Close related modules when the test is complete.
-
-Filter values with spelling errors silently skip traffic. Compare the live settings with the hostnames you expect.
-
-Use the session to print the current parameter values. Fix the pattern before running a longer test.
-
-A script error can stop the module from loading. Check the session log for the reported line.
-
-Confirm that required functions are defined at the top level. Test one hook at a time when debugging.
 
 ## How Tos
 
@@ -185,7 +84,8 @@ function onCommand(cmd) {
 
 Modules can change the `req` request and `res` response objects.
 
-For instance, the [web-override.cap caplet](https://github.com/bettercap/caplets/blob/master/web-override/web-override.cap) uses the `onRequest` function. It overrides every request before execution with a **fake response**:
+For instance, the [web-override.cap caplet](https://github.com/bettercap/caplets/blob/master/web-override/web-override.cap) uses the `onRequest` function.
+It overrides every request before execution with a **fake response**:
 
 ```js
 function onRequest(req, res) {
@@ -201,7 +101,8 @@ function onRequest(req, res) {
 }
 ```
 
-The [login-man-abuse.cap caplet](https://github.com/bettercap/caplets/blob/master/login-man-abuse/login-man-abuse.cap) uses the `onResponse` handler. It injects a **JavaScript file** into every HTML response:
+The [login-man-abuse.cap caplet](https://github.com/bettercap/caplets/blob/master/login-manager-abuse/login-man-abuse.cap) uses the `onResponse` handler.
+It injects a **JavaScript file** into every HTML response:
 
 ```js
 function onResponse(req, res) {
@@ -223,7 +124,8 @@ function onResponse(req, res) {
 
 ### Builtin Functions
 
-The JS interpreter is [limited to ES5](https://github.com/robertkrimen/otto?tab=readme-ov-file#caveat-emptor). This means **no** `for/of`, typed arrays, or classes.
+The JS interpreter is [limited to ES5](https://github.com/robertkrimen/otto?tab=readme-ov-file#caveat-emptor).
+This means **no** `for/of`, typed arrays, or classes.
 
 Modules can use the following **builtin functions**:
 
@@ -257,7 +159,8 @@ Modules can use the following **builtin functions**:
 
 ### ARP Spoof with SSL Strip
 
-This example **ARP spoofs** the whole network. It enables **SSL strip** and injects a JavaScript alert to every HTML page:
+This example **ARP spoofs** the whole network.
+It enables **SSL strip** and injects a JavaScript alert to every HTML page:
 
 ```bash
 set http.proxy.injectjs alert("Hello World")

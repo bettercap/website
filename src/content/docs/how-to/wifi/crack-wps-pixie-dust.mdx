@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: wifi
-  card: "Recover a WPS PIN offline, then enroll to obtain the PSK."
   kind: procedure
   modules: [wifi, wifi.wps]
   difficulty: intermediate
@@ -32,26 +31,14 @@ howto:
       text: Look for the WPS result event or log line containing the PIN, PSK, ESSID and encryption type, then verify the PSK with a normal client connection.
 ---
 
-WPS Pixie Dust recovers an access point’s WPS PIN from the first three messages. It solves the Diffie-Hellman exchange instead of guessing the PIN online.
+WPS Pixie Dust recovers an access point’s WPS PIN by solving the Diffie-Hellman exchange from the first three WPS messages instead of guessing the PIN online. Some WPS implementations use predictable random numbers, so enough of the handshake leaks to compute the PIN offline. Once the PIN is known, the registrar can finish enrollment and hand over the WPA passphrase.
 
-Some WPS implementations use predictable random numbers. That weakness leaks enough of the handshake to compute the PIN offline.
+Bettercap implements this flow directly through `wifi.wps`: it associates as a WPS Registrar, captures M1-M3, runs the Pixie Dust solver, and if a PIN is recovered completes M4-M8 to log the SSID and WPA PSK. Nothing external like Reaver is needed. The same command also exposes an online PIN brute-force mode for access points whose PRNG is not predictable enough for Pixie Dust.
 
-Once the PIN is known, the registrar can finish enrollment and hand over the WPA passphrase.
-
-Bettercap implements this flow directly through `wifi.wps`. It associates as a WPS Registrar and captures messages M1 to M3.
-
-The built-in Pixie Dust solver works on that exchange without tools like Reaver. If a PIN is recovered, Bettercap completes M4 to M8 and logs the SSID and WPA PSK.
-
-The same command also exposes an online PIN brute-force mode. Use it when the access point PRNG is not predictable enough for Pixie Dust.
-
-You need an adapter that can inject and receive raw 802.11 frames. The target must also have WPS enabled and not locked.
-
-The WPS code drives the radio directly. So `wifi.recon`, `wifi.bruteforce`, `wifi.rogue` and `wifi.saenguine` must all be off.
+You need an adapter that can inject and receive raw 802.11 frames, and the target must have WPS enabled and not locked. The WPS code drives the radio directly, so `wifi.recon`, `wifi.bruteforce`, `wifi.rogue` and `wifi.saenguine` must all be off.
 
 :::caution[Post-v2.43.0 WPS changes]
-The built-in `wifi.wps` command and its parameters are documented in the [Wi-Fi module](/modules/wifi/#commands). That page includes changes made after the v2.43.0 release.
-
-Confirm that `wifi.wps` exists in your installed build before starting. If the command is missing, that build predates these changes.
+The built-in `wifi.wps` command and its parameters are documented in the current [Wi-Fi module](/modules/wifi/#commands) and include changes made after the v2.43.0 release. Confirm that `wifi.wps` exists in your installed build before starting; if the command is missing, that build predates these changes.
 :::
 
 ## Step 1 - Find a WPS-enabled access point
@@ -71,55 +58,39 @@ wifi.show
 wifi.show.wps AA:BB:CC:DD:EE:FF
 ```
 
-Replace the example BSSID with the target. `wifi.show.wps` prints the WPS state reported by the AP.
-
-You want to see WPS enabled and not locked. An access point with WPS disabled, or one reporting a lockout, is not a good candidate.
+Replace the example BSSID with the target. `wifi.show.wps` prints the WPS state reported by the AP. You want to see WPS enabled and not locked. An access point with WPS disabled, or one reporting a lockout, is not a good candidate.
 
 **Checkpoint:** the target BSSID is visible in `wifi.show`, and `wifi.show.wps` returns WPS information for it.
 
 ## Step 2 - Stop Wi-Fi recon before WPS
 
-WPS is not a background module that shares the radio with reconnaissance. Leave recon running and the WPS command refuses to start.
-
-The error tells you to turn recon off first.
-
-Stop recon and confirm the other exclusive Wi-Fi modes are off.
+WPS is not a background module that shares the radio with reconnaissance. Leave recon running and the WPS command will refuse to start with an error telling you to turn it off first. Stop recon and confirm the other exclusive Wi-Fi modes are off.
 
 **Bettercap session**
 ```text
 wifi.recon off
 ```
 
-If `wifi.bruteforce`, `wifi.rogue` or `wifi.saenguine` was started earlier, stop it as well. The BSSID and WPS data from step 1 stay available after recon stops.
+If `wifi.bruteforce`, `wifi.rogue` or `wifi.saenguine` was started earlier, stop it as well. The BSSID and WPS data collected in step 1 remain available to the WPS command after recon stops.
 
 **Checkpoint:** `wifi.recon off` returns without an adapter error, and no other Wi-Fi mode owns the interface.
 
 ## Step 3 - Run the built-in Pixie Dust attack
 
-Run `wifi.wps` with the target BSSID. Bettercap performs the WPS registrar exchange and captures messages M1 to M3.
-
-It feeds them to the built-in Pixie Dust solver. If a PIN is found, it completes WPS enrollment to recover the PSK.
+Run `wifi.wps` with the target BSSID. Bettercap performs the WPS registrar exchange, captures M1-M3, feeds them to the built-in Pixie Dust solver, and if a PIN is found completes WPS enrollment to recover the PSK.
 
 **Bettercap session**
 ```text
 wifi.wps AA:BB:CC:DD:EE:FF
 ```
 
-Watch the session log. A successful run logs the recovered credentials and emits a `wifi.wps.result` event.
+Watch the session log. A successful run logs the recovered credentials and emits a `wifi.wps.result` event with fields for `bssid`, `essid`, `pin`, `psk`, `auth_type` and `encr_type`. If the solver cannot recover the PIN, the command fails without changing the access point’s configuration.
 
-The event includes fields for `bssid`, `essid`, `pin`, `psk`, `auth_type` and `encr_type`. If the solver cannot recover the PIN, the command fails without changing the access point’s configuration.
-
-**Checkpoint:** a `wifi.wps.result` event, or a solver failure. If you see a failure, do not assume brute force is needed yet.
-
-Try the PRNG modes in step 4 first.
+**Checkpoint:** a `wifi.wps.result` event, or a solver failure. If you see a failure, do not immediately assume brute force is needed; try the PRNG modes in step 4 first.
 
 ## Step 4 - Try a specific PRNG mode if auto fails
 
-The default `wifi.wps.mode` is `auto`, which tries the supported weak-PRNG solvers in sequence.
-
-Some access points use a generator that the automatic order does not match. You can also inspect the captured exchange first.
-
-The supported solver modes are `rt` (Ralink/MediaTek), `ecos`, `ecos-simple`, `rtl`, `simplest` and `knuth`.
+The default `wifi.wps.mode` is `auto`, which tries the supported weak-PRNG solvers in sequence. Some access points use a generator the automatic order does not match, or the captured exchange needs to be inspected first. The supported solver modes are `rt` (Ralink/MediaTek), `ecos`, `ecos-simple`, `rtl`, `simplest` and `knuth`.
 
 First run the capture-only form to log the Pixie Dust parameters without attempting a solve:
 
@@ -128,7 +99,7 @@ First run the capture-only form to log the Pixie Dust parameters without attempt
 wifi.wps AA:BB:CC:DD:EE:FF capture
 ```
 
-The log now contains the values the solver uses: `PKE`, `PKR`, `E-Nonce`, `R-Nonce`, `AuthKey`, `E-Hash1` and `E-Hash2`. Then force a solver mode and run the full attack again:
+The log now contains the values the solver works from: `PKE`, `PKR`, `E-Nonce`, `R-Nonce`, `AuthKey`, `E-Hash1` and `E-Hash2`. Then force a solver mode and run the full attack again:
 
 **Bettercap session**
 ```text
@@ -136,19 +107,13 @@ set wifi.wps.mode ecos
 wifi.wps AA:BB:CC:DD:EE:FF
 ```
 
-Try the other modes if `ecos` fails. This work is offline and sends no extra PIN guesses to the access point.
-
-It therefore does not trigger a WPS lockout.
+Try the other modes if `ecos` fails. This is offline work: it does not send extra PIN guesses to the access point, so it will not trigger a WPS lockout.
 
 **Checkpoint:** the chosen mode either recovers the PIN or exhausts the captured exchange. If every mode fails, the AP’s PRNG is probably not vulnerable to Pixie Dust.
 
 ## Step 5 - Fall back to online PIN brute force
 
-If offline solving fails, the remaining WPS option is the online PIN search. Bettercap’s brute mode tests the first 10,000 PIN halves with a fixed second half.
-
-After one half is accepted, it tests the 1,000 possible second-half prefixes.
-
-This is slow and noisy compared with Pixie Dust. Access points may rate-limit or lock WPS after repeated failures.
+If offline solving fails, the remaining WPS option is the online PIN search. Bettercap’s brute mode tests the 10,000 possible first halves with a fixed second half, then the 1,000 possible second-half prefixes for the accepted first half. This is slow and noisy compared with Pixie Dust, and access points may rate-limit or lock WPS after repeated failures.
 
 Tune the spacing and lockout behavior before starting:
 
@@ -160,18 +125,14 @@ set wifi.wps.brute.progress 100
 wifi.wps AA:BB:CC:DD:EE:FF brute
 ```
 
-`wifi.wps.brute.delay` waits that many milliseconds between candidates. `wifi.wps.brute.lock_delay` is the wait when the AP reports a WPS lock.
-
-Setting it to `0` aborts on lockout instead.
-
-The progress line appears every 100 candidates by default. Stop a running search at any time:
+`wifi.wps.brute.delay` waits that many milliseconds between candidates. `wifi.wps.brute.lock_delay` is how long to wait when the AP reports the WPS setup is locked; setting it to `0` aborts on lockout instead. The progress line appears every 100 candidates by default. Stop a running search at any time:
 
 **Bettercap session**
 ```text
 wifi.wps stop
 ```
 
-**Checkpoint:** the log reports an accepted PIN and PSK, or the search shows slow progress. If the AP locks immediately, stop and use another approach.
+**Checkpoint:** either the log reports an accepted PIN and PSK, or the search is making slow progress through the candidate space. If the AP locks immediately, stop and use another approach.
 
 ## Step 6 - Read the recovered credentials
 
@@ -182,19 +143,11 @@ A successful Pixie Dust or online run logs the PIN and PSK and emits a `wifi.wps
 events.show 50
 ```
 
-Read the `wifi.wps.result` entry. It contains the BSSID, ESSID, WPS PIN and WPA PSK.
-
-It also lists the authentication and encryption types reported by the AP.
-
-The PSK is the value a normal client uses to join the network. The PIN is only useful for repeating WPS enrollment while WPS stays enabled.
+Read the `wifi.wps.result` entry. It contains the BSSID, ESSID, WPS PIN, WPA PSK and the authentication and encryption types reported by the AP. The PSK is the value you would use to join the network as a normal client; the PIN is only useful for repeating WPS enrollment while WPS stays enabled.
 
 **Checkpoint:** the PSK is saved. Verify it by connecting a normal client with the passphrase.
 
 ## Pixie Dust vs online brute force
-
-The offline solver only needs the first three WPS messages. It tries each weak PRNG model against that data and checks locally.
-
-No PIN guess reaches the access point during this step.
 
 | Property | Pixie Dust (`wifi.wps BSSID`) | Online brute force (`wifi.wps BSSID brute`) |
 | --- | --- | --- |

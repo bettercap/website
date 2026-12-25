@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: wifi
-  card: "Log GPS-tagged access points to CSV while Wi-Fi recon runs."
   kind: procedure
   modules: [gps, wifi]
   difficulty: beginner
@@ -32,25 +31,15 @@ howto:
       text: Stop recon and inspect the CSV file with wc and head to confirm each discovered access point was written with coordinates.
 ---
 
-Bettercap can tag Wi-Fi access points with the position from a serial GPS receiver. The `gps` module parses coordinates from that receiver.
+Bettercap can tag discovered Wi-Fi access points with the position reported by a serial GPS receiver. The `gps` module reads coordinates, while a session script listens for `wifi.ap.new` events and writes each access point with the current latitude and longitude to a CSV. The result lists MAC addresses, network names and coordinates for mapping or later analysis. The script rewrites the file on every event using a growing string and `saveToFile`.
 
-A session script listens for `wifi.ap.new` events. It records each new access point with its latitude and longitude in a CSV.
+Configure a serial device with `gps.device` and `gps.baudrate`, or use manual coordinates with `gps.set LAT LON`. The Wi-Fi module needs a monitor-mode adapter; `wifi.recon` hops channels across the bands the radio supports. With no GPS fix, coordinates stay at their current values, often zero, so confirm a fix before collecting data.
 
-The result lists MAC addresses, network names and coordinates for mapping or later analysis. The script rewrites the file on every event using a growing string and `saveToFile`.
-
-Configure a serial device with `gps.device` and `gps.baudrate`, or use manual coordinates with `gps.set LAT LON`. The Wi-Fi module needs a monitor-mode adapter; `wifi.recon` hops channels across the bands the radio supports.
-
-With no GPS fix, coordinates stay at their current values, often zero. Confirm a fix before you collect data.
-
-The script below uses ES5 syntax for the embedded JavaScript engine and reads `session.GPS.Latitude` and `Longitude`. `wifi.ap.new` carries `mac` and `hostname` fields; `hostname` holds the network name and can be `<hidden>`.
-
-Replace the output path and device values with your own.
+The script below uses ES5 syntax for the embedded JavaScript engine and reads `session.GPS.Latitude` and `Longitude`. `wifi.ap.new` carries `mac` and `hostname` fields; `hostname` holds the network name and can be `<hidden>`. Replace the output path and device values with your own.
 
 ## Step 1 - Configure the GPS receiver or manual coordinates
 
-For a serial receiver, set the device path and baud rate. Start the module and display the coordinates.
-
-Without a receiver, or for a fixed position, use `gps.set` instead of `gps on`.
+For a serial receiver, set the device path and baud rate, start the module and show the coordinates. Without a receiver or for a fixed position, use `gps.set` instead of `gps on`.
 
 **Bettercap session**
 ```text
@@ -72,13 +61,7 @@ gps.show
 
 ## Step 2 - Write the wardrive session script
 
-Create a script with `onEvent("wifi.ap.new", ...)` and a global `rows` string.
-
-Each event appends a CSV line to that string. The line uses `event.data.mac`, `event.data.hostname`, `session.GPS.Latitude` and `session.GPS.Longitude`.
-
-Then the script calls `saveToFile` to overwrite the file.
-
-Keep the script ES5: use `var` and `function`, not `let`, `const` or arrow functions.
+Create a script with `onEvent("wifi.ap.new", ...)` and a global `rows` string. Each event appends a CSV line built from `event.data.mac`, `event.data.hostname`, `session.GPS.Latitude` and `session.GPS.Longitude`, then calls `saveToFile` to rewrite the file. Keep the script ES5: use `var` and `function`, not `let`, `const` or arrow functions.
 
 **JavaScript file**
 ```js
@@ -114,9 +97,7 @@ Save the file as `wardrive.js` in the launch directory. Quoting the hostname han
 
 ## Step 3 - Load the script and start GPS
 
-Start Bettercap with `-script`. If you use manual coordinates, run `gps.set` inside the session after launch.
-
-For a serial receiver, `gps on` begins reading the device.
+Start Bettercap with `-script`. If using manual coordinates, run `gps.set` inside the session after launch; for a serial receiver, `gps on` begins reading the device.
 
 **Shell**
 ```bash
@@ -149,18 +130,16 @@ Set `wifi.interface` before `wifi.recon on` for a USB radio or specific kernel i
 
 ## Step 5 - Verify captured AP events in the session
 
-Verify the event stream to confirm the fields the script relies on are present. `events.show` lists recent events including `wifi.ap.new` entries with MAC addresses and network names.
+Check the event stream to confirm the fields the script relies on are present. `events.show` lists recent events including `wifi.ap.new` entries with MAC addresses and network names.
 
 **Bettercap session**
 ```text
 events.show 20
 ```
 
-Look for a `wifi.ap.new` entry containing `mac` and `hostname`. If the script logs events but names are missing, the network may be hidden.
+Look for a `wifi.ap.new` entry containing `mac` and `hostname`. If the script logs events but names are missing, the network may be hidden and report `<hidden>`.
 
-Hidden networks report `<hidden>` as the name.
-
-**Checkpoint:** recent events include a `wifi.ap.new` with a MAC address. Its network name matches the script's log output.
+**Checkpoint:** recent events include a `wifi.ap.new` with a MAC address and network name matching the script's log output.
 
 ## Step 6 - Inspect the CSV output
 
@@ -180,46 +159,6 @@ head -n 5 wardrive.csv
 Each row should contain a GPS update time, MAC address, quoted network name, latitude and longitude. If coordinates are zero, GPS had no fix; collect again after `gps.show` reports real values.
 
 **Checkpoint:** `wardrive.csv` has a header plus one row per access point and contains plausible coordinates.
-
-## How the CSV script works
-
-The script keeps one string in memory for the whole session. The `rows` variable starts with the CSV header row.
-
-Every new access point appends one line to the end of that string. Then `saveToFile` writes the entire string to disk again.
-
-This is simple, but it has a cost. The file grows with each access point, so very long surveys make every write slower.
-
-The script quotes text fields and doubles any inner quote. That keeps commas and quotes inside a network name from breaking the columns.
-
-The first column stores the last GPS update time. The next two hold the MAC address and the network name.
-
-The last two columns hold latitude and longitude at the moment of the event. Those values come from the shared GPS object.
-
-## GPS setup and fix quality
-
-A serial GPS receiver transmits position sentences over a serial port. Bettercap parses that stream and updates `session.GPS` as fixes arrive.
-
-The default speed is 19200 baud for the serial link. Match `gps.baudrate` to the rate your receiver requires.
-
-A GPS receiver may take a while to acquire a first fix. It needs a clear view of the sky and time to track satellites.
-
-Indoors, a fix may never arrive or may drift gradually. For a fixed test location, `gps.set` gives repeatable coordinates.
-
-Verify `gps.show` before you start Wi-Fi recon. If it displays zeros or old values, the CSV rows will carry bad positions.
-
-You can still map the result if you know the route. Fixed points are easier when the coordinates are exact.
-
-## Improving the survey
-
-Channel hopping discovers more networks in less time. A full band scan still misses clients that appear late or use wide channels.
-
-Keep the adapter stationary while you move, or log the route time. Rapid motion can pair a network with the wrong location.
-
-A dense area populates the CSV quickly. Many rows will share the same network name but differ by MAC address.
-
-Stop recon before you inspect the file. The last `saveToFile` call may still be writing when you copy it.
-
-The same script functions with any access point count. For a small test, use a fixed position and a short scan.
 
 ## Troubleshooting
 

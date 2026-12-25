@@ -15,55 +15,15 @@ The amazing people that helped improve bettercap:
 
 <ContributorList githubRepo="bettercap/bettercap" />
 
-## Ways to help
-
-Many open source projects depend on more than just code changes. Clear reports and small doc fixes help the project in big ways.
-
-Developers can add new modules, repair bugs and improve the core. Users can test new releases and describe what they find.
-
-A good report gives other people a way to repeat your result. Start with the software version, system details and steps you used.
-
-Small changes are much easier for reviewers to read and merge. One focused fix per pull request keeps the project history clear.
-
-Documentation fixes can cover a typo, a missing step or a new example. They help readers follow the tool with far less guesswork.
-
-Every contribution follows the same simple path from start to finish. Describe the problem, show the evidence and propose the change.
-
 ## Improving the Documentation
 
 You can improve this documentation by [forking its repository](https://github.com/bettercap/website), updating the contents and sending a pull request.
-
-The documentation lives in its own repository on the GitHub site. Fork that repository, edit the pages and send a pull request.
-
-Keep the wording direct and place the steps in the order you use them. Use the same names for commands and settings as the software does.
-
-When you send a doc fix, name the page and section you changed. That helps reviewers find the edit without searching the whole site.
-
-Use the same terminology as the page you are editing. Readers should not have to learn a second name for the same command.
-
-A small example can make a guide much easier to follow. Add one when a command sequence is hard to picture from text alone.
 
 A [Wi-Fi compatibility report](/project/wifi-compatibility/) should identify your setup and what you tested.
 
 - List the Bettercap version, OS build, chipset, USB ID and adapter revision.
 - Describe the result and any features you could not test.
 - Remove credentials, private device identifiers and location data before sharing logs.
-
-A compatibility report should describe one setup in enough detail. Include the release, system and hardware facts that you actually checked.
-
-State what you expected to happen and what you saw instead. Mention any feature that you could not test at all.
-
-Logs and screenshots can help show the result of your test. Remove passwords, private device identifiers and location details before you share them.
-
-An adapter name can cover more than one hardware revision on the market. The chipset, USB ID and board revision help identify which one you have.
-
-A bug report is most useful when other people can reproduce the problem. Check the list above before you open a new issue in the tracker.
-
-Use the GitHub issue tracker to open a new bug report. Pick a clear title so other users can find the issue later.
-
-Search both open and closed issues before you write anything new. An older thread may already hold the answer or a useful workaround.
-
-Add your details to an existing issue when the symptoms match. Open a separate issue when your problem has a different cause.
 
 ## Reporting Bugs
 
@@ -84,16 +44,6 @@ Once you've checked the list, open an issue with these details:
 - **Full debug output** while reproducing the issue ( `bettercap -debug ...` ).
 - The steps to reproduce the bug.
 
-Include the exact command line and every option that you used. The steps to reproduce the bug should be a short list.
-
-The debug flag adds extra detail to the console output. Copy the full log rather than only the final line when you report a crash.
-
-Remove any secrets from the log before you share it publicly. Tokens, keys and personal names can appear in captured network data.
-
-State the result you expected and then state the result you observed. A clear difference helps the maintainers judge the issue quickly.
-
-A regression report is stronger when it names the last good version. Compare the two releases so others can narrow the cause quickly.
-
 ## Sending a Pull Request
 
 We welcome pull requests for Bettercap. Follow these guidelines when you submit a change.
@@ -103,45 +53,9 @@ We welcome pull requests for Bettercap. Follow these guidelines when you submit 
 - There're no conflicts with the current master branch.
 - Your commit messages are enough explanatory to us.
 
-A pull request should solve one clear problem and nothing else. Explain why the change is needed and which parts it affects.
-
-Test the change by hand before you ask others for review. Add or update automated tests when the code has a test path.
-
-Follow the two-space indentation that is used across the codebase. Keep functions small and split complex logic into clear parts.
-
-Keep your working branch current with the main master branch. Fix merge conflicts before review starts so the diff stays clean.
-
-Write commit messages that explain the reason for each change. A short subject line and a clear body work well here.
-
-If a reviewer asks for changes, update the same branch again. Reply to each comment so the discussion is easy to follow.
-
-Avoid mixing code formatting changes with real logic changes. Separate commits make the review much faster to read and understand.
-
-Keep pull requests focused on the files needed for the fix. Extra unrelated edits make review slower and can hide a real problem.
-
-Automated validation improves confidence, but manual checks still expose timing and hardware issues. Describe which validation steps you completed along with the observed output.
-
-Compatibility documentation requires precise hardware identification beyond retail product names. Include vendor and product identifiers so maintainers can correlate reports with driver code.
-
-Reproduction environments benefit from consistent operating system builds and patched dependencies. Document those environmental differences whenever behavior changes between two machines.
-
 Ways to improve bettercap:
 
 - Implement a new session module (in Go).
 - Implement a new proxy module (in JavaScript).
 - Implement a new caplet.
 - Fix, extend or improve the core.
-
-The best place to start is a part of the tool you already use. Fix a rough edge that you found while following the docs.
-
-New modules can add support for a protocol or a device type. Each module keeps its own commands and settings in the session.
-
-Proxy modules are written in JavaScript and run inside a proxy. Check the proxy docs to see how one loads and behaves.
-
-A caplet can turn a set of session commands into a reusable file. Share one when it solves a common task in a clean way.
-
-Core fixes can improve speed, stability or the clarity of output. Small changes there often help every module at the same time.
-
-Open an issue first when a rule or design choice is unclear. It is better to ask than to guess what the project expects.
-
-Thank the people who test your change and report what breaks. Review is easier when everyone shares clear facts and logs.

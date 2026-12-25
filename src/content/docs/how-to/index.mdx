@@ -5,95 +5,11 @@ description: Step-by-step Bettercap how-tos for Wi-Fi, LAN, Bluetooth, CAN bus a
 
 import { Card, CardGrid } from "@astrojs/starlight/components";
 
-Bettercap how-tos are task-first walkthroughs. Each guide starts with the result the technique produces, then explains why it works.
+Bettercap how-tos are task-first walkthroughs. Each guide starts with the result the technique produces, explains why it works, then gives the exact commands in the order you type them - with a checkpoint after every step so you know whether to continue or switch approaches.
 
-The commands follow in the order you type them. Every step ends with a checkpoint so you know whether to continue or switch approaches.
+Guides are grouped by the module family they attack. They answer the “how do I actually do this?” question; the [module reference](/project/introduction/) answers the “which parameter does this?” question. Every guide links back to the reference page for the modules it uses, and every code block is labelled so shell commands, Bettercap session commands and caplet files do not get mixed up.
 
-The guides aim to be useful at the keyboard. They avoid long theory sections and show the one setting that matters for a step.
-
-If you need the full list, the linked module page has it.
-
-Guides are grouped by the module family they attack. They answer the "how do I actually do this?" question.
-
-The module reference pages answer the "which parameter does this?" question. Every guide links back to the reference for the modules it uses.
-
-Code blocks are labelled so shell commands and session commands never get mixed up. That labelling keeps a paste from landing in the wrong terminal.
-
-Every guide follows the same structure:
-
-- **Before you start:** the modules, hardware, difficulty, time and version it targets.
-- **Steps:** one goal per step, with an explanation, labelled commands and a checkpoint.
-- **When it breaks:** a troubleshooting table plus links to the module reference and related guides.
-
-## Wi-Fi how-tos
-
-The Wi-Fi guides cover the wireless layer from discovery to key recovery. They assume a monitor-mode adapter that can inject frames.
-
-Start with the router guide if you are new to the topic. It checks WPS and PMKID first and falls back to a client handshake.
-
-Focused guides then go deeper on handshake capture, deauthentication, WPS and rogue access points. Later pages cover WPA3, enterprise networks and raw frames.
-
-Each page states whether PMF or WPA3 changes the path. Read that note before you spend time on a capture that cannot work.
-
-Capture guides also explain how to convert a pcap into a hashcat file. That step confirms the capture contains usable key material.
-
-Rogue AP and enterprise pages cover clients and credentials rather than one handshake. They list the radio and certificate needs up front.
-
-## Network how-tos
-
-The network guides work on IPv4 and IPv6 LANs after the wireless layer. They cover host discovery, ARP and DHCP spoofing, DNS and traffic interception.
-
-Many network workflows start with a port and host scan. The ARP spoofing guide then forms the base for several man-in-the-middle paths.
-
-Other pages cover HTTPS interception, rogue servers, fuzzing, sniffing and packet plugins. Each one names the Ethernet module it drives.
-
-Check the interface and subnet settings before starting a spoofing or proxy step. A wrong subnet makes every later result hard to interpret.
-
-Most LAN guides start with a scan so you know which addresses are live. Once hosts are known, spoofing and proxy steps have a clear target.
-
-Keep the gateway and target addresses handy. Many commands need one or both and fail with a vague error when they are missing.
-
-## Device how-tos
-
-The device guides cover Bluetooth Low Energy, wireless keyboards, CAN bus and local services. Hardware selection matters more here than in the network guides.
-
-Pages explain how to discover the device, list its services or frames and check a change. They also list the platform limits that can block a step.
-
-Read the required adapter or bus interface first. An unsupported dongle or missing driver will stop the workflow before any command runs.
-
-Each page names the operating system limits it depends on. A command that works on Linux may need extra setup on macOS or Windows.
-
-Start with a scan and a read-only step where possible. That proves the adapter and driver work before any write or injection.
-
-## Automation and tooling how-tos
-
-The tooling guides make a session repeatable or remote. They cover caplets, the REST API, MCP agents, IRC, replay, graphs and event triggers.
-
-Start with caplets for a fixed command chain. Use the API or MCP when another program must inspect state and choose the next step.
-
-Read the tooling reference pages for exact event names and parameters. That keeps a script small and stops guesses from spreading through a chain.
-
-## How to use a guide
-
-Each step begins with a goal and ends with a checkpoint. Run the command block as written before changing several options at once.
-
-If a checkpoint fails, read the troubleshooting table next. It maps common symptoms to a cause and a single fix.
-
-Replace example interfaces, BSSIDs, SSIDs and file paths with your own values. Keep a note of what you changed so you can repeat the run.
-
-The module reference holds the full parameter list and default values. Return to it when a guide shows one setting and you need another.
-
-Related guides sit at the bottom of each page. Follow them when the target needs a different path or the current method hits a limit.
-
-Pick one small target for the first run. A clean result on a known setup makes later failures much easier to diagnose.
-
-Before you run a command, read the whole step first. That lets you spot a path or interface you need to change.
-
-Keep one terminal for Bettercap and one for shell tools. Mixing them up is a common source of confusing errors.
-
-When a step works, note the target and the module settings. That record helps when a later step behaves differently.
-
-Use the related guides as a map, not a checklist. Pick the page that matches your target state.
+Each guide includes the module and hardware requirements, **ordered steps with a checkpoint**, and a **troubleshooting table** for common failures.
 
 ## Browse by module
 

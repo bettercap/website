@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: devices
-  card: "Discover, save, advertise and impersonate mDNS and Bonjour services."
   kind: procedure
   modules: [zerogod]
   difficulty: intermediate
@@ -34,29 +33,15 @@ howto:
       text: Turn off impersonation or advertising with the off subcommands and stop discovery when the run is finished.
 ---
 
-Bettercap's `zerogod` module finds local services through multicast DNS (mDNS) and DNS Service Discovery (DNS-SD). These are the protocols behind Apple's Bonjour.
+Bettercap's `zerogod` module finds local services through multicast DNS (mDNS) and DNS Service Discovery (DNS-SD), the protocols behind Apple's Bonjour. It can list what a host advertises, dump the raw DNS records, save that profile to YAML, replay the saved services, or impersonate a live device by advertising its services from your machine.
 
-It can list what a host advertises and dump the raw DNS records. It can save that profile to YAML and replay the saved services.
+mDNS resolves `.local` names without a central DNS server, while DNS-SD uses those multicast queries to publish named service instances with host, port and TXT records. Bettercap listens on the local link, groups records by address, and lets you turn a captured profile into announcements. Any client on the same broadcast domain that trusts mDNS can see those announcements.
 
-It can also impersonate a live device by advertising its services.
-
-mDNS resolves `.local` names without a central DNS server. DNS-SD uses those multicast queries to publish named service instances.
-
-Each instance carries host, port and TXT records.
-
-Bettercap listens on the local link and groups records by address. It can then turn a captured profile into announcements.
-
-Any client on the same broadcast domain that trusts mDNS can see those announcements.
-
-You need Bettercap 2.43.0 on the same LAN segment as the targets. You also need a host that answers mDNS queries.
-
-The YAML file and TLS material need a writable path.
-
-Discovery only sees services announced on the link. Routed or client-isolated networks limit the result.
+You need Bettercap 2.43.0 on the same LAN segment as the targets, a host that answers mDNS queries, and a writable path for the YAML file and TLS material. Discovery only sees services that are announced on the link, so routed or client-isolated networks limit the result.
 
 ## Step 1 - Enable mDNS and DNS-SD discovery
 
-Start an interactive Bettercap session and turn on zerogod discovery. Optionally enable verbose logging to see every mDNS query on the interface.
+Start an interactive Bettercap session and turn on zerogod discovery. Optionally enable verbose logging first if you want to see every mDNS query as it arrives on the interface.
 
 **Shell**
 ```bash
@@ -75,58 +60,46 @@ Discovery runs continuously in the background and populates addresses as mDNS tr
 
 ## Step 2 - Pick a host and list its services
 
-Choose an address from your network inventory or one that publishes Bonjour services. Query just that host to see its service instances instead of all multicast traffic.
+Choose an address that has appeared in your network inventory or that you know publishes Bonjour services. Query just that host to see its service instances rather than the full multicast traffic.
 
 **Bettercap session**
 ```text
 zerogod.show 192.168.1.42
 ```
 
-The output lists service instances for the address. A printer usually exposes an IPP or AirPrint service.
-
-A Mac exposes several companion-link and workstation services.
-
-Only services announced on the link appear.
+The output lists service instances for the address. A printer, for example, usually exposes an IPP or AirPrint service; a Mac exposes several companion-link and workstation services. Only services announced on the link appear.
 
 **Checkpoint:** `zerogod.show` prints at least one service for the target address.
 
 ## Step 3 - Inspect the full DNS record set
 
-Service instances are only a summary. `zerogod.show-full` prints the service list with the underlying DNS records.
-
-Those records hold hostnames, ports and TXT attributes.
+Service instances are only a summary. `zerogod.show-full` prints the service list together with the underlying DNS records, which is where hostnames, ports and TXT attributes live.
 
 **Bettercap session**
 ```text
 zerogod.show-full 192.168.1.42
 ```
 
-Read the records to understand what a replay would announce. Look for service type, instance name, SRV target, port and TXT pairs.
-
-TXT fields often carry device model, firmware or feature flags. Clients use those values to decide how to connect.
+Read the records to understand what a replay would announce: service type, instance name, SRV target and port, and TXT key/value pairs. Those TXT fields often carry device model, firmware or feature flags that clients use to decide how to connect.
 
 **Checkpoint:** the full record output includes the hostname and port details behind each service.
 
 ## Step 4 - Save the host to a YAML file
 
-Save the target's discovered mDNS information into a YAML file. The file holds the service data and records.
-
-A later replay does not need the original device to be online.
+Save the target's discovered mDNS information into a YAML file. The file captures the service data and records so it can be replayed later without the original device being online.
 
 **Bettercap session**
 ```text
 zerogod.save 192.168.1.42 target-services.yml
 ```
 
-Use an absolute path or a path relative to the Bettercap working directory. Keep the file readable for later sessions or manual checks.
+Use an absolute path or a path relative to the Bettercap working directory. Keep the file readable if you plan to advertise it in a later session or inspect it by hand.
 
 **Checkpoint:** `target-services.yml` exists and contains the service definitions for the target address.
 
 ## Step 5 - Advertise the saved services
 
-Start advertising the saved YAML on the local link. Bettercap announces the stored services as if they belonged to your machine.
-
-Advertised TCP services that use TLS need a certificate and key. If the configured files do not exist, Bettercap generates them.
+Start advertising the saved YAML on the local link. Bettercap announces the stored services as if they belonged to your machine. Advertised TCP services that use TLS need a certificate and key; if the configured files do not exist, Bettercap generates them.
 
 **Bettercap session**
 ```text
@@ -135,34 +108,26 @@ set zerogod.advertise.key ~/.bettercap-zerogod.key.pem
 zerogod.advertise target-services.yml
 ```
 
-Verify from another mDNS client or a second host. The service instance should appear and resolve to the advertised address and port.
-
-Stop the replay later with `zerogod.advertise off`.
+Verify from another mDNS client or a second host that the service instance appears and resolves to the advertised address and port. Stop the replay later with `zerogod.advertise off`.
 
 **Checkpoint:** a second client discovers the replayed service while advertising is active.
 
 ## Step 6 - Impersonate a live device
 
-Impersonation is the one-command form of the same idea. Point it at a discovered address.
-
-Bettercap captures that device's service data into a temporary YAML file. It then starts advertising that data.
+Impersonation is the one-command form of the same idea. Point it at a discovered address; Bettercap captures that device's service data into a temporary YAML file and starts advertising it.
 
 **Bettercap session**
 ```text
 zerogod.impersonate 192.168.1.42
 ```
 
-The live device also answers mDNS queries. Two responders can now claim the same service instance and hostname.
+Because the live device is also answering mDNS queries, two responders can now claim the same service instance and hostname. Some clients cache whichever answer arrives first, and duplicate records can create conflicts or inconsistent resolution. If you need a stable profile, prefer saving and editing the YAML instead.
 
-Some clients cache whichever answer arrives first. Duplicate records can create conflicts or inconsistent resolution.
-
-If you need a stable profile, prefer saving and editing the YAML instead.
-
-**Checkpoint:** Bettercap reports impersonation for the address. Clients on the link can resolve its services through your host.
+**Checkpoint:** Bettercap reports impersonation for the address and clients on the link can resolve its services through your host.
 
 ## Step 7 - Stop advertising and discovery
 
-Stop impersonation and advertising when you no longer want announcements. Leaving them running keeps answering mDNS queries after the work is done.
+Stop impersonation and advertising explicitly when you no longer want announcements on the link. Leaving them running keeps answering mDNS queries after the session work is done.
 
 **Bettercap session**
 ```text
@@ -174,102 +139,6 @@ zerogod.discovery off
 If both an impersonation and an explicit advertisement were started, turn both off. Existing client caches may keep the records until their TTL expires even after announcements stop.
 
 **Checkpoint:** the session no longer answers mDNS queries for the advertised services.
-
-## What the records tell you
-
-mDNS sends DNS records over multicast. A host announces its names and services to the local link.
-
-Clients query those names and receive replies from the host.
-
-Service instances use SRV and TXT records. The SRV record gives a target host and port.
-
-TXT records carry key and value pairs such as model or features.
-
-An A or AAAA record maps a hostname to an address. `zerogod.show-full` prints these records together with the service list.
-
-This view shows the full record set behind each service.
-
-Some devices announce only a subset of their records. Others send full records only after a query.
-
-A partial list can still be enough to identify a service.
-
-Records have a time to live. Cached records remain in clients after announcements stop.
-
-Wait for the TTL to expire before expecting names to disappear.
-
-## Choosing save, advertise or impersonate
-
-`zerogod.save` stores a profile in a YAML file. The file captures the service data and records for one address.
-
-You can inspect or edit it before replay.
-
-`zerogod.advertise` loads a saved YAML and announces those services on the link. The services appear to belong to the Bettercap host.
-
-Advertised TCP services that use TLS need a certificate and key.
-
-If the configured certificate files do not exist, Bettercap generates them. A client may reject a self-signed certificate unless it trusts the signer.
-
-Point the certificate settings at trusted material when needed.
-
-`zerogod.impersonate` combines capture and advertise in one command. It reads a live address into a temporary YAML and starts advertising right away.
-
-The original device is still online, so two responders can claim the same names.
-
-Conflicts can make clients pick different answers. Cached records can also mix old and new data.
-
-Prefer a saved YAML profile when you need stable behavior.
-
-Stop advertising and impersonation explicitly. Leaving them on keeps answering mDNS queries after the work is done.
-
-## Plain checks before you start
-
-Start with one host on the same network. Let the module run for a short time.
-
-Then pick a host that answers.
-
-Read the short service list first. It helps you pick a name to check.
-
-Use the full record view when you need more.
-
-Check the YAML file by hand after saving. Look at the names and ports in the file.
-
-Fix a bad path or entry before you start.
-
-Use a second client to test the replay. That client should see the service name.
-
-If it does not, check the address and port.
-
-Keep the link quiet during a test. Other hosts can answer the same name.
-
-A busy link makes it hard to see which host replied.
-
-Watch the time to live on each record. Old data can stay in client caches after you stop.
-
-Wait for the timer before you test again.
-
-Stop one mode before you start another. Mixing two modes can leave extra answers on the link.
-
-A clean stop makes the next test easier.
-
-Write down the address and file path you used. You will need them for cleanup and a second run.
-
-Short notes save time when results look strange.
-
-If a name does not resolve, check the simple parts first. Is the module on the right port?
-
-Is the target on the same subnet? Does another client see the same record?
-
-Turn the module off when the run ends. Then move or clear test files you no longer need.
-
-A clean setup keeps later work simple.
-
-Test one change at a time. That way you know which change made a result.
-
-Undo the last change if the test fails.
-
-Keep the test files in a known folder. Use short names that you can type.
-
-Check the path before each run.
 
 ## Which mode should you use?
 

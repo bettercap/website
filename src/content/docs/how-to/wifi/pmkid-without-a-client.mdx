@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: wifi
-  card: "Request a PMKID from a WPA2 access point without any client."
   kind: procedure
   modules: [wifi, wifi.assoc]
   difficulty: beginner
@@ -30,25 +29,11 @@ howto:
       text: Convert the capture with hcxpcapngtool, count the output lines and load the mode 22000 file in hashcat to verify it is usable.
 ---
 
-An RSN PMKID is a key identifier found in some WPA2 association messages. Some access points include it in the first EAPOL message.
+An RSN PMKID is a key identifier that some access points include in the first EAPOL message of a WPA2 association. Because it is derived from the Pairwise Master Key, a captured PMKID lets you test passphrases offline against it. The useful part is that the PMKID can arrive from an association request alone, with no real client connected to the network.
 
-It comes from the Pairwise Master Key, so a captured PMKID allows offline passphrase testing.
+That clientless property is why the PMKID attack became popular, and also why it is inconsistent. The 802.11 standard does not require an access point to put a PMKID in message 1. Some routers did it by default; many others never did, and a large number of vendors changed the behavior after the attack was published. `wifi.assoc` gives Bettercap the chance to ask; the access point still decides whether to answer.
 
-The PMKID can arrive from an association request alone. No real client needs to connect to the network.
-
-That clientless property made the PMKID attack popular. It also explains why results vary between access points.
-
-The 802.11 standard does not require an access point to include a PMKID in message 1.
-
-Some routers included a PMKID by default. Many others never did, and vendors changed behavior after the attack became public.
-
-`wifi.assoc` lets Bettercap send the request. The access point still decides whether to answer.
-
-You need a monitor-mode adapter that supports frame injection. Keep `wifi.recon` running so Bettercap can send frames and capture replies.
-
-Tune the radio to the access point channel for each attempt. Use `hcxpcapngtool` and hashcat to verify the captured hash.
-
-If the access point does not send a PMKID, move to the [handshake capture guide](/how-to/wifi/capture-wpa-handshake/).
+You need a monitor-mode adapter with frame injection and `wifi.recon` running, because association frames are injected and responses are captured while the radio is tuned to the AP’s channel. `hcxpcapngtool` and hashcat handle verification, as with a normal handshake. If the access point does not send a PMKID, move to the [handshake capture guide](/how-to/wifi/capture-wpa-handshake/).
 
 ## Step 1 - Prepare the capture file and start recon
 
@@ -66,26 +51,20 @@ set wifi.handshakes.file ~/pmkid.pcap
 wifi.recon on
 ```
 
-The file does not need to exist beforehand. Bettercap creates it when the first PMKID or handshake is saved.
-
-Replace `wlan0` with your adapter name or USB selector.
+The file does not need to exist beforehand; Bettercap creates it when the first PMKID or handshake is saved. Replace `wlan0` with your adapter name or USB selector.
 
 **Checkpoint:** recon starts without adapter errors and the radio begins discovering access points.
 
 ## Step 2 - Pin the channel and select the AP
 
-List nearby access points, then note the target’s BSSID, channel and encryption. A WPA2-PSK or WPA2/WPA3 transition network is the realistic PMKID target.
-
-WPA3-only networks use SAE, not a WPA2 PSK, and do not produce a 22000 hash this way.
+List nearby access points, then note the target’s BSSID, channel and encryption. A WPA2-PSK or WPA2/WPA3 transition network is the realistic PMKID target. WPA3-only networks use SAE, not a WPA2 PSK, and do not produce a 22000 hash this way.
 
 **Bettercap session**
 ```text
 wifi.show
 ```
 
-Pin recon to the target channel before sending the request. Association frames and replies then use the same frequency.
-
-Without pinning, the radio hops channels and may miss the reply.
+Pin recon to the target channel so association requests and responses happen on the same frequency instead of waiting for a channel hop.
 
 **Bettercap session**
 ```text
@@ -98,41 +77,33 @@ Replace `6` with the target channel from `wifi.show`. Use `wifi.recon.channel cl
 
 ## Step 3 - Send association requests with wifi.assoc
 
-`wifi.assoc` sends an authentication frame and an association request to the target. One call is a single pass, so repeat it if no PMKID arrives.
+`wifi.assoc` sends an authentication frame followed by an association request to the target. One call is a single pass; if the first response does not contain a PMKID, run it again.
 
 **Bettercap session**
 ```text
 wifi.assoc AA:BB:CC:DD:EE:FF
 ```
 
-Replace the BSSID with the target’s. The command logs `sending association request to AP` when it injects the frames.
+Replace the BSSID with the target’s. The command logs `sending association request to AP` when it injects the frames. Bettercap then listens for the first EAPOL message; if it contains a PMKID, the key material is saved to `~/pmkid.pcap`.
 
-Bettercap then listens for the first EAPOL message. If that message contains a PMKID, Bettercap saves the key material to `~/pmkid.pcap`.
-
-**Checkpoint:** the session logs an association request to the target. If it reports an unknown BSSID, compare the address with `wifi.show`.
+**Checkpoint:** the session logs an association request to the target, or an error saying the BSSID is unknown (check the BSSID against `wifi.show`).
 
 ## Step 4 - Confirm the PMKID event
 
-Wait a few seconds and inspect recent events. A captured PMKID appears as a `wifi.client.handshake` event with PMKID data for the AP.
-
-An ordinary EAPOL handshake can arrive under the same event name, so read the data fields.
+Wait a few seconds and inspect recent events. A captured PMKID appears as a `wifi.client.handshake` event with PMKID data for the AP. An ordinary EAPOL handshake can arrive under the same event name, so read the data fields.
 
 **Bettercap session**
 ```text
 events.show 20
 ```
 
-Look for the target BSSID and PMKID data. If no event appears, run `wifi.assoc` again; some APs are slower to reply.
-
-After several attempts with no PMKID, assume the AP does not include one in message 1. That is a normal result, not an adapter failure.
+Look for the target BSSID and PMKID data. If no event appears, run `wifi.assoc` again; some APs are slower to reply. After several attempts with no PMKID, assume the AP does not include one in message 1. That is a normal result, not an adapter failure.
 
 **Checkpoint:** one event for the target with PMKID data. If events show only EAPOL key material, use the handshake path instead.
 
 ## Step 5 - Convert and check the hash
 
-Convert the capture into hashcat mode 22000 and count the output lines. `hcxpcapngtool` writes both PMKIDs and EAPOL pairs to the same file.
-
-The line count shows whether the capture contains usable key material.
+Convert the capture into hashcat mode 22000 format and count the lines. `hcxpcapngtool` writes both PMKIDs and EAPOL pairs into the same file, so the line count tells you whether you have anything usable.
 
 **Shell**
 ```bash
@@ -140,46 +111,14 @@ hcxpcapngtool -o hashes.hc22000 ~/pmkid.pcap
 wc -l hashes.hc22000
 ```
 
-Read the tool summary for the line reporting PMKID(s) written to the 22000 hash file. If it extracted a PMKID, `hashes.hc22000` contains at least one line.
-
-Load it in hashcat with the same mode used for handshake hashes:
+Read the tool summary for the line reporting PMKID(s) written to the 22000 hash file. If it extracted a PMKID, `hashes.hc22000` contains at least one line. Load it in hashcat with the same mode used for handshake hashes:
 
 **Shell**
 ```bash
 hashcat -m 22000 hashes.hc22000 /path/to/your/wordlist.txt
 ```
 
-**Checkpoint:** hashcat reports the loaded hash count and starts. If `wc -l` is zero, the access point did not deliver a PMKID.
-
-Capture a client handshake or try another access point.
-
-## Reading the capture and choosing a target
-
-Choose an access point that uses WPA2-PSK or WPA2/WPA3 transition mode. WPA3-only networks use SAE instead, so this sequence does not apply to them.
-
-A single `wifi.assoc` call sends one authentication and association exchange. Retry a few times if the first reply is empty or slow.
-
-Some access points need a moment to answer a new station. Watch the `wifi.client.handshake` events and note the BSSID and message number.
-
-A PMKID appears in the first EAPOL message, not in a later handshake frame. If only later messages arrive, treat the capture as a normal handshake.
-
-Keep the capture short and focus on one network. A clean capture with one target is easier to convert and review.
-
-Stop recon and move to another channel before testing a different access point. The same pcap file can hold both PMKID lines and full EAPOL hashes.
-
-That is why `hcxpcapngtool` reports separate counts in its summary. Read those counts before you load the file in hashcat.
-
-If the attack produces no PMKID, the access point does not expose one. That result is common and does not mean the radio is misconfigured.
-
-Try a different model, or fall back to capturing a client handshake. Test one access point at a time and keep notes on the BSSID.
-
-Channel and signal strength affect whether the association reply arrives. A weak link may drop the frame before Bettercap saves it.
-
-`hcxpcapngtool` needs a readable pcap with complete frames. Copy the capture off the host if you convert it elsewhere.
-
-Keep the original file until hashcat confirms the loaded hash count. A PMKID hash tests passphrases against that one identifier.
-
-It does not reveal the passphrase directly. Use the same wordlist and rules you would use for an EAPOL handshake.
+**Checkpoint:** hashcat reports the loaded hash count and starts. If `wc -l` is zero, the AP did not deliver a PMKID; capture a client handshake or try another access point.
 
 ## When PMKID works - and when it does not
 

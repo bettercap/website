@@ -5,7 +5,6 @@ sidebar:
   hidden: true
 howto:
   category: tooling
-  card: "Package recon, capture and triggers into a reusable Bettercap caplet."
   kind: procedure
   modules: [caplets, ticker, wifi]
   difficulty: beginner
@@ -34,25 +33,15 @@ howto:
       text: Clear the trigger, stop the named ticker, turn off the running modules and quit the session.
 ---
 
-A Bettercap caplet is a plain-text file of session commands that runs line by line. One argument can start a repeated sequence such as recon, capture and a ticker.
+A Bettercap caplet is a plain-text file of session commands that runs line by line, so a repeated sequence such as Wi-Fi recon, handshake capture and a ticker can start from one argument. Bettercap executes the file exactly as if you typed each line at the interactive prompt, which means parameter values are set and modules start in file order.
 
-Bettercap executes each line as if you typed it at the prompt. Parameter values are set and modules start in file order.
+This guide builds a short `recon-and-capture.cap`, loads it by path and by name, checks the running state, overrides a capture path at launch, and adds an event trigger plus a named ticker. It also shows how to remove those additions and stop the modules cleanly.
 
-This guide builds a short `recon-and-capture.cap` and loads it by path and by name. It checks the running state and overrides a capture path at launch.
-
-It then adds an event trigger and a named ticker. Finally it removes those additions and stops the modules cleanly.
-
-You need Bettercap 2.43.0 and a terminal with sudo access. You also need a Wi-Fi adapter with monitor mode and injection and a writable capture directory.
-
-The caplet search path and module availability depend on your installation. Verification therefore reads the live session instead of assuming defaults.
+You need Bettercap 2.43.0, a terminal with sudo access, a Wi-Fi adapter that supports monitor mode and injection, and a writable directory for the handshake capture. The caplet search path and module availability depend on your installation, so the verification steps read the live session rather than assuming defaults.
 
 ## Step 1 - Find the caplet search paths
 
-`caplets.paths` prints every directory Bettercap searches. `caplets.show` lists the caplet files it can currently resolve.
-
-When loading by name, Bettercap checks the current directory and `./caplets/`. It also checks `$CAPSPATH` and `/usr/local/share/bettercap/caplets/`.
-
-Use `caplets.update` to install or refresh the predefined collection if it is missing.
+`caplets.paths` prints every directory Bettercap searches, and `caplets.show` lists the caplet files it can currently resolve. When loading by name, Bettercap checks the current directory, `./caplets/`, the `$CAPSPATH` environment variable and the default install directory `/usr/local/share/bettercap/caplets/`. Use `caplets.update` to install or refresh the predefined collection if it is missing.
 
 **Bettercap session**
 ```text
@@ -65,9 +54,7 @@ caplets.update
 
 ## Step 2 - Write the caplet file
 
-Create a file named `recon-and-capture.cap` in a directory you control. Lines beginning with `//` are comments, and each remaining line is a normal session command.
-
-This example sets the handshake output path and configures the main ticker. It then starts LAN probing, host recon and Wi-Fi recon in sequence.
+Create a file named `recon-and-capture.cap` in a directory you control. Lines beginning with `//` are comments, and each remaining line is a normal session command. This example sets the handshake output path, configures the main ticker and starts LAN probing, host recon and Wi-Fi recon in sequence.
 
 **Caplet file**
 ```text
@@ -82,13 +69,11 @@ wifi.recon on
 ticker on
 ```
 
-**Checkpoint:** the file is saved with a `.cap` extension. The command lines contain no typos or shell prompts.
+**Checkpoint:** the file is saved with a `.cap` extension, and the command lines contain no typos or shell prompts.
 
 ## Step 3 - Load the caplet by path or name
 
-Pass the full path to `-caplet` to load the file regardless of the search path. When the file lives in `./caplets/` or the install directory, pass only the name without `.cap`.
-
-Commands in the file run before the interactive prompt appears.
+Pass the full path to `-caplet` to load the file regardless of the search path. When the file lives in `./caplets/` or the installed caplet directory, pass only the name without the `.cap` extension. Commands in the file run before the interactive prompt appears.
 
 **Shell**
 ```bash
@@ -104,11 +89,7 @@ sudo bettercap -caplet recon-and-capture
 
 ## Step 4 - Verify the modules and settings
 
-Use `help` to list commands and running modules. Use `active` to see active modules and their parameters.
-
-`get` returns the value of one parameter. `wifi.show` confirms that `wifi.recon` is producing access point records.
-
-The ticker also redraws the screen every five seconds because of `ticker.period 5`.
+Use `help` to list commands and running modules, and `active` to see which modules are currently active with their parameters. `get` returns the value of a specific parameter, while `wifi.show` confirms that `wifi.recon` is actually producing access point records. The ticker also redraws the screen every five seconds because of `ticker.period 5`.
 
 **Bettercap session**
 ```text
@@ -119,15 +100,11 @@ get ticker.commands
 wifi.show
 ```
 
-**Checkpoint:** `active` includes `net.probe`, `net.recon`, `wifi.recon` and `ticker`. `get` returns the caplet values, and `wifi.show` contains access points.
+**Checkpoint:** `active` includes `net.probe`, `net.recon`, `wifi.recon` and `ticker`, `get` returns the caplet values, and `wifi.show` contains access points.
 
 ## Step 5 - Override a value at launch
 
-`-eval` accepts one or more session commands separated by semicolons. It sets a parameter at launch without editing the caplet file.
-
-Pass it on the same command line as `-caplet`. Set the value to change, such as a separate handshake file.
-
-Both the caplet commands and `-eval` run during startup, so verify the result with `get`. If the caplet line ran last, use interactive `set` to apply the override.
+`-eval` accepts one or more session commands separated by semicolons, which lets you set a parameter at launch without editing the caplet file. Pass it on the same command line as `-caplet` and set the value you want to change, for example a separate handshake file. Because the caplet commands and `-eval` both run during startup, verify the result with `get`; if the caplet line ran last, use the interactive `set` command to apply the override for the current session.
 
 **Shell**
 ```bash
@@ -141,15 +118,11 @@ set wifi.handshakes.file ~/second-run.pcap
 get wifi.handshakes.file
 ```
 
-**Checkpoint:** the final `get wifi.handshakes.file` prints `~/second-run.pcap`. The other caplet values still match the file.
+**Checkpoint:** the final `get wifi.handshakes.file` prints `~/second-run.pcap`, while the other caplet values still match the file.
 
 ## Step 6 - Add a trigger and a named ticker
 
-Edit the caplet and append an `events.on` trigger for new Wi-Fi clients. The trigger launches a deauthentication when a client appears.
-
-Add a named ticker that runs status commands every ten seconds. The `{{Client/mac}}` placeholder becomes the client MAC from the event payload.
-
-Reload the caplet or paste the two lines into the running session to test them.
+Edit the caplet and append an `events.on` trigger that launches a deauthentication when a new Wi-Fi client appears, plus a named ticker that runs status commands every ten seconds. The `{{Client/mac}}` placeholder is replaced with the client MAC address from the event payload. Reload the caplet or paste the two lines into the running session to test them.
 
 **Caplet file**
 ```text
@@ -162,15 +135,11 @@ ticker.create status 10 "net.show; events.show 10"
 events.triggers
 ```
 
-**Checkpoint:** `events.triggers` lists the `wifi.client.new` trigger. Status output from `net.show` and `events.show` repeats about every ten seconds.
+**Checkpoint:** `events.triggers` lists the `wifi.client.new` trigger, and the status output from `net.show` and `events.show` repeats about every ten seconds.
 
 ## Step 7 - Stop the session cleanly
 
-Remove the runtime additions before exiting. Then turn off the modules the caplet started.
-
-`events.triggers.clear` removes every trigger defined with `events.on`. `ticker.destroy` stops only the named ticker you created.
-
-Stop the main ticker, the discovery modules and finally the session.
+Remove the runtime additions before exiting, then turn off the modules the caplet started. `events.triggers.clear` removes every trigger defined with `events.on`, and `ticker.destroy` stops only the named ticker you created. Stop the main ticker, the discovery modules and finally the session.
 
 **Bettercap session**
 ```text
@@ -183,35 +152,7 @@ net.probe off
 quit
 ```
 
-**Checkpoint:** the named ticker and both trigger list entries are gone. Each module reports that it stopped, and Bettercap returns to the shell.
-
-## Making a caplet reliable
-
-Caplets are easy to edit but hard to debug when a line is vague. Keep each line close to what you would type in a session.
-
-Set parameters before the module that uses them. Reordering lines can change whether a value applies.
-
-Comments help explain why a value differs from the default. Use concise comments above the block they describe.
-
-Test the file in one session before sharing it. A failed line usually points to a missing module or a typo.
-
-Use absolute or home-relative paths for capture files. Relative paths depend on where Bettercap starts.
-
-Keep timers in mind when ordering commands. A ticker can start before the modules it reports on.
-
-Check the trigger list after loading the caplet. Confirm each event name and placeholder matches the payload.
-
-Remove triggers and named tickers at the end of a test. Otherwise later module changes can keep firing commands.
-
-Inspect `active` after a launch override. That shows which modules started and which settings changed.
-
-Store caplets in a versioned directory when you edit them often. You can then compare changes and restore earlier versions.
-
-Keep a comment at the top of the file for its purpose. A short note helps when you return to the caplet later.
-
-Reload the caplet after each edit instead of mixing old and new state. A fresh session makes the result easier to trust.
-
-If a line depends on another module, check the startup order. Put setup commands before the command that starts the module.
+**Checkpoint:** the named ticker and both trigger list entries are gone, each module reports that it stopped, and Bettercap returns to the shell.
 
 ## Caplet command reference
 

@@ -26,9 +26,8 @@ The Wi-Fi module can:
 - run the MediaTek [SAEnguine](#saenguine) attack suite
 
 :::note
-
-The interface only needs to support monitor mode and packet injection. Bettercap will switch it to the right mode by itself.
-
+The interface only needs to support monitor mode and packet injection.
+Bettercap will switch it to the right mode automatically.
 Make sure no other processes are using the same wifi interface.
 
 :::
@@ -86,39 +85,30 @@ What each feature needs:
 | `wifi.saenguine`                            | Yes                                  | Not supported                                        | Not supported                  |
 
 :::note
-On macOS, start it with the built-in interface. Make sure it is not connected to a WiFi network.
+On macOS, start bettercap with the built-in interface and make sure it is not connected to any WiFi network:
 
 ```bash
 sudo bettercap -iface en0
 ```
 
-With `en0` the module can find access points and capture handshakes. To inject frames on macOS, use a USB radio.
+With `en0` the module can discover access points and capture handshakes. To inject frames on macOS, use a USB radio.
 
 :::
 
 :::note
-
-The commands that inject frames (`wifi.deauth`, `wifi.assoc`, `wifi.probe`, `wifi.fake_auth`, `wifi.channel_switch_announce` and `wifi.ap`) require `wifi.recon` to be running. Without it they return `this command requires wifi.recon on`.
-
-On a radio that cannot transmit, the commands fail with a single error. Such radios include the macOS kernel driver, a pcap file or a receive-only USB driver.
+The commands that inject frames (`wifi.deauth`, `wifi.assoc`, `wifi.probe`, `wifi.fake_auth`, `wifi.channel_switch_announce` and `wifi.ap`) require `wifi.recon` to be running. Without it they return `this command requires wifi.recon on`. On a radio that cannot transmit, such as the macOS kernel driver, a pcap file or a receive-only USB driver, they fail with a single error instead of sending frames.
 
 :::
 
 ## USB radios
 
-The tool includes userland drivers for a number of USB WiFi devices. When one is selected, the tool claims it, loads firmware and handles 802.11 frames itself.
+bettercap includes userland drivers for a number of USB WiFi adapters. When one of them is selected, bettercap claims the adapter over USB, loads its firmware and reads and writes 802.11 frames itself. The same code path is used on Linux, macOS and Windows, which is how monitor mode and frame injection are available on macOS and Windows, where the operating system drivers do not allow injection. On Linux it also removes the dependency on `iw`, `iwlist` and nl80211.
 
-The same code path runs on Linux, macOS and Windows. It enables monitor mode and frame injection where drivers do not allow them.
-
-On Linux it also removes the need for `iw`, `iwlist` and nl80211.
-
-The rest stays unchanged: the same commands, events, REST API, caplets and `.pcap` handshake output.
+Everything else is unchanged: the same commands, events, REST API, caplets and `.pcap` handshake output.
 
 ### Selecting an adapter
 
-Run `wifi.radio.show` to list the supported devices that are connected. It can be run before selecting an interface and while recon is off.
-
-Each row shows the device selector, USB ID, driver name and bus address. The `usbN` indices change when devices are plugged or unplugged.
+Run `wifi.radio.show` to list the supported adapters that are connected. It can be run before selecting an interface and while recon is off. Each row gives the selector of the adapter, its USB ID, the driver name and its bus address. The `usbN` indices change when adapters are plugged or unplugged.
 
 ```
 wifi.radio.show
@@ -127,9 +117,9 @@ wifi.recon on
 wifi.show
 ```
 
-A device can also be selected by USB ID, for example `set wifi.interface usb:148f:3070`. Use the `usbN` selectors when matching devices are connected.
+An adapter can also be selected by USB ID, for example `set wifi.interface usb:148f:3070`. Use the `usbN` selectors when identical adapters are connected.
 
-The `-iface` argument sets the session interface for the LAN modules. Keep it on the normal network interface and select the radio through the module.
+The `-iface` argument is the interface of the session, used by the LAN modules, so keep it on the normal network interface and select the radio through the module:
 
 ```bash
 sudo bettercap -iface en0 -eval "set wifi.interface usb0; wifi.recon on; wifi.show"
@@ -140,7 +130,7 @@ sudo bettercap -iface en0 -eval "set wifi.interface usb0; wifi.recon on; wifi.sh
 - The kernel driver must not own the adapter. On Linux bettercap asks libusb to detach it automatically, but an adapter that the kernel already initialized may need to be replugged. Unloading the kernel driver (for example `modprobe -r rt2800usb`) avoids surprises.
 - Ralink and Realtek firmware is embedded in the binary. MediaTek and Atheros firmware is not, because their licenses do not allow shipping it inside the bettercap binary, and has to be installed from the distribution's firmware package or by the user. Firmware is looked up in `BETTERCAP_WIFI_FIRMWARE` or `BETTERCAP_WIFI_FIRMWARE_DIR` if set, then among the embedded images, then in the usual firmware directories (`/lib/firmware`, `/usr/local/share/bettercap` and `~/.bettercap`).
 - Adapters draw more current than a laptop USB port may allow while transmitting. Use a powered hub.
-- The drivers and their firmware add about 5 MB to the binary. The licenses of the embedded firmware are in the `firmware-notices` directory of each release archive.
+- The drivers and their firmware add about 5 MB to the binary. The licenses of the embedded firmware are in the `firmware-notices` folder of each release archive.
 
 ### Supported adapters
 
@@ -148,23 +138,15 @@ The [USB chipset and firmware table](/project/wifi-compatibility/#supported-adap
 
 ### Radio commands
 
-`wifi.radio.show` lists the connected devices and works at any time. The other commands act on the radio opened by recon.
-
-That radio can be a USB device or the kernel interface. A USB selector in the `wifi.interface` setting selects a USB radio.
-
-`wifi.radio.info`, `wifi.radio.read` and `wifi.radio.write` work on both radio kinds. The read and write commands require `wifi.recon on` to be active.
-
-They also fail while `wifi.rogue`, `wifi.bruteforce` or `wifi.saenguine` owns the interface.
+`wifi.radio.show` lists the connected adapters and works at any time. The other commands act on the radio that recon has opened: a USB radio, or the kernel interface when `wifi.interface` is not a USB selector. `wifi.radio.info`, `wifi.radio.read` and `wifi.radio.write` work on both kinds of radio; `wifi.radio.read` and `wifi.radio.write` require `wifi.recon on` and do not work while `wifi.rogue`, `wifi.bruteforce` or `wifi.saenguine` owns the interface.
 
 #### `wifi.radio.show`
 
-List the supported USB devices that are currently connected. Each row shows the `wifi.interface` selector, USB ID, driver and bus address.
+List the supported USB adapters that are connected, with their `wifi.interface` selector, USB ID, driver and bus address.
 
 #### `wifi.radio.info`
 
-Show the factory MAC address and tuned channel of the active radio. It also reports supported channels and driver features as JSON.
-
-On a kernel interface it works after `wifi.recon on` opens the device. The `raw_tx` field tells you whether the radio can inject frames.
+Show the factory MAC address, the tuned channel, the supported channels and the driver capabilities of the active radio as JSON. On a kernel interface it works once `wifi.recon on` has opened the interface; `raw_tx` tells you whether it can inject frames.
 
 #### `wifi.radio.channel [CHANNEL]`
 
@@ -172,19 +154,13 @@ Show the tuned channel, or tune to a supported channel and pin recon to it. USB 
 
 #### `wifi.radio.txpower [DBM|auto]`
 
-Show the TX power mode or set a fixed power in dBm. Use `auto` to restore factory power; USB radios only.
+Show the TX power mode, set a fixed power in dBm, or restore the factory calibrated power with `auto`. USB radios only.
 
 #### `wifi.radio.read [TIMEOUT] [HEX_FILTER]`
 
-Wait for the next captured frame and print it as JSON. It works on any radio while recon is running.
+Wait for the next captured frame and print it as JSON. Works on any radio while recon is running, and sees every frame the radio captures, including malformed frames and frames with a bad checksum.
 
-It sees each captured frame, even malformed frames and bad checksums.
-
-`TIMEOUT` is how many seconds to wait, a number between 0 and 600; the default is 5. When it times out the command fails with a `waiting for a frame` error.
-
-`HEX_FILTER` waits only for a frame containing the given bytes. Write the bytes as hex, for example `54657374` for the string `Test`.
-
-Without a filter the next frame is returned.
+`TIMEOUT` is how many seconds to wait, a number between 0 and 600; the default is 5. When it times out the command fails with a `waiting for a frame` error. `HEX_FILTER` waits only for a frame that contains the given bytes, written as hexadecimal, for example `54657374` for a frame carrying the string `Test`. Without a filter the next frame is returned.
 
 The JSON object has:
 
@@ -204,15 +180,7 @@ The JSON object has:
 | `bad_fcs`        | Whether the frame failed its checksum.                                                            |
 | `decoded`        | What could be decoded from the frame, see below.                                                  |
 
-`decoded` always has `type` and `subtype` values for the frame. The type covers management, control, data or extension frames.
-
-The subtype includes `beacon`, `deauthentication`, `authentication` and `qos-data` values. `type_subtype` holds the raw first byte and `duration` gives the duration.
-
-The addresses `addr1` to `addr4` appear only when the frame has them. Flags cover `to_ds`, `from_ds`, `more_fragments`, `retry` and `power_management`.
-
-Other flags are `more_data` and `protected`. The object also includes `sequence`, `fragment` and `info`.
-
-`info` holds the fields that belong to the frame:
+`decoded` always has `type` (`management`, `control`, `data` or `extension`), `subtype` (for example `beacon`, `deauthentication`, `authentication`, `probe-request`, `qos-data`), `type_subtype` (the raw first byte), `duration`, the addresses `addr1` to `addr4` (only the ones the frame has), `flags` (`to_ds`, `from_ds`, `more_fragments`, `retry`, `power_management`, `more_data`, `protected`), `sequence`, `fragment` and `info`. `info` holds the fields that are specific to the frame:
 
 - an `ssid` for beacons and probe responses, an empty SSID is shown as `<hidden>`;
 - `beacon_interval_tu` for beacons, `listen_interval` for association requests;
@@ -226,15 +194,11 @@ Frames gopacket cannot decode still return their metadata and `hex`, with `decod
 
 #### `wifi.radio.probe`
 
-Send one broadcast probe request from the factory MAC address of the device, on the current channel.
+Send one broadcast probe request from the factory MAC address of the adapter, on the current channel.
 
 #### `wifi.radio.write HEX`
 
-Transmit the given bytes as one raw 802.11 frame, without radiotap header or FCS. Works on any radio that can inject frames (check `raw_tx` in `wifi.radio.info`) while recon is running.
-
-The driver and the hardware choose the rate, the retries and the FCS. On success it prints a JSON response with the `radio` and byte count.
-
-On USB radios it also reports the `tx_success` transmit counter. That counter appears when the driver keeps one.
+Transmit the given bytes as one raw 802.11 frame, without radiotap header or FCS. Works on any radio that can inject frames (check `raw_tx` in `wifi.radio.info`) while recon is running. The driver and the hardware choose the rate, the retries and the FCS. On success it prints a JSON acknowledgement with the `radio` and the number of `written` bytes, and on USB radios also the transmit counter `tx_success` when the driver keeps one.
 
 The same functions are available to scripts as `wifiRadioRead([timeout], [filter])`, `wifiRadioWrite(hex)`, `wifiRadioChannel([channel])` and `wifiRadioTxPower([dbm|"auto"])`, see [scripting](/usage/scripting/).
 
@@ -253,7 +217,7 @@ Use a USB radio when the adapter managed by the operating system cannot do what 
 
 ### USB radio examples
 
-List the supported devices that are connected, then select the first one and start scanning:
+List the supported adapters that are connected, then select the first one and start discovery:
 
 ```bash
 wifi.radio.show
@@ -261,24 +225,20 @@ set wifi.interface usb0
 wifi.recon on
 ```
 
-Select a device by USB ID instead of by index. The USB ID stays valid when other devices are plugged in.
-
-Here `148f:3070` is a Ralink RT3070:
+Select an adapter by USB ID instead of by index, which stays valid when other adapters are plugged in. Here `148f:3070` is a Ralink RT3070:
 
 ```bash
 set wifi.interface usb:148f:3070
 wifi.recon on
 ```
 
-On macOS or Windows, keep the session on the normal network interface. Select the radio through the module instead.
-
-Here `en0` is the built-in interface of a Mac:
+On macOS or Windows, keep the session on the normal network interface and select the radio through the module. Here `en0` is the built-in interface of a Mac:
 
 ```bash
 sudo bettercap -iface en0 -eval "set wifi.interface usb0; wifi.recon on; wifi.show"
 ```
 
-Inject frames on macOS, which the built-in interface cannot do. Disconnect the clients of one access point once per five seconds:
+Inject frames on macOS, which the built-in interface cannot do. Deauthenticate the clients of one access point every five seconds:
 
 ```bash
 set wifi.interface usb0
@@ -288,7 +248,7 @@ set ticker.commands "wifi.deauth DE:AD:BE:EF:DE:AD"
 ticker on
 ```
 
-Bruteforce an access point password on macOS. This needs frame injection and therefore a USB radio:
+Bruteforce the password of an access point on macOS, which needs frame injection and therefore a USB radio:
 
 ```bash
 set wifi.interface usb0
@@ -297,21 +257,21 @@ set wifi.bruteforce.wordlist /path/to/wordlist.txt
 wifi.bruteforce on
 ```
 
-Check what the device is and what it can do. This includes its factory MAC address, supported channels and raw frame support:
+Check what the adapter is and what it can do, including its factory MAC address, the supported channels and whether it can transmit raw frames:
 
 ```bash
 wifi.radio.show
 wifi.radio.info
 ```
 
-Tune the device to channel 6 and keep recon there. To restore hopping on all channels, run the clear command shown below:
+Tune the adapter to channel 6 and keep recon there instead of hopping, then restore hopping on all channels:
 
 ```bash
 wifi.radio.channel 6
 wifi.recon.channel clear
 ```
 
-Read one frame at a time, for example in a script. Also send a diagnostic probe request from its factory MAC address:
+Read one frame at a time, for example to look at a frame in a script, and send a diagnostic probe request from the factory MAC address of the adapter:
 
 ```bash
 wifi.radio.read
@@ -325,13 +285,13 @@ wifi.radio.txpower 20
 wifi.radio.txpower auto
 ```
 
-Send a raw 802.11 frame given as hex bytes, replacing `HEX` with the bytes of the frame. The device must report the `raw_tx` feature in `wifi.radio.info`:
+Send a raw 802.11 frame given as hexadecimal bytes, replacing `HEX` with the bytes of the frame. The adapter must report the `raw_tx` capability in `wifi.radio.info`:
 
 ```bash
 wifi.radio.write HEX
 ```
 
-If the device does not show up in `wifi.radio.show`, check that:
+If the adapter does not show up in `wifi.radio.show`, check that:
 
 - it is powered, for example through a powered hub;
 - on Linux, no kernel driver owns it. Unload the kernel driver (for example `modprobe -r rt2800usb`) or unplug and replug the adapter;
@@ -341,11 +301,11 @@ If the device does not show up in `wifi.radio.show`, check that:
 
 ### `wifi.recon on`
 
-Start 802.11 Wi-Fi base station scanning, channel hopping and handshakes/PMKID capture.
+Start 802.11 wireless base stations discovery, channel hopping and handshakes/PMKID capture.
 
 ### `wifi.recon off`
 
-Stop 802.11 Wi-Fi base station scanning.
+Stop 802.11 wireless base stations discovery.
 
 ### `wifi.recon MAC`
 
@@ -369,7 +329,7 @@ Clear all access points collected by the WiFi discovery module.
 
 ### `wifi.show`
 
-Show current Wi-Fi stations list (default sorting by RSSI).
+Show current wireless stations list (default sorting by RSSI).
 
 ### `wifi.show.wps BSSID`
 
@@ -377,9 +337,7 @@ Show WPS information about a given station (use `all`, `*` or `ff:ff:ff:ff:ff:ff
 
 ### `wifi.wps BSSID [PIN|empty|capture|brute]`
 
-Run the built-in WPS attack against a WPS-enabled access point found by `wifi.recon`. It offers Pixie-Dust and reaver functions with no external tools.
-
-The target can be a BSSID or an ESSID.
+Run the built-in WPS attack (reaver/Pixie-Dust functionality, with no external tools) against a WPS-enabled access point previously discovered by `wifi.recon`. The target can be a BSSID or an ESSID.
 
 - `wifi.wps BSSID` associates as a WPS Registrar, captures M1-M3, runs the built-in Pixie-Dust solver to recover the WPS PIN offline and, if the PIN is found, completes WPS enrollment (M4-M8) to recover and log the SSID and WPA PSK.
 - `wifi.wps BSSID PIN` skips the offline solver and enrolls directly with the given 8-digit PIN (use `empty` for the empty PIN).
@@ -387,19 +345,7 @@ The target can be a BSSID or an ESSID.
 - `wifi.wps BSSID brute` (or `bruteforce`) runs the online exhaustive PIN search, reaver style: all 10,000 possible first halves are tested (using a fixed second half), then the 1,000 possible second-half prefixes for the accepted first half. This can take a long time and may trigger access point rate-limiting or lockout; the loop waits `wifi.wps.brute.lock_delay` when the access point reports its WPS setup locked, and `wifi.wps stop` aborts it.
 - `wifi.wps stop` (or `wifi.wps off`) stops a running attack.
 
-The recovered credentials are logged and emitted as a `wifi.wps.result` event. This includes a PIN found by the online brute-force loop.
-
-The event carries `bssid`, `essid`, `pin`, `psk`, `auth_type` and `encr_type`.
-
-Progress of the online loop is logged regularly.
-
-It is stored under the `wps.brute.*` module state keys.
-
-Those keys include `phase`, `index`, `total`, `attempts`, `progress`, `rate` and `first_half`.
-
-The attack needs a radio that can inject and receive raw 802.11 frames. On Linux it creates an IBSS shadow or active monitor interface itself.
-
-That device lets the access point replies be acknowledged at the PHY level. `wifi.recon`, `wifi.bruteforce`, `wifi.rogue` and `wifi.saenguine` must be off before it starts.
+The recovered credentials (including a PIN found by the online brute-force loop) are logged and emitted as a `wifi.wps.result` event with `bssid`, `essid`, `pin`, `psk`, `auth_type` and `encr_type`. Progress of the online loop is logged periodically and stored under the `wps.brute.*` module state keys (`phase`, `index`, `total`, `attempts`, `progress`, `rate`, `first_half`). The attack needs a radio that can inject and receive raw 802.11 frames; on Linux it creates an IBSS shadow or active monitor interface automatically so that the access point's replies are acknowledged at the PHY level. `wifi.recon`, `wifi.bruteforce`, `wifi.rogue` and `wifi.saenguine` must be off when it starts.
 
 ```bash
 wifi.recon on
@@ -408,27 +354,18 @@ wifi.recon off
 wifi.wps 80:45:dd:70:60:9d
 ```
 
-If Pixie-Dust does not recover the PIN, the captured values are logged. They can then be inspected or processed offline.
-
-The PIN can also be supplied directly after the target, or searched online with `wifi.wps BSSID brute`.
+If Pixie-Dust does not recover the PIN, the captured parameters are logged so they can be inspected or processed offline. The PIN can also be supplied directly after the target, or searched online with `wifi.wps BSSID brute`.
 
 ### `wifi.deauth BSSID`
 
 Start a **802.11 deauth attack**.
-
-The argument can be a client or access point BSSID, an exact ESSID or a wildcard. Wildcards like `Corp*` are case-sensitive.
-
-Use `all`, `*` or `ff:ff:ff:ff:ff:ff` to select everything.
-
-When an access point is selected, each client of that access point is disconnected.
+The argument can be the BSSID of a client or of an access point, an exact ESSID, a case-sensitive ESSID wildcard such as `Corp*`, or `all`, `*` or `ff:ff:ff:ff:ff:ff` for everything.
+When an access point is selected, every client of that access point is deauthenticated.
 
 ### `wifi.assoc BSSID`
 
 Send an association request to receive a [RSN PMKID](https://hashcat.net/forum/thread-7717.html) key.
-
-The argument can be an access point BSSID, an exact ESSID or a wildcard. Wildcards like `Corp*` are case-sensitive.
-
-Use `all`, `*` or `ff:ff:ff:ff:ff:ff` for each access point.
+The argument can be the BSSID of an access point, an exact ESSID, a case-sensitive ESSID wildcard such as `Corp*`, or `all`, `*` or `ff:ff:ff:ff:ff:ff` for every access point.
 
 ### `wifi.probe BSSID ESSID`
 
@@ -436,11 +373,11 @@ Send a fake client probe with the given station BSSID, searching for ESSID.
 
 ### `wifi.fake_auth BSSID CLIENT`
 
-Send a fake authentication frame to the access point. Use the client address so the access point disconnects that client.
+Send a fake authentication frame with the client's address to the access point, which makes the access point disconnect the client.
 
 ### `wifi.channel_switch_announce BSSID CHANNEL`
 
-Start an 802.11 channel hop attack. All clients are forced to change channel, which drops their connection.
+Start a 802.11 channel hop attack, all clients will be forced to change channel, which leads to a connection drop.
 
 ### `wifi.ap`
 
@@ -448,7 +385,7 @@ Inject fake management beacons in order to create a fake access point.
 
 ### `wifi.client.probe.ap.filter FILTER`
 
-Use this regular expression on the access point name to filter client probes. Use `clear` to reset the filter.
+Use this regular expression on the access point name to filter client probes, `clear` to reset the filter.
 
 ### `wifi.client.probe.sta.filter FILTER`
 
@@ -456,9 +393,9 @@ Use this regular expression on the station address to filter client probes, `cle
 
 ### `wifi.bruteforce on`
 
-Attempt to bruteforce WiFi authentication (see [bruteforce specific parameters](#bruteforce-specific-parameters)). Recon and bruteforce are mutually exclusive.
-
-When bruteforce stops, even after Ctrl-C, the interface is restored to its previous state.
+Attempt to bruteforce WiFi authentication (see [bruteforce specific parameters](#bruteforce-specific-parameters)).
+Recon and bruteforce are mutually exclusive.
+When bruteforce stops, including after Ctrl-C, the interface is restored to its previous state.
 
 ### `wifi.bruteforce off`
 
@@ -479,7 +416,7 @@ The [radio commands](#radio-commands). `wifi.radio.read [TIMEOUT] [HEX_FILTER]` 
 | `wifi.hop.period`                     | `250`                              | If channel hopping is enabled (empty `wifi.recon.channel`), this is the time in millseconds the algorithm will hop on every channel (it'll be doubled if both 2.4 and 5.0 bands are available). |
 | `wifi.rssi.min`                       | `-200`                             | Minimum WiFi signal strength in dBm.                                                                                                                                                            |
 | `wifi.skip-broken`                    | `true`                             | If true, dot11 packets with an invalid checksum will be skipped.                                                                                                                                |
-| `wifi.handshakes.aggregate`           | `true`                             | If true, all handshakes will be saved inside a single file, otherwise a directory with per-network pcap files will be created.                                                                     |
+| `wifi.handshakes.aggregate`           | `true`                             | If true, all handshakes will be saved inside a single file, otherwise a folder with per-network pcap files will be created.                                                                     |
 | `wifi.handshakes.file`                | `~/bettercap-wifi-handshakes.pcap` | File path of the pcap file to save handshakes to.                                                                                                                                               |
 | `wifi.show.filter`                    |                                    | Defines a regular expression filter for `wifi.show`.                                                                                                                                            |
 | `wifi.show.exclude`                   |                                    | Hides rows in `wifi.show` whose fields match this regular expression, even when the filter matches.                                                                                             |
@@ -528,19 +465,12 @@ The [radio commands](#radio-commands). `wifi.radio.read [TIMEOUT] [HEX_FILTER]` 
 
 ## Rogue access point
 
-`wifi.rogue` hosts a rogue access point.
-
-It answers nearby client probe requests with the network names they seek (KARMA/MANA). Clients then connect to bettercap instead of their real access point.
-
-Depending on `wifi.rogue.encryption`, clients then get internet access through the host. In other modes, their handshake and credentials are captured.
+`wifi.rogue` hosts a rogue access point. It answers the probe requests of nearby clients with the network names they are looking for (KARMA/MANA), so that they connect to bettercap instead of their real access point. Depending on `wifi.rogue.encryption`, clients then get internet access through the host, or their handshake and credentials are captured.
 
 :::note
-
-`wifi.rogue` is only supported on **Linux**. It takes over the Wi-Fi interface.
-
-`wifi.recon` and `wifi.bruteforce` must be off when it starts. Otherwise `wifi.rogue on` returns `turn off wifi.recon first`.
-
-Run `wifi.recon on` and `wifi.show` to see nearby networks and clients. Then turn recon off before you start.
+`wifi.rogue` is only supported on **Linux**.
+It takes over the wireless interface, so `wifi.recon` and `wifi.bruteforce` must be off when it starts, otherwise `wifi.rogue on` returns `turn off wifi.recon first`.
+To see which networks and clients are nearby before you start, run `wifi.recon on` and `wifi.show`, then turn recon off.
 
 :::
 
@@ -560,19 +490,15 @@ Show the rogue access point status: connected clients, their IP addresses and tr
 
 #### `wifi.rogue.deauth MAC [AP_BSSID]`
 
-Disconnect a client from its access point. The access point is looked up among the found stations when its BSSID is not given.
+Deauthenticate a client from its access point. The access point is looked up among the discovered stations when its BSSID is not given.
 
 #### `wifi.rogue.csa BSSID`
 
-Flood channel switch messages for the given access point BSSID. They announce its move to the rogue access point channel.
-
-This also works on 802.11w (PMF) protected links.
+Announce that the given access point is moving to the channel of the rogue access point, with a flood of channel switch announcements. This also works on 802.11w (PMF) protected links.
 
 #### `wifi.rogue.btm MAC [AP_BSSID]`
 
-Steer a client to the rogue access point with 802.11v BSS Transition Management requests. Send them as if they came from its current access point.
-
-The access point is looked up among found stations when its BSSID is not given.
+Steer a client to the rogue access point with 802.11v BSS Transition Management requests, sent as if they came from its current access point. The access point is looked up among the discovered stations when its BSSID is not given.
 
 ### Parameters
 
@@ -593,7 +519,7 @@ The access point is looked up among found stations when its BSSID is not given.
 | `wifi.rogue.owe_transition`         | `false`                                                                                                                 | Advertise an Enhanced Open (OWE) companion BSS on the open base SSID, so that OWE-capable clients upgrade to it.                                                                                                      |
 | `wifi.rogue.enterprise.cert`        |                                                                                                                         | Path of a PEM certificate for the PEAP server of the enterprise rogue access point. If not set, a certificate is generated and saved together with `wifi.rogue.enterprise.key`.                                      |
 | `wifi.rogue.enterprise.key`         |                                                                                                                         | Path of a PEM private key for the PEAP server of the enterprise rogue access point.                                                                                                                                  |
-| `wifi.rogue.enterprise.cn`          |                                                                                                                         | Common name of the generated PEAP server certificateificate.                                                                                                                                                                |
+| `wifi.rogue.enterprise.cn`          |                                                                                                                         | Common name of the generated PEAP server certificate.                                                                                                                                                                |
 | `wifi.rogue.enterprise.tlv_bypass`  | `false`                                                                                                                 | Accept enterprise authentications right after the TLS handshake (CVE-2023-52160). Vulnerable clients get a working connection without sending credentials.                                                            |
 | `wifi.rogue.passpoint`              | `false`                                                                                                                 | Advertise Passpoint (Hotspot 2.0) on the enterprise network and answer ANQP queries. Clients with matching Passpoint profiles auto-join, the others reveal their global MAC address.                                 |
 | `wifi.rogue.passpoint.ois`          | `5a03ba0000,001bc50460`                                                                                                 | Comma separated hex roaming consortium OIs (3 or 5 bytes each) advertised. The defaults are OpenRoaming and eduroam.                                                                                                  |
@@ -620,19 +546,15 @@ The access point is looked up among found stations when its BSSID is not given.
 | `wifi.rogue.ack_shadow`             | `ibss`                                                                                                                  | How to acknowledge client frames: `ibss` (ad-hoc shadow interface, widest driver support), `ap` (infrastructure frames only, needed by some iOS versions) or `none` (no acknowledgements, association may fail).        |
 | `wifi.rogue.shadow_ssid`            |                                                                                                                         | SSID used by the acknowledgement shadow interface on the air.                                                                                                                                                        |
 
-The rogue access point creates these events, see [events.stream](/modules/core/eventsstream/): `wifi.rogue.client.ip`, `wifi.rogue.cred`, `wifi.rogue.enterprise.identity`, `wifi.rogue.enterprise.bypass`, `wifi.rogue.passpoint.query` and `wifi.rogue.wpa3.success`.
+The rogue access point generates these events, see [events.stream](/modules/core/eventsstream/): `wifi.rogue.client.ip`, `wifi.rogue.cred`, `wifi.rogue.enterprise.identity`, `wifi.rogue.enterprise.bypass`, `wifi.rogue.passpoint.query` and `wifi.rogue.wpa3.success`.
 
 ### Rogue access point examples
 
-Each scenario below starts the same way. Pick the Wi-Fi interface with `wifi.interface`, then stop recon and bruteforce.
-
-Then run `wifi.rogue on`. The settings can be changed and the module restarted between scenarios with `wifi.rogue off`.
+Every scenario below starts the same way: pick the wireless interface with `wifi.interface`, make sure recon and bruteforce are off, then run `wifi.rogue on`. The parameters can be changed and the module restarted between scenarios with `wifi.rogue off`.
 
 #### An open network that gives clients internet access
 
-The rogue access point answers nearby client probes with the network names they seek. Clients then connect to the rogue access point.
-
-With `wifi.rogue.encryption open` it runs a DHCP server and forwards traffic through `eth0`:
+The rogue access point answers the probe requests of nearby clients with the network names they are looking for, so they connect to it. With `wifi.rogue.encryption open` it runs a DHCP server and forwards the traffic of the clients to the internet through `eth0`:
 
 ```bash
 set wifi.interface wlan0
@@ -643,13 +565,11 @@ wifi.rogue on
 wifi.rogue show
 ```
 
-`wifi.rogue.show` lists the connected clients with their IP addresses and traffic. Each client that gets an IP address also creates a `wifi.rogue.client.ip` event.
+`wifi.rogue.show` lists the connected clients with their IP addresses and traffic. Each client that gets an IP address also generates a `wifi.rogue.client.ip` event.
 
 #### Only impersonate specific networks
 
-By default the rogue access point answers each client (`wifi.rogue.karma`). It also advertises a default list of well known network names (`wifi.rogue.pool`).
-
-To answer only the clients looking for `CorpWiFi` and `GuestNet`, on top of the base SSID:
+By default the rogue access point answers every client (`wifi.rogue.karma`) and advertises a default list of well known network names (`wifi.rogue.pool`). To answer only the clients looking for `CorpWiFi` and `GuestNet`, on top of the base SSID:
 
 ```bash
 set wifi.rogue.ssid ""
@@ -659,7 +579,7 @@ set wifi.rogue.filter.ssid.mode allow
 wifi.rogue on
 ```
 
-To serve each known network except one, keep the default pool. Then deny a single SSID:
+To do the opposite and serve every known network except one, keep the default pool and deny a single SSID:
 
 ```bash
 set wifi.rogue.filter.ssid CorpWiFi
@@ -671,9 +591,7 @@ Clients can be selected the same way with `wifi.rogue.filter.mac` and `wifi.rogu
 
 #### Capture WPA2 handshakes
 
-With `wifi.rogue.encryption wpa2` and no password, the access point advertises WPA2. It captures the half handshake of each connecting client.
-
-The handshake is saved like any other captured by the WiFi module, to `wifi.handshakes.file`:
+With `wifi.rogue.encryption wpa2` and no password, the rogue access point advertises a WPA2 network and captures the half handshake of every client that tries to connect. The handshake is saved like any other captured by the WiFi module, to `wifi.handshakes.file`:
 
 ```bash
 set wifi.rogue.ssid CorpWiFi
@@ -686,9 +604,7 @@ After each handshake the client is disconnected with a deauthentication frame, s
 
 #### Offer a working WPA2 network
 
-When the password is known, set it with `wifi.rogue.password`. Clients then complete the 4-way handshake and get a working encrypted connection.
-
-That connection is forwarded like an open network:
+When the password is known, set it with `wifi.rogue.password`. Clients then complete the 4-way handshake and get a working encrypted connection, which is forwarded like for an open network:
 
 ```bash
 set wifi.rogue.ssid CorpWiFi
@@ -700,9 +616,7 @@ wifi.rogue on
 
 #### Run a dictionary attack against WPA3 clients
 
-With `wifi.rogue.encryption wpa3`, clients perform a WPA3 (SAE) exchange with the rogue access point. If `wifi.rogue.wpa3.wordlist` is set, each exchange tests one password of the list, and clients keep retrying.
-
-A successful exchange creates a `wifi.rogue.wpa3.success` event with the password:
+With `wifi.rogue.encryption wpa3`, clients perform a WPA3 (SAE) exchange with the rogue access point. If `wifi.rogue.wpa3.wordlist` is set, each exchange tests one password of the list, and clients keep retrying. A successful exchange generates a `wifi.rogue.wpa3.success` event with the password:
 
 ```bash
 set wifi.rogue.ssid CorpWiFi
@@ -713,11 +627,7 @@ wifi.rogue on
 
 #### Capture enterprise credentials
 
-With `wifi.rogue.encryption enterprise`, the rogue access point acts as a PEAP server. It records the user name of each client.
-
-Depending on the client, it records a cleartext password or an MSCHAPv2 hash. The hash is in hashcat format.
-
-Each set of credentials creates a `wifi.rogue.cred` event:
+With `wifi.rogue.encryption enterprise`, the rogue access point acts as a PEAP server. It records the user name of each client and, depending on the client, the cleartext password or an MSCHAPv2 hash in hashcat format. Each set of credentials generates a `wifi.rogue.cred` event:
 
 ```bash
 set wifi.rogue.ssid CorpWiFi
@@ -726,9 +636,9 @@ set wifi.rogue.enterprise.cn radius.corp.example.com
 wifi.rogue on
 ```
 
-The server certificate is created on first use and reused afterwards, so that clients keep trusting it. To use your own certificate instead, set `wifi.rogue.enterprise.cert` and `wifi.rogue.enterprise.key`.
+The server certificate is generated on first use and reused afterwards, so that clients keep trusting it. To use your own certificate instead, set `wifi.rogue.enterprise.cert` and `wifi.rogue.enterprise.key`.
 
-Clients vulnerable to CVE-2023-52160 can be connected without sending any credentials by enabling the TLV bypass. Each such client creates a `wifi.rogue.enterprise.bypass` event:
+Clients vulnerable to CVE-2023-52160 can be connected without sending any credentials by enabling the TLV bypass. Each such client generates a `wifi.rogue.enterprise.bypass` event:
 
 ```bash
 set wifi.rogue.enterprise.tlv_bypass true
@@ -737,9 +647,7 @@ wifi.rogue on
 
 #### Attract Passpoint clients
 
-Passpoint (Hotspot 2.0) is advertised on the enterprise network. Clients with a matching profile, such as eduroam or OpenRoaming, join on their own.
-
-Other clients reveal their MAC address in their queries:
+Passpoint (Hotspot 2.0) is advertised on the enterprise network. Clients with a matching profile, such as eduroam or OpenRoaming, join automatically, while the others reveal their MAC address in their queries:
 
 ```bash
 set wifi.rogue.ssid eduroam
@@ -749,13 +657,11 @@ set wifi.rogue.passpoint.realms eduroam.org
 wifi.rogue on
 ```
 
-Each query creates a `wifi.rogue.passpoint.query` event.
+Each query generates a `wifi.rogue.passpoint.query` event.
 
 #### Show a captive portal
 
-With `wifi.rogue.captive_portal` set to a directory, clients get the login popup of their operating system. The directory `index.html` answers connection checks.
-
-All other pages are served from the directory:
+With `wifi.rogue.captive_portal` set to a directory, clients of the open network get the login popup of their operating system. The `index.html` of the directory answers the connectivity checks and every other page is served from the directory:
 
 ```bash
 set wifi.interface wlan0
@@ -768,7 +674,7 @@ The captive portal requires the built-in DHCP server, which is enabled by defaul
 
 #### Pull clients away from the real access point
 
-With `wifi.rogue.autosteer`, the rogue access point regularly disconnects clients of impersonated access points. The clients then roam to the rogue access point:
+With `wifi.rogue.autosteer`, the rogue access point periodically disconnects the clients of the real access points it impersonates, so that they roam to the rogue access point:
 
 ```bash
 set wifi.rogue.ssid CorpWiFi
@@ -788,7 +694,7 @@ Announce that the real access point is moving to another channel. This also work
 wifi.rogue.csa DE:AD:BE:EF:DE:AD
 ```
 
-Send an 802.11v BSS Transition Management request to ask a client to switch. Send it as if it came from the client's current access point:
+Ask a client to switch to another access point with an 802.11v BSS Transition Management request, sent as if it came from the client's current access point:
 
 ```bash
 wifi.rogue.btm DE:AD:BE:EF:00:01
@@ -796,9 +702,7 @@ wifi.rogue.btm DE:AD:BE:EF:00:01
 
 #### React to what the clients do
 
-Use [events.on](/modules/core/eventsstream/) to run a command when something happens. Print the connected client list each time a client gets an IP address.
-
-Stop the rogue access point as soon as a WPA3 password is found:
+Use [events.on](/modules/core/eventsstream/) to run a command when something happens. Print the list of connected clients each time a client gets an IP address, and stop the rogue access point as soon as a WPA3 password is found:
 
 ```bash
 events.on wifi.rogue.client.ip "wifi.rogue show"
@@ -816,13 +720,7 @@ events.on wifi.rogue.wpa3.success "wifi.rogue off"
 
 ### `wifi.saenguine MODE|TARGET`
 
-`wifi.saenguine <ESSID|BSSID>` runs the full zero-PMK authentication bypass chain against the target.
-
-The chain covers clock recovery, association and a WPS-element association bypass. It also sends a handshake with a predicted `GenRandom` nonce.
-
-An encrypted confirmation of the session completes the chain. The session can then obtain a DHCP lease, ping or remove a connected client.
-
-It can also stay online, depending on the `wifi.saenguine.*` settings.
+`wifi.saenguine <ESSID|BSSID>` runs the full zero-PMK authentication bypass chain against the target: clock recovery, association, WPS-element association bypass, a handshake with a predicted `GenRandom` nonce, and an encrypted confirmation of the session. The session can then be used to obtain a DHCP lease, to ping, to remove a connected client and to stay online, depending on the `wifi.saenguine.*` parameters.
 
 The other modes are:
 
@@ -860,19 +758,13 @@ The other modes are:
 
 ### SAEnguine examples
 
-`wifi.saenguine` takes over the Wi-Fi interface like `wifi.rogue` does. `wifi.recon` and `wifi.bruteforce` must be off when it starts.
+`wifi.saenguine` takes over the wireless interface like `wifi.rogue` does: `wifi.recon` and `wifi.bruteforce` must be off when it starts, otherwise it returns `turn off wifi.recon first`.
 
-Otherwise it returns `turn off wifi.recon first`.
-
-To find the target, run `wifi.recon on` and `wifi.show`, then run `wifi.recon off`. Note the ESSID or BSSID of the access point.
-
-The target can be given either by name or by BSSID.
+To find the target first, run `wifi.recon on` and `wifi.show`, note the ESSID or the BSSID of the access point, then run `wifi.recon off`. The target can be given either by name or by BSSID.
 
 #### Run the full authentication bypass
 
-Run the complete zero-PMK chain against the access point named `MTK-Office`. If it succeeds, bettercap obtains a DHCP lease over the zero-key session.
-
-Bettercap then verifies it with encrypted ping requests:
+Run the complete zero-PMK chain against the access point named `MTK-Office`. If it succeeds, bettercap obtains a DHCP lease over the zero-key session and verifies it with encrypted ping requests:
 
 ```bash
 set wifi.interface wlan0
@@ -880,13 +772,13 @@ set wifi.saenguine.primer auto
 wifi.saenguine MTK-Office
 ```
 
-Use the BSSID instead of the name when many access points share it:
+Use the BSSID instead of the name when several access points share it:
 
 ```bash
 wifi.saenguine DE:AD:BE:EF:DE:AD
 ```
 
-To keep the session online for two minutes after the lease, set the hold setting. To log progress only in debug mode, set silent to true:
+To keep the session online for two minutes after the lease, and to log the progress only in debug mode:
 
 ```bash
 set wifi.saenguine.hold 120
@@ -896,9 +788,7 @@ wifi.saenguine MTK-Office
 
 #### Change how the session is confirmed
 
-By default the zero-key session is confirmed with an encrypted DHCP discover and lease. To confirm with an encrypted ARP request instead, give the sender and target addresses.
-
-Disable DHCP as well:
+By default the zero-key session is confirmed with an encrypted DHCP discover and lease. To confirm it with an encrypted ARP request instead, give the sender and target addresses and disable DHCP:
 
 ```bash
 set wifi.saenguine.arp 192.168.1.50 192.168.1.1
@@ -908,14 +798,14 @@ wifi.saenguine MTK-Office
 
 #### Remove a connected client
 
-Once the zero-key session is up, `wifi.saenguine.victim` removes a client. It uses a protected 4-address frame:
+Once the zero-key session is up, `wifi.saenguine.victim` removes a client of the access point with a protected 4-address frame:
 
 ```bash
 set wifi.saenguine.victim DE:AD:BE:EF:00:01
 wifi.saenguine MTK-Office
 ```
 
-The same can be done on its own without running the chain. Use the `kick` and `kick4` modes:
+The same can be done on its own, without running the chain, with the `kick` and `kick4` modes:
 
 ```bash
 wifi.saenguine kick MTK-Office DE:AD:BE:EF:00:01
@@ -924,7 +814,7 @@ wifi.saenguine kick4 MTK-Office DE:AD:BE:EF:00:01
 
 #### Run only one step
 
-Recover the PMK from the SAE exchanges of a capture file, without a radio. If the capture contains many access points, the BSSID selects one:
+Recover the PMK from the SAE exchanges of a capture file, without a radio. If the capture contains several access points, the BSSID selects one:
 
 ```bash
 wifi.saenguine state ./capture.pcap
@@ -943,7 +833,7 @@ Send only the encrypted ARP confirmation probe:
 wifi.saenguine preauth MTK-Office 192.168.1.50 192.168.1.1
 ```
 
-Check whether the access point still holds an SAE record for a client. You can also probe the PMF category bit of a client:
+Check whether the access point still holds an SAE record for a client, and probe the PMF category bit of a client:
 
 ```bash
 wifi.saenguine stale MTK-Office DE:AD:BE:EF:00:01
@@ -952,18 +842,14 @@ wifi.saenguine pmf MTK-Office DE:AD:BE:EF:00:01
 
 #### Adjust the attack
 
-The clock of the access point is calibrated from a handshake message 1. To obtain one, associate as a WPA2-PSK station.
-
-Do this even when a normal client handshake message 1 might exist:
+The clock of the access point is calibrated from a handshake message 1. To obtain one by associating as a WPA2-PSK station, even when an ordinary client handshake message 1 might be available:
 
 ```bash
 set wifi.saenguine.clock_join true
 wifi.saenguine MTK-Office
 ```
 
-If association attempts fail, allow more attempts with `wifi.saenguine.retries`. Widen the clock search radius with `wifi.saenguine.clock_window`.
-
-Start bettercap with `-debug` and keep `wifi.saenguine.silent` false to see progress:
+If the association attempts fail, allow more attempts with `wifi.saenguine.retries` and widen the clock search radius with `wifi.saenguine.clock_window`. Start bettercap with `-debug` and keep `wifi.saenguine.silent` false to see the progress:
 
 ```bash
 set wifi.saenguine.retries 8
@@ -979,7 +865,7 @@ wifi.saenguine stop
 
 ## Examples
 
-Run the tool using `eth0` as the main device but start the wifi module on `wlan0` instead:
+Run bettercap using `eth0` as the main interface but start the wifi module on `wlan0` instead:
 
 ```bash
 sudo bettercap -iface eth0 -eval "set wifi.interface wlan0; wifi.recon on"
@@ -991,13 +877,13 @@ Do the same with a USB radio on macOS:
 sudo bettercap -iface en0 -eval "set wifi.interface usb0; wifi.recon on"
 ```
 
-Keep deauthing clients from the access point with BSSID `DE:AD:BE:EF:DE:AD` once per five seconds:
+Keep deauthing clients from the access point with BSSID `DE:AD:BE:EF:DE:AD` every five seconds:
 
 ```bash
 set ticker.period 5; set ticker.commands "wifi.deauth DE:AD:BE:EF:DE:AD"; ticker on
 ```
 
-Use the [ticker](/modules/core/ticker/) and `wifi.recon` modules to create a WiFi scanner. It performs channel hopping on each supported frequency:
+Use the [ticker](/modules/core/ticker/) and `wifi.recon` modules to create a WiFi scanner (performing channel hopping on every supported frequency):
 
 ```bash
 set ticker.commands "clear; wifi.show"; wifi.recon on; ticker on
@@ -1017,7 +903,7 @@ Only recon on channels 1, 2 and 3:
 wifi.recon.channel 1,2,3; wifi.recon on
 ```
 
-These commands send management beacons as the fake access point "Banana". They use BSSID `DE:AD:BE:EF:DE:AD` on channel 5 without encryption:
+Will send management beacons as the fake access point "Banana" with BSSID `DE:AD:BE:EF:DE:AD` on channel 5 without encryption:
 
 ```bash
 set wifi.ap.ssid Banana
